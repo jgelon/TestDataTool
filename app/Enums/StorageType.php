@@ -11,5 +11,17 @@ enum StorageType: string
     case BOOLEAN = 'boolean';
     case DATE = 'date';
     case DATETIME = 'datetime';
-    case JSON = 'json';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::STRING => 'Text',
+            self::TEXT => 'Long text',
+            self::INTEGER => 'Integer',
+            self::DECIMAL => 'Decimal',
+            self::BOOLEAN => 'Yes/No',
+            self::DATE => 'Date',
+            self::DATETIME => 'DateTime',
+        };
+    }
 }
