@@ -1,11 +1,20 @@
 <?php
 
+use App\Http\Controllers\DataObjectController;
+use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ProfileController;
+use App\Models\DataObject;
+use App\Models\DataType;
+use App\Models\DataTypeProperty;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
-});
+    return view('welcome', [
+        'dataTypeCount' => DataType::query()->count(),
+        'dataTypePropertyCount' => DataTypeProperty::query()->count(),
+        'dataObjectCount' => DataObject::query()->count(),
+    ]);
+})->name('home');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -16,5 +25,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+Route::resource('dataobjects', DataObjectController::class)->middleware(['auth', 'verified']);
+Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
+Route::get('/search', [\App\Http\Controllers\SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
 
 require __DIR__.'/auth.php';

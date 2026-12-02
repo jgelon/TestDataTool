@@ -1,0 +1,17 @@
+<svg {{ $attributes }}
+     xmlns="http://www.w3.org/2000/svg"
+     fill="none"
+     viewBox="0 0 24 24"
+     stroke="currentColor">
+
+    <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        d="M12 3v2m0 14v2m9-9h-2M5 12H3m13.364
+           6.364-1.414-1.414M7.05 7.05
+           5.636 5.636m12.728 0-1.414
+           1.414M7.05 16.95l-1.414
+           1.414M12 8a4 4 0 100
+           8 4 4 0 000-8z"/>
+</svg>
