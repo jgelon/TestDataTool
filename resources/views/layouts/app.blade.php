@@ -18,6 +18,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
+        <x-auth-session-status :status="session('status', session('success'))" :error="session('error')"
+            :validation-error="$errors->first() ?: $errors->getBag('updatePassword')->first()" />
+
         <div class="min-h-screen bg-gray-100 dark:bg-gray-900">
             @include('layouts.navigation')
 

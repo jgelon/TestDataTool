@@ -31,6 +31,7 @@
                                 <h2 class="mt-2 text-xl font-semibold tracking-tight text-gray-900 dark:text-white">
                                     {{ $dataType->display_name }}</h2>
                                 <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $dataType->description }}</p>
+                                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Properties: {{ $dataType->properties->count() }}</p>
                             </div>
                             @if ($dataType->is_active)
                                 <span
@@ -43,6 +44,12 @@
                                     {{ __('Inactive') }}
                                 </span>
                             @endif
+                        </div>
+                        <div class="mt-5 flex justify-end">
+                            <a href="{{ route('datatypes.edit', ['datatype' => $dataType]) }}"
+                                class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
+                                {{ __('Edit') }}
+                            </a>
                         </div>
                     </div>
                 @endforeach

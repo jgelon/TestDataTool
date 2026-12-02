@@ -75,4 +75,58 @@ Alpine.data('themeSwitcher', () => ({
     },
 }));
 
+Alpine.data('propertyEditor', (initialProperties = []) => {
+    const defaultProperty = (key) => ({
+        key,
+        id: null,
+        name: '',
+        display_name: '',
+        storage_type: 'string',
+        control_type: 'textbox',
+        required: false,
+        searchable: true,
+        sortable: false,
+        unique_value: false,
+        options: '',
+    });
+    const isChecked = (value) => [true, 1, '1', 'on'].includes(value);
+    const properties = Array.isArray(initialProperties)
+        ? initialProperties.map((property, index) => {
+            const values = property !== null && typeof property === 'object' ? property : {};
+
+            return {
+                key: `initial-${index}`,
+                id: values.id ?? null,
+                name: values.name ?? '',
+                display_name: values.display_name ?? '',
+                storage_type: values.storage_type ?? 'string',
+                control_type: values.control_type ?? 'textbox',
+                required: isChecked(values.required),
+                searchable: values.searchable === undefined ? true : isChecked(values.searchable),
+                sortable: isChecked(values.sortable),
+                unique_value: isChecked(values.unique_value),
+                options: Array.isArray(values.options)
+                    ? values.options.join('\n')
+                    : String(values.options ?? ''),
+            };
+        })
+        : [];
+
+    return {
+        properties: properties.length > 0 ? properties : [defaultProperty('initial-0')],
+        nextPropertyKey: properties.length,
+
+        addProperty() {
+            this.properties.push(defaultProperty(`new-${this.nextPropertyKey}`));
+            this.nextPropertyKey += 1;
+        },
+
+        removeProperty(index) {
+            if (this.properties.length > 1) {
+                this.properties.splice(index, 1);
+            }
+        },
+    };
+});
+
 Alpine.start();
