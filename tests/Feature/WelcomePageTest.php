@@ -4,6 +4,7 @@ use App\Enums\ControlType;
 use App\Enums\StorageType;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 it('shows live data statistics and a registration link', function () {
@@ -74,4 +75,15 @@ it('shows live data statistics and a registration link', function () {
             'dataObjectCount' => 4,
         ])
         ->assertSee(route('register'), false);
+});
+
+it('renders authenticated navigation links from the shared list', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get('/');
+
+    $response->assertOk()
+        ->assertSee(route('search.index'), false)
+        ->assertSee(route('datatypes.index'), false)
+        ->assertSee(route('dataobjects.index'), false);
 });

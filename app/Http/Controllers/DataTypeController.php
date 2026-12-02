@@ -12,7 +12,9 @@ class DataTypeController extends Controller
      */
     public function index()
     {
-        //
+        return view('datatypes.index', [
+            'dataTypes' => DataType::all(),
+        ]);
     }
 
     /**
