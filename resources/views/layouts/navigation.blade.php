@@ -1,4 +1,31 @@
 <nav x-data="{ open: false }" class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
+    @php
+        $navigationLinks = Auth::check()
+            ? [
+                ['label' => __('Dashboard'), 'url' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
+                ['label' => __('Search Data'), 'url' => route('search.index'), 'active' => request()->routeIs('search.index')],
+                ['label' => __('Data Types'), 'url' => route('datatypes.index'), 'active' => request()->routeIs('datatypes.index')],
+                ['label' => __('Data Objects'), 'url' => route('dataobjects.index'), 'active' => request()->routeIs('dataobjects.index')],
+            ]
+            : (request()->routeIs('home')
+                ? [
+                    ['label' => __('How it works'), 'url' => '#how-it-works', 'active' => false],
+                    ['label' => __('Platform statistics'), 'url' => '#statistics', 'active' => false],
+                ]
+                : []);
+
+        $accountLinks = Auth::check()
+            ? [
+                ['label' => __('Profile'), 'url' => route('profile.edit'), 'primary' => false],
+            ]
+            : [
+                ['label' => __('Sign in'), 'url' => route('login'), 'primary' => false],
+                ['label' => __('Register'), 'url' => route('register'), 'primary' => true],
+            ];
+
+        $logoutUrl = route('logout');
+    @endphp
+
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -11,33 +38,15 @@
                 </div>
 
                 <!-- Navigation Links -->
-                @auth
+                @if ($navigationLinks !== [])
                     <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                            {{ __('Dashboard') }}
-                        </x-nav-link>
-                        <x-nav-link :href="route('search.index')" :active="request()->routeIs('search.index')">
-                            {{ __('Search Data') }}
-                        </x-nav-link>
-                        <x-nav-link :href="route('datatypes.index')" :active="request()->routeIs('datatypes.index')">
-                            {{ __('Data Types') }}
-                        </x-nav-link>
-                        <x-nav-link :href="route('dataobjects.index')" :active="request()->routeIs('dataobjects.index')">
-                            {{ __('Data Objects') }}
-                        </x-nav-link>
+                        @foreach ($navigationLinks as $link)
+                            <x-nav-link :href="$link['url']" :active="$link['active']">
+                                {{ $link['label'] }}
+                            </x-nav-link>
+                        @endforeach
                     </div>
-                @else
-                    @if (request()->routeIs('home'))
-                        <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                            <a href="#how-it-works" class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 transition hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-gray-200">
-                                {{ __('How it works') }}
-                            </a>
-                            <a href="#statistics" class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 transition hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-gray-200">
-                                {{ __('Platform statistics') }}
-                            </a>
-                        </div>
-                    @endif
-                @endauth
+                @endif
             </div>
 
             <div class="flex items-center gap-2">
@@ -115,15 +124,17 @@
                             </x-slot>
 
                             <x-slot name="content">
-                                <x-dropdown-link :href="route('profile.edit')">
-                                    {{ __('Profile') }}
-                                </x-dropdown-link>
+                                @foreach ($accountLinks as $link)
+                                    <x-dropdown-link :href="$link['url']">
+                                        {{ $link['label'] }}
+                                    </x-dropdown-link>
+                                @endforeach
 
                                 <!-- Authentication -->
-                                <form method="POST" action="{{ route('logout') }}">
+                                <form method="POST" action="{{ $logoutUrl }}">
                                     @csrf
 
-                                    <x-dropdown-link :href="route('logout')"
+                                    <x-dropdown-link :href="$logoutUrl"
                                             onclick="event.preventDefault();
                                                         this.closest('form').submit();">
                                         {{ __('Log Out') }}
@@ -134,12 +145,12 @@
                     </div>
                 @else
                     <div class="hidden items-center gap-3 sm:flex">
-                        <a href="{{ route('login') }}" class="rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
-                            {{ __('Sign in') }}
-                        </a>
-                        <a href="{{ route('register') }}" class="rounded-md bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
-                            {{ __('Register') }}
-                        </a>
+                        @foreach ($accountLinks as $link)
+                            <a href="{{ $link['url'] }}"
+                               class="{{ $link['primary'] ? 'rounded-md bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800' : 'rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white' }}">
+                                {{ $link['label'] }}
+                            </a>
+                        @endforeach
                     </div>
                 @endauth
 
@@ -158,22 +169,17 @@
 
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        @auth
+        @if ($navigationLinks !== [])
             <div class="pt-2 pb-3 space-y-1">
-                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                    {{ __('Dashboard') }}
-                </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('search.index')" :active="request()->routeIs('search.index')">
-                    {{ __('Search Data') }}
-                </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('datatypes.index')" :active="request()->routeIs('datatypes.index')">
-                    {{ __('Data Types') }}
-                </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('dataobjects.index')" :active="request()->routeIs('dataobjects.index')">
-                    {{ __('Data Objects') }}
-                </x-responsive-nav-link>
+                @foreach ($navigationLinks as $link)
+                    <x-responsive-nav-link :href="$link['url']" :active="$link['active']">
+                        {{ $link['label'] }}
+                    </x-responsive-nav-link>
+                @endforeach
             </div>
+        @endif
 
+        @auth
             <!-- Responsive Settings Options -->
             <div class="pt-4 pb-1 border-t border-gray-200 dark:border-gray-600">
                 <div class="px-4">
@@ -182,13 +188,15 @@
                 </div>
 
                 <div class="mt-3 space-y-1">
-                    <x-responsive-nav-link :href="route('profile.edit')">
-                        {{ __('Profile') }}
-                    </x-responsive-nav-link>
-                    <form method="POST" action="{{ route('logout') }}">
+                    @foreach ($accountLinks as $link)
+                        <x-responsive-nav-link :href="$link['url']">
+                            {{ $link['label'] }}
+                        </x-responsive-nav-link>
+                    @endforeach
+                    <form method="POST" action="{{ $logoutUrl }}">
                         @csrf
 
-                        <x-responsive-nav-link :href="route('logout')"
+                        <x-responsive-nav-link :href="$logoutUrl"
                                 onclick="event.preventDefault();
                                             this.closest('form').submit();">
                             {{ __('Log Out') }}
@@ -198,12 +206,11 @@
             </div>
         @else
             <div class="pt-2 pb-3 space-y-1">
-                <x-responsive-nav-link :href="route('login')">
-                    {{ __('Sign in') }}
-                </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('register')">
-                    {{ __('Register') }}
-                </x-responsive-nav-link>
+                @foreach ($accountLinks as $link)
+                    <x-responsive-nav-link :href="$link['url']">
+                        {{ $link['label'] }}
+                    </x-responsive-nav-link>
+                @endforeach
             </div>
         @endauth
     </div>
