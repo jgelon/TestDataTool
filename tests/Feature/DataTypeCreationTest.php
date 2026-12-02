@@ -1,0 +1,302 @@
+<?php
+
+use App\Models\DataTypeProperty;
+use App\Models\DataType;
+use App\Models\User;
+
+it('creates a data type with the submitted property definitions', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('datatypes.store'), [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'description' => 'A customer record for application tests.',
+        'properties' => [
+            [
+                'name' => 'email',
+                'display_name' => 'Email address',
+                'storage_type' => 'string',
+                'control_type' => 'textbox',
+                'required' => '1',
+                'searchable' => '1',
+                'sortable' => '1',
+                'unique_value' => '1',
+            ],
+            [
+                'name' => 'account_status',
+                'display_name' => 'Account status',
+                'storage_type' => 'string',
+                'control_type' => 'dropdown',
+                'required' => '1',
+                'searchable' => '1',
+                'options' => "active, 0\npending",
+            ],
+        ],
+    ]);
+
+    $response->assertRedirect(route('datatypes.index'));
+
+    $this->get(route('datatypes.index'))
+        ->assertOk()
+        ->assertSee('Data type created successfully.')
+        ->assertSee('role="status"', false)
+        ->assertSee('border-green-200', false)
+        ->assertSee('5000', false);
+
+    $this->assertDatabaseHas('data_types', [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'created_by' => $user->id,
+    ]);
+    $this->assertDatabaseCount('data_type_properties', 2);
+
+    $accountStatus = DataTypeProperty::query()
+        ->where('name', 'account_status')
+        ->firstOrFail();
+
+    expect($accountStatus->options)->toBe(['active', '0', 'pending']);
+    expect($accountStatus->sort_order)->toBe(1);
+});
+
+it('renders the create form with an initial property row', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get(route('datatypes.create'));
+
+    $response->assertOk()
+        ->assertViewIs('datatypes.form')
+        ->assertSee('Add property')
+        ->assertSee(route('datatypes.store'), false)
+        ->assertViewHas('initialProperties', fn (array $properties): bool => count($properties) === 1);
+});
+
+it('rejects duplicate property names and choice controls without options', function () {
+    $user = User::factory()->create();
+
+    $response = $this->from(route('datatypes.create'))
+        ->actingAs($user)
+        ->followingRedirects()
+        ->post(route('datatypes.store'), [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'properties' => [
+            [
+                'name' => 'status',
+                'display_name' => 'Status',
+                'storage_type' => 'string',
+                'control_type' => 'textbox',
+            ],
+            [
+                'name' => 'STATUS',
+                'display_name' => 'Another status',
+                'storage_type' => 'string',
+                'control_type' => 'dropdown',
+            ],
+        ],
+    ]);
+
+    $response->assertSessionHasErrors([
+        'properties.0.name',
+        'properties.1.name',
+        'properties.1.options',
+    ])->assertOk()
+        ->assertSee('role="alert"', false)
+        ->assertSee('border-red-200', false)
+        ->assertSee('5000', false);
+    $this->assertDatabaseCount('data_types', 0);
+    $this->assertDatabaseCount('data_type_properties', 0);
+});
+
+it('loads existing values into the shared edit form', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'description' => 'Customer records.',
+        'created_by' => $user->id,
+    ]);
+    $property = $dataType->properties()->create([
+        'name' => 'status',
+        'display_name' => 'Account status',
+        'storage_type' => 'string',
+        'control_type' => 'dropdown',
+        'required' => true,
+        'options' => ['active', 'pending'],
+        'sort_order' => 0,
+    ]);
+
+    $response = $this->actingAs($user)->get(route('datatypes.edit', $dataType));
+
+    $response->assertOk()
+        ->assertViewIs('datatypes.form')
+        ->assertSee('Edit data type')
+        ->assertSee(route('datatypes.update', ['datatype' => $dataType]), false)
+        ->assertViewHas('initialProperties', fn (array $properties): bool => $properties[0]['id'] === $property->id
+            && $properties[0]['options'] === ['active', 'pending']);
+});
+
+it('updates a data type and synchronizes its property rows', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'created_by' => $user->id,
+    ]);
+    $email = $dataType->properties()->create([
+        'name' => 'email',
+        'display_name' => 'Email',
+        'storage_type' => 'string',
+        'control_type' => 'textbox',
+        'sort_order' => 0,
+    ]);
+    $obsoleteProperty = $dataType->properties()->create([
+        'name' => 'legacy_code',
+        'display_name' => 'Legacy code',
+        'storage_type' => 'string',
+        'control_type' => 'textbox',
+        'sort_order' => 1,
+    ]);
+
+    $response = $this->actingAs($user)->put(route('datatypes.update', $dataType), [
+        'name' => 'customer',
+        'display_name' => 'Customer profile',
+        'description' => 'Updated customer records.',
+        'properties' => [
+            [
+                'id' => (string) $email->id,
+                'name' => 'email',
+                'display_name' => 'Primary email',
+                'storage_type' => 'string',
+                'control_type' => 'textbox',
+                'required' => '1',
+            ],
+            [
+                'name' => 'status',
+                'display_name' => 'Account status',
+                'storage_type' => 'string',
+                'control_type' => 'dropdown',
+                'options' => 'active, pending',
+            ],
+        ],
+    ]);
+
+    $response->assertRedirect(route('datatypes.index'));
+
+    $this->assertDatabaseHas('data_types', [
+        'id' => $dataType->id,
+        'name' => 'customer',
+        'display_name' => 'Customer profile',
+    ]);
+    $this->assertDatabaseHas('data_type_properties', [
+        'id' => $email->id,
+        'display_name' => 'Primary email',
+        'sort_order' => 0,
+    ]);
+    $this->assertDatabaseMissing('data_type_properties', ['id' => $obsoleteProperty->id]);
+    $this->assertDatabaseCount('data_type_properties', 2);
+
+    $status = $dataType->properties()->where('name', 'status')->firstOrFail();
+
+    expect($status->options)->toBe(['active', 'pending']);
+    expect($status->sort_order)->toBe(1);
+});
+
+it('allows existing property names to be swapped during an update', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'created_by' => $user->id,
+    ]);
+    $email = $dataType->properties()->create([
+        'name' => 'email',
+        'display_name' => 'Email',
+        'storage_type' => 'string',
+        'control_type' => 'textbox',
+        'sort_order' => 0,
+    ]);
+    $status = $dataType->properties()->create([
+        'name' => 'status',
+        'display_name' => 'Status',
+        'storage_type' => 'string',
+        'control_type' => 'textbox',
+        'sort_order' => 1,
+    ]);
+
+    $response = $this->actingAs($user)->put(route('datatypes.update', $dataType), [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'properties' => [
+            [
+                'id' => $email->id,
+                'name' => 'status',
+                'display_name' => 'Status',
+                'storage_type' => 'string',
+                'control_type' => 'textbox',
+            ],
+            [
+                'id' => $status->id,
+                'name' => 'email',
+                'display_name' => 'Email',
+                'storage_type' => 'string',
+                'control_type' => 'textbox',
+            ],
+        ],
+    ]);
+
+    $response->assertRedirect(route('datatypes.index'));
+
+    $this->assertDatabaseHas('data_type_properties', [
+        'id' => $email->id,
+        'name' => 'status',
+    ]);
+    $this->assertDatabaseHas('data_type_properties', [
+        'id' => $status->id,
+        'name' => 'email',
+    ]);
+});
+
+it('rejects property ids belonging to another data type', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'created_by' => $user->id,
+    ]);
+    $otherDataType = DataType::create([
+        'name' => 'supplier',
+        'display_name' => 'Supplier',
+        'created_by' => $user->id,
+    ]);
+    $otherProperty = $otherDataType->properties()->create([
+        'name' => 'supplier_code',
+        'display_name' => 'Supplier code',
+        'storage_type' => 'string',
+        'control_type' => 'textbox',
+        'sort_order' => 0,
+    ]);
+
+    $response = $this->actingAs($user)->put(route('datatypes.update', $dataType), [
+        'name' => 'customer',
+        'display_name' => 'Updated customer',
+        'properties' => [
+            [
+                'id' => $otherProperty->id,
+                'name' => 'supplier_code',
+                'display_name' => 'Supplier code',
+                'storage_type' => 'string',
+                'control_type' => 'textbox',
+            ],
+        ],
+    ]);
+
+    $response->assertSessionHasErrors('properties.0.id');
+    $this->assertDatabaseHas('data_types', [
+        'id' => $dataType->id,
+        'display_name' => 'Customer',
+    ]);
+    $this->assertDatabaseHas('data_type_properties', [
+        'id' => $otherProperty->id,
+        'data_type_id' => $otherDataType->id,
+    ]);
+});
