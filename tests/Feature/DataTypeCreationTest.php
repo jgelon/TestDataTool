@@ -1,7 +1,8 @@
 <?php
 
-use App\Models\DataTypeProperty;
+use App\Models\DataObject;
 use App\Models\DataType;
+use App\Models\DataTypeProperty;
 use App\Models\User;
 
 it('creates a data type with the submitted property definitions', function () {
@@ -73,10 +74,7 @@ it('renders the create form with an initial property row', function () {
 it('rejects duplicate property names and choice controls without options', function () {
     $user = User::factory()->create();
 
-    $response = $this->from(route('datatypes.create'))
-        ->actingAs($user)
-        ->followingRedirects()
-        ->post(route('datatypes.store'), [
+    $response = $this->actingAs($user)->post(route('datatypes.store'), [
         'name' => 'customer',
         'display_name' => 'Customer',
         'properties' => [
@@ -99,12 +97,28 @@ it('rejects duplicate property names and choice controls without options', funct
         'properties.0.name',
         'properties.1.name',
         'properties.1.options',
-    ])->assertOk()
-        ->assertSee('role="alert"', false)
-        ->assertSee('border-red-200', false)
-        ->assertSee('5000', false);
+    ]);
     $this->assertDatabaseCount('data_types', 0);
     $this->assertDatabaseCount('data_type_properties', 0);
+});
+
+it('shows validation failures in a red toast', function () {
+    $user = User::factory()->create();
+
+    $response = $this->from(route('datatypes.create'))
+        ->actingAs($user)
+        ->followingRedirects()
+        ->post(route('datatypes.store'), [
+            'name' => 'customer',
+            'display_name' => 'Customer',
+            'properties' => [],
+        ]);
+
+    $response->assertOk()
+        ->assertSee('role="alert"', false)
+        ->assertSee('aria-live="assertive"', false)
+        ->assertSee('border-red-200', false)
+        ->assertSee('5000', false);
 });
 
 it('loads existing values into the shared edit form', function () {
@@ -299,4 +313,39 @@ it('rejects property ids belonging to another data type', function () {
         'id' => $otherProperty->id,
         'data_type_id' => $otherDataType->id,
     ]);
+});
+
+it('deletes a data type and its related properties and data objects', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'created_by' => $user->id,
+    ]);
+    $property = $dataType->properties()->create([
+        'name' => 'email',
+        'display_name' => 'Email',
+        'storage_type' => 'string',
+        'control_type' => 'textbox',
+        'sort_order' => 0,
+    ]);
+    $dataObject = new DataObject;
+    $dataObject->forceFill([
+        'display_name' => 'Customer 001',
+        'data' => ['email' => 'customer@example.com'],
+        'created_by' => $user->id,
+    ]);
+    $dataType->objects()->save($dataObject);
+
+    $this->actingAs($user)->get(route('datatypes.index'))
+        ->assertOk()
+        ->assertSee(route('datatypes.destroy', ['datatype' => $dataType]), false)
+        ->assertSee('Delete data type');
+
+    $response = $this->delete(route('datatypes.destroy', ['datatype' => $dataType]));
+
+    $response->assertRedirect(route('datatypes.index'));
+    $this->assertDatabaseMissing('data_types', ['id' => $dataType->id]);
+    $this->assertDatabaseMissing('data_type_properties', ['id' => $property->id]);
+    $this->assertDatabaseMissing('data_objects', ['id' => $dataObject->id]);
 });

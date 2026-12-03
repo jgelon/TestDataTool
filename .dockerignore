@@ -1,0 +1,15 @@
+.git
+.github
+.vscode
+.env
+.env.*
+node_modules
+vendor
+tests
+public/build
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+database/*.sqlite
