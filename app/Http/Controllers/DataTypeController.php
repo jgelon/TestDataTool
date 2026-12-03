@@ -92,9 +92,11 @@ class DataTypeController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(DataType $datatype)
+    public function destroy(DataType $datatype): RedirectResponse
     {
-        //
+        $datatype->delete();
+
+        return to_route('datatypes.index')->with('status', __('Data type deleted successfully.'));
     }
 
     private function form(?DataType $dataType = null): View
