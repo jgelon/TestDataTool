@@ -2,24 +2,22 @@
 
 namespace Database\Seeders;
 
-use App\Enums\StorageType;
 use App\Enums\ControlType;
+use App\Enums\StorageType;
 use App\Models\DataType;
-use App\Models\DataTypeProperty;
 use Illuminate\Database\Seeder;
 
 class DataTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        $person = DataType::create([
-            'name' => 'person',
-            'display_name' => 'Persoon',
-        ]);
+        $person = DataType::firstOrCreate(
+            ['name' => 'person'],
+            ['display_name' => 'Persoon'],
+        );
 
-        DataTypeProperty::insert([
+        $personProperties = [
             [
-                'data_type_id' => $person->id,
                 'name' => 'first_name',
                 'display_name' => 'Voornaam',
                 'storage_type' => StorageType::STRING->value,
@@ -29,7 +27,6 @@ class DataTypeSeeder extends Seeder
                 'sort_order' => 1,
             ],
             [
-                'data_type_id' => $person->id,
                 'name' => 'last_name',
                 'display_name' => 'Achternaam',
                 'storage_type' => StorageType::STRING->value,
@@ -39,7 +36,6 @@ class DataTypeSeeder extends Seeder
                 'sort_order' => 2,
             ],
             [
-                'data_type_id' => $person->id,
                 'name' => 'email',
                 'display_name' => 'Email',
                 'storage_type' => StorageType::STRING->value,
@@ -49,7 +45,6 @@ class DataTypeSeeder extends Seeder
                 'sort_order' => 3,
             ],
             [
-                'data_type_id' => $person->id,
                 'name' => 'birth_date',
                 'display_name' => 'Geboortedatum',
                 'storage_type' => 'date',
@@ -58,16 +53,22 @@ class DataTypeSeeder extends Seeder
                 'searchable' => true,
                 'sort_order' => 4,
             ],
-        ]);
+        ];
 
-        $vehicle = DataType::create([
-            'name' => 'vehicle',
-            'display_name' => 'Voertuig',
-        ]);
+        foreach ($personProperties as $property) {
+            $person->properties()->firstOrCreate(
+                ['name' => $property['name']],
+                $property,
+            );
+        }
 
-        DataTypeProperty::insert([
+        $vehicle = DataType::firstOrCreate(
+            ['name' => 'vehicle'],
+            ['display_name' => 'Voertuig'],
+        );
+
+        $vehicleProperties = [
             [
-                'data_type_id' => $vehicle->id,
                 'name' => 'license_plate',
                 'display_name' => 'Kenteken',
                 'storage_type' => StorageType::STRING->value,
@@ -77,7 +78,6 @@ class DataTypeSeeder extends Seeder
                 'sort_order' => 1,
             ],
             [
-                'data_type_id' => $vehicle->id,
                 'name' => 'brand',
                 'display_name' => 'Merk',
                 'storage_type' => StorageType::STRING->value,
@@ -87,7 +87,6 @@ class DataTypeSeeder extends Seeder
                 'sort_order' => 2,
             ],
             [
-                'data_type_id' => $vehicle->id,
                 'name' => 'year',
                 'display_name' => 'Bouwjaar',
                 'storage_type' => 'integer',
@@ -96,6 +95,13 @@ class DataTypeSeeder extends Seeder
                 'searchable' => true,
                 'sort_order' => 3,
             ],
-        ]);
+        ];
+
+        foreach ($vehicleProperties as $property) {
+            $vehicle->properties()->firstOrCreate(
+                ['name' => $property['name']],
+                $property,
+            );
+        }
     }
 }
