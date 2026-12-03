@@ -3,7 +3,11 @@ FROM node:22-alpine AS assets
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
+RUN --mount=type=secret,id=zscaler-ca,required=false \
+    if [ -f /run/secrets/zscaler-ca ]; then \
+        export NODE_EXTRA_CA_CERTS=/run/secrets/zscaler-ca; \
+    fi \
+    && npm ci --no-audit --no-fund --fetch-retries=5
 
 COPY . .
 RUN npm run build
@@ -11,7 +15,7 @@ RUN npm run build
 FROM php:8.5-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libonig-dev libsqlite3-dev \
+    && apt-get install -y --no-install-recommends ca-certificates libonig-dev libsqlite3-dev unzip \
     && for extension in mbstring pdo_mysql pdo_sqlite; do \
         if ! php -m | grep -qi "^${extension}$"; then \
             docker-php-ext-install -j"$(nproc)" "$extension"; \
@@ -35,7 +39,13 @@ WORKDIR /var/www/html
 
 COPY . .
 
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
+RUN --mount=type=secret,id=zscaler-ca,required=false \
+    if [ -f /run/secrets/zscaler-ca ]; then \
+        cat /etc/ssl/certs/ca-certificates.crt /run/secrets/zscaler-ca > /tmp/ca-certificates.crt; \
+        export SSL_CERT_FILE=/tmp/ca-certificates.crt; \
+    fi \
+    && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
+    && rm -f /tmp/ca-certificates.crt \
     && mkdir -p storage/framework/cache storage/framework/sessions \
         storage/framework/views storage/logs bootstrap/cache \
     && touch database/database.sqlite \
