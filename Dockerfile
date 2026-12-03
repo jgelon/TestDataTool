@@ -27,7 +27,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
     APP_ENV=production \
-    APP_DEBUG=false
+    APP_DEBUG=false \
+    RUN_SEEDERS=false
 
 RUN sed -ri -e "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" \
         /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf \
@@ -39,6 +40,8 @@ WORKDIR /var/www/html
 
 COPY . .
 
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+
 RUN --mount=type=secret,id=zscaler-ca,required=false \
     if [ -f /run/secrets/zscaler-ca ]; then \
         cat /etc/ssl/certs/ca-certificates.crt /run/secrets/zscaler-ca > /tmp/ca-certificates.crt; \
@@ -49,8 +52,12 @@ RUN --mount=type=secret,id=zscaler-ca,required=false \
     && mkdir -p storage/framework/cache storage/framework/sessions \
         storage/framework/views storage/logs bootstrap/cache \
     && touch database/database.sqlite \
+    && chmod +x /usr/local/bin/docker-entrypoint \
     && chown -R www-data:www-data storage bootstrap/cache database
 
 COPY --from=assets --chown=www-data:www-data /app/public/build/ public/build/
 
 EXPOSE 80
+
+ENTRYPOINT ["docker-entrypoint"]
+CMD ["apache2-foreground"]

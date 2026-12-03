@@ -8,7 +8,7 @@ class DataObject extends Model
 {
     protected $fillable = [
         'data_type_id',
-        'name',
+        'display_name',
         'data',
         'created_by',
     ];
