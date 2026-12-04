@@ -3,6 +3,7 @@
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SearchController;
 use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
@@ -26,8 +27,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::resource('dataobjects', DataObjectController::class)->middleware(['auth', 'verified']);
+Route::resource('dataobjects', DataObjectController::class)
+    ->only(['index', 'create', 'store', 'show'])
+    ->parameters(['dataobjects' => 'dataObject'])
+    ->middleware(['auth', 'verified']);
 Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
-Route::get('/search', [\App\Http\Controllers\SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
+Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
 
 require __DIR__.'/auth.php';

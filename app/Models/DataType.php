@@ -16,6 +16,10 @@ class DataType extends Model
         'created_by',
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function properties()
     {
         return $this->hasMany(DataTypeProperty::class)
