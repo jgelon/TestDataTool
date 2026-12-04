@@ -9,15 +9,17 @@
                     {{ __('Manage reusable record types and the properties available on each record.') }}
                 </p>
             </div>
-            <a href="{{ route('datatypes.create') }}"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
-                    aria-hidden="true">
-                    <path
-                        d="M10 4a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 10 4Z" />
-                </svg>
-                {{ __('Create new data type') }}
-            </a>
+            @can('datatype.create')
+                <a href="{{ route('datatypes.create') }}"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                        aria-hidden="true">
+                        <path
+                            d="M10 4a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 10 4Z" />
+                    </svg>
+                    {{ __('Create new data type') }}
+                </a>
+            @endcan
         </div>
     </x-slot>
 
@@ -51,15 +53,19 @@
                             @endif
                         </div>
                         <div class="mt-5 flex justify-end gap-2">
-                            <a href="{{ route('datatypes.edit', ['datatype' => $dataType]) }}"
-                                class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
-                                {{ __('Edit') }}
-                            </a>
-                            <button type="button"
-                                x-on:click.prevent="$dispatch('open-modal', 'confirm-data-type-deletion-{{ $dataType->id }}')"
-                                class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 dark:border-red-900 dark:bg-gray-800 dark:text-red-300 dark:hover:bg-red-950/40 dark:focus-visible:ring-offset-gray-800">
-                                {{ __('Delete') }}
-                            </button>
+                            @can('datatype.edit')
+                                <a href="{{ route('datatypes.edit', ['datatype' => $dataType]) }}"
+                                    class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
+                                    {{ __('Edit') }}
+                                </a>
+                            @endcan
+                            @can('datatype.delete')
+                                <button type="button"
+                                    x-on:click.prevent="$dispatch('open-modal', 'confirm-data-type-deletion-{{ $dataType->id }}')"
+                                    class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 dark:border-red-900 dark:bg-gray-800 dark:text-red-300 dark:hover:bg-red-950/40 dark:focus-visible:ring-offset-gray-800">
+                                    {{ __('Delete') }}
+                                </button>
+                            @endcan
                         </div>
 
                         <x-modal name="confirm-data-type-deletion-{{ $dataType->id }}" :show="false" focusable>

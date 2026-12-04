@@ -36,6 +36,38 @@ php artisan db:seed
 The sample users and data are intended for development and testing. Review the
 seeders before using them in a shared or production environment.
 
+### Translations
+
+The application uses Laravel's translation system for all user-facing text. Text displayed in views and controllers should be wrapped in translation helpers such as:
+
+```php
+{{ __('View details') }}
+```
+
+To manage translations, the following packages are used:
+
+```Shell
+composer require --dev laravel-lang/publisher
+composer require --dev kkomelin/laravel-translatable-string-exporter
+```
+
+Laravel framework translations can be added or updated with:
+
+```Shell
+php artisan lang:add nl
+php artisan lang:update nl
+```
+
+Application-specific translations can be extracted from the codebase with:
+
+```Shell
+php artisan translatable:export nl
+```
+
+This generates or updates lang/nl.json with all translation strings found in the project. Translate the values in this file to provide support for additional languages.
+
+When adding new user-facing text, always use translation helpers instead of hardcoded strings to ensure future language support.
+
 ## Tests
 
 Run the PHP test suite with:

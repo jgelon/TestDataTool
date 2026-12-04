@@ -7,6 +7,7 @@ use App\Enums\StorageType;
 use App\Http\Requests\DataTypeRequest;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class DataTypeController extends Controller
 {
+    use AuthorizesRequests;
+    
     /**
      * Display a listing of the resource.
      */
@@ -29,6 +32,8 @@ class DataTypeController extends Controller
      */
     public function create(): View
     {
+        $this->authorize('datatype.create');
+
         return $this->form();
     }
 
@@ -37,6 +42,8 @@ class DataTypeController extends Controller
      */
     public function store(DataTypeRequest $request): RedirectResponse
     {
+        $this->authorize('datatype.create');
+        
         $validated = $request->validated();
 
         DB::transaction(function () use ($request, $validated): void {
@@ -67,6 +74,8 @@ class DataTypeController extends Controller
      */
     public function edit(DataType $datatype): View
     {
+        $this->authorize('datatype.edit');
+
         return $this->form($datatype);
     }
 
@@ -75,6 +84,8 @@ class DataTypeController extends Controller
      */
     public function update(DataTypeRequest $request, DataType $datatype): RedirectResponse
     {
+        $this->authorize('datatype.edit');
+        
         $validated = $request->validated();
 
         DB::transaction(function () use ($datatype, $validated): void {
@@ -96,6 +107,8 @@ class DataTypeController extends Controller
      */
     public function destroy(DataType $datatype): RedirectResponse
     {
+        $this->authorize('datatype.delete');
+
         $datatype->delete();
 
         return to_route('datatypes.index')->with('status', __('Data type deleted successfully.'));
