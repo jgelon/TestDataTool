@@ -5,7 +5,6 @@ use App\Enums\StorageType;
 use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
-use App\Models\User;
 
 it('requires authentication to browse and add data objects', function () {
     $dataType = DataType::query()->create([
@@ -37,7 +36,7 @@ it('requires authentication to browse and add data objects', function () {
 });
 
 it('lists object counts for each type and filters the object list by type', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $customerType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -82,7 +81,7 @@ it('lists object counts for each type and filters the object list by type', func
 });
 
 it('creates an object using its type properties and shows its saved values', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -127,7 +126,7 @@ it('creates an object using its type properties and shows its saved values', fun
 });
 
 it('edits an object using its existing type and saves updated values', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -192,7 +191,7 @@ it('edits an object using its existing type and saves updated values', function 
 });
 
 it('rejects objects missing a required type property', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -219,7 +218,7 @@ it('rejects objects missing a required type property', function () {
 });
 
 it('rejects invalid object updates without changing the saved values', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -249,7 +248,7 @@ it('rejects invalid object updates without changing the saved values', function 
 });
 
 it('does not allow changing an object\'s data type while updating', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -282,7 +281,7 @@ it('does not allow changing an object\'s data type while updating', function () 
 });
 
 it('rejects values outside a type property option list', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'order',
         'display_name' => 'Order',
@@ -310,7 +309,7 @@ it('rejects values outside a type property option list', function () {
 });
 
 it('rejects fields that are not defined by the selected data type', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::query()->create([
         'name' => 'customer',
         'display_name' => 'Customer',
