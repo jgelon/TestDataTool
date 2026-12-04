@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreDataObjectRequest;
+use App\Enums\StorageType;
+use App\Http\Requests\DataObjectRequest;
 use App\Models\DataObject;
 use App\Models\DataType;
+use App\Models\DataTypeProperty;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -36,6 +38,19 @@ class DataObjectController extends Controller
         ]);
     }
 
+    public function list(DataType $dataType): View
+    {
+        $dataObjects = $dataType->objects()
+            ->latest()
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('dataobjects.list', [
+            'selectedDataType' => $dataType,
+            'dataObjects' => $dataObjects,
+        ]);
+    }
+
     public function create(Request $request): View
     {
         $validated = $request->validate([
@@ -52,30 +67,52 @@ class DataObjectController extends Controller
         return view('dataobjects.form', [
             'dataTypes' => $dataTypes,
             'selectedDataType' => $selectedDataType,
+            'dataObject' => null,
         ]);
     }
 
-    public function store(StoreDataObjectRequest $request): RedirectResponse
+    public function store(DataObjectRequest $request): RedirectResponse
     {
         $validated = $request->validated();
         $dataType = DataType::query()
             ->with('properties')
             ->findOrFail($validated['data_type_id']);
-        $submittedData = $validated['data'] ?? [];
-        $data = $dataType->properties
-            ->mapWithKeys(fn ($property): array => [
-                $property->name => $submittedData[$property->name] ?? null,
-            ])
-            ->all();
 
         $dataType->objects()->create([
             'display_name' => $validated['display_name'],
-            'data' => $data,
+            'data' => $this->objectData($dataType, $validated['data'] ?? []),
             'created_by' => $request->user()->getAuthIdentifier(),
         ]);
 
         return to_route('dataobjects.index', ['data_type' => $dataType])
             ->with('status', __('Data object created successfully.'));
+    }
+
+    public function edit(DataObject $dataObject): View
+    {
+        $dataObject->load('dataType.properties');
+
+        return view('dataobjects.form', [
+            'dataObject' => $dataObject,
+            'dataTypes' => collect(),
+            'selectedDataType' => $dataObject->dataType,
+        ]);
+    }
+
+    public function update(DataObjectRequest $request, DataObject $dataObject): RedirectResponse
+    {
+        $validated = $request->validated();
+        $dataType = DataType::query()
+            ->with('properties')
+            ->findOrFail($dataObject->data_type_id);
+
+        $dataObject->update([
+            'display_name' => $validated['display_name'],
+            'data' => $this->objectData($dataType, $validated['data'] ?? []),
+        ]);
+
+        return to_route('dataobjects.show', $dataObject)
+            ->with('status', __('Data object updated successfully.'));
     }
 
     public function show(DataObject $dataObject): View
@@ -85,5 +122,20 @@ class DataObjectController extends Controller
         return view('dataobjects.show', [
             'dataObject' => $dataObject,
         ]);
+    }
+
+    private function objectData(DataType $dataType, array $submittedData): array
+    {
+        return $dataType->properties
+            ->mapWithKeys(function (DataTypeProperty $property) use ($submittedData): array {
+                $value = $submittedData[$property->name] ?? null;
+
+                if ($property->storage_type === StorageType::BOOLEAN && $value !== null) {
+                    $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+                }
+
+                return [$property->name => $value];
+            })
+            ->all();
     }
 }

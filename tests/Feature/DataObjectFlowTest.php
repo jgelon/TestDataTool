@@ -8,13 +8,31 @@ use App\Models\DataTypeProperty;
 use App\Models\User;
 
 it('requires authentication to browse and add data objects', function () {
+    $dataType = DataType::query()->create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+    ]);
+    $dataObject = $dataType->objects()->create([
+        'display_name' => 'Avery Customer',
+        'data' => [],
+    ]);
+
     $this->get(route('dataobjects.index'))
         ->assertRedirect(route('login'));
 
     $this->get(route('dataobjects.create'))
         ->assertRedirect(route('login'));
 
+    $this->get(route('dataobjects.list', ['data_type' => $dataType->id]))
+        ->assertRedirect(route('login'));
+
     $this->post(route('dataobjects.store'))
+        ->assertRedirect(route('login'));
+
+    $this->get(route('dataobjects.edit', $dataObject))
+        ->assertRedirect(route('login'));
+
+    $this->put(route('dataobjects.update', $dataObject))
         ->assertRedirect(route('login'));
 });
 
@@ -55,8 +73,9 @@ it('lists object counts for each type and filters the object list by type', func
         ->assertSee('1 object');
 
     $this->actingAs($user)
-        ->get(route('dataobjects.index', ['data_type' => $customerType->id]))
+        ->get(route('dataobjects.list', ['data_type' => $customerType->id]))
         ->assertOk()
+        ->assertViewIs('dataobjects.list')
         ->assertSee('Avery Customer')
         ->assertSee('Blair Customer')
         ->assertDontSee('First Order');
@@ -107,6 +126,71 @@ it('creates an object using its type properties and shows its saved values', fun
         ->assertSee('avery@example.test');
 });
 
+it('edits an object using its existing type and saves updated values', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::query()->create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+    ]);
+    $dataType->properties()->create([
+        'name' => 'email',
+        'display_name' => 'Email address',
+        'storage_type' => StorageType::STRING,
+        'control_type' => ControlType::TEXTBOX,
+        'required' => true,
+        'sort_order' => 0,
+    ]);
+    $dataType->properties()->create([
+        'name' => 'enabled',
+        'display_name' => 'Enabled',
+        'storage_type' => StorageType::BOOLEAN,
+        'control_type' => ControlType::CHECKBOX,
+        'sort_order' => 1,
+    ]);
+    $dataObject = $dataType->objects()->create([
+        'display_name' => 'Avery Customer',
+        'data' => [
+            'email' => 'old@example.test',
+            'enabled' => true,
+        ],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dataobjects.edit', $dataObject))
+        ->assertOk()
+        ->assertViewIs('dataobjects.form')
+        ->assertSee('Edit data object')
+        ->assertSee('value="Avery Customer"', false)
+        ->assertSee('value="old@example.test"', false)
+        ->assertSee('name="data.enabled"', false)
+        ->assertSee('type="hidden" name="data.enabled" value="0"', false)
+        ->assertSee('type="hidden" name="_method" value="PUT"', false);
+
+    $response = $this->actingAs($user)->put(route('dataobjects.update', $dataObject), [
+        'display_name' => 'Updated Customer',
+        'data' => [
+            'email' => 'new@example.test',
+            'enabled' => '0',
+        ],
+    ]);
+
+    $response->assertRedirect(route('dataobjects.show', $dataObject));
+
+    $dataObject->refresh();
+    expect($dataObject->display_name)->toBe('Updated Customer');
+    expect($dataObject->data)->toBe([
+        'email' => 'new@example.test',
+        'enabled' => false,
+    ]);
+    expect($dataObject->data_type_id)->toBe($dataType->id);
+
+    $this->actingAs($user)
+        ->get(route('dataobjects.show', $dataObject))
+        ->assertOk()
+        ->assertSee('new@example.test')
+        ->assertSee('No');
+});
+
 it('rejects objects missing a required type property', function () {
     $user = User::factory()->create();
     $dataType = DataType::query()->create([
@@ -132,6 +216,69 @@ it('rejects objects missing a required type property', function () {
 
     $response->assertSessionHasErrors(['data.email']);
     $this->assertDatabaseCount('data_objects', 0);
+});
+
+it('rejects invalid object updates without changing the saved values', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::query()->create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+    ]);
+    $dataType->properties()->create([
+        'name' => 'email',
+        'display_name' => 'Email address',
+        'storage_type' => StorageType::STRING,
+        'control_type' => ControlType::TEXTBOX,
+        'required' => true,
+    ]);
+    $dataObject = $dataType->objects()->create([
+        'display_name' => 'Avery Customer',
+        'data' => ['email' => 'old@example.test'],
+    ]);
+
+    $response = $this->actingAs($user)
+        ->from(route('dataobjects.edit', $dataObject))
+        ->put(route('dataobjects.update', $dataObject), [
+            'display_name' => 'Should not save',
+            'data' => [],
+        ]);
+
+    $response->assertSessionHasErrors(['data.email']);
+    expect($dataObject->refresh()->display_name)->toBe('Avery Customer');
+    expect($dataObject->data)->toBe(['email' => 'old@example.test']);
+});
+
+it('does not allow changing an object\'s data type while updating', function () {
+    $user = User::factory()->create();
+    $dataType = DataType::query()->create([
+        'name' => 'customer',
+        'display_name' => 'Customer',
+    ]);
+    $dataType->properties()->create([
+        'name' => 'email',
+        'display_name' => 'Email address',
+        'storage_type' => StorageType::STRING,
+        'control_type' => ControlType::TEXTBOX,
+    ]);
+    $otherDataType = DataType::query()->create([
+        'name' => 'order',
+        'display_name' => 'Order',
+    ]);
+    $dataObject = $dataType->objects()->create([
+        'display_name' => 'Avery Customer',
+        'data' => ['email' => 'avery@example.test'],
+    ]);
+
+    $response = $this->actingAs($user)
+        ->put(route('dataobjects.update', $dataObject), [
+            'data_type_id' => $otherDataType->id,
+            'display_name' => 'Changed Customer',
+            'data' => ['email' => 'new@example.test'],
+        ]);
+
+    $response->assertSessionHasErrors(['data_type_id']);
+    expect($dataObject->refresh()->data_type_id)->toBe($dataType->id);
+    expect($dataObject->display_name)->toBe('Avery Customer');
 });
 
 it('rejects values outside a type property option list', function () {

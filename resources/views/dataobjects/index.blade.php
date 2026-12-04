@@ -29,7 +29,8 @@
                 </div>
 
                 @if ($dataTypes->isEmpty())
-                    <div class="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    <div
+                        class="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                         {{ __('No data types have been created yet.') }}
                         <a href="{{ route('datatypes.create') }}"
                             class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
@@ -42,6 +43,19 @@
                             <article
                                 class="flex flex-col justify-between gap-5 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                                 <div>
+                                    <div class="flex flex-col gap-2 sm:items-end">
+                                        @if ($dataType->is_active)
+                                            <span
+                                                class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-300">
+                                                {{ __('Active') }}
+                                            </span>
+                                        @else
+                                            <span
+                                                class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-800 dark:bg-red-900 dark:text-red-300">
+                                                {{ __('Inactive') }}
+                                            </span>
+                                        @endif
+                                    </div>
                                     <h4 class="text-lg font-semibold text-gray-900 dark:text-white">
                                         {{ $dataType->display_name }}
                                     </h4>
@@ -55,7 +69,7 @@
                                     </p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
-                                    <a href="{{ route('dataobjects.index', ['data_type' => $dataType->id]) }}"
+                                    <a href="{{ route('dataobjects.list', ['data_type' => $dataType->id]) }}"
                                         class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                                         {{ __('View objects') }}
                                     </a>
@@ -69,70 +83,6 @@
                     </div>
                 @endif
             </section>
-
-            @if ($selectedDataType)
-                <section aria-labelledby="objects-heading" class="flex flex-col gap-4">
-                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h3 id="objects-heading" class="text-lg font-semibold text-gray-900 dark:text-white">
-                                {{ __('Objects in :type', ['type' => $selectedDataType->display_name]) }}
-                            </h3>
-                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                                {{ __('Showing the objects saved for this data type.') }}
-                            </p>
-                        </div>
-                        <a href="{{ route('dataobjects.create', ['data_type' => $selectedDataType->id]) }}"
-                            class="inline-flex w-fit items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-                            {{ __('Add object to :type', ['type' => $selectedDataType->display_name]) }}
-                        </a>
-                    </div>
-
-                    @if ($dataObjects->isEmpty())
-                        <div class="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                            {{ __('This data type does not have any objects yet.') }}
-                        </div>
-                    @else
-                        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                                    <thead class="bg-gray-50 dark:bg-gray-900/50">
-                                        <tr>
-                                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                                {{ __('Object') }}
-                                            </th>
-                                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                                {{ __('Created') }}
-                                            </th>
-                                            <th scope="col" class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                                <span class="sr-only">{{ __('Actions') }}</span>
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                        @foreach ($dataObjects as $dataObject)
-                                            <tr>
-                                                <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
-                                                    {{ $dataObject->display_name }}
-                                                </td>
-                                                <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
-                                                    {{ $dataObject->created_at->format('M j, Y') }}
-                                                </td>
-                                                <td class="whitespace-nowrap px-6 py-4 text-right text-sm">
-                                                    <a href="{{ route('dataobjects.show', $dataObject) }}"
-                                                        class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
-                                                        {{ __('View details') }}
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        {{ $dataObjects->links() }}
-                    @endif
-                </section>
-            @endif
         </div>
     </div>
 </x-app-layout>
