@@ -27,8 +27,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+Route::get('/dataobjects/list/{data_type}', [DataObjectController::class, 'list'])
+    ->name('dataobjects.list')
+    ->middleware(['auth', 'verified']);
 Route::resource('dataobjects', DataObjectController::class)
-    ->only(['index', 'create', 'store', 'show'])
+    ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
     ->parameters(['dataobjects' => 'dataObject'])
     ->middleware(['auth', 'verified']);
 Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);

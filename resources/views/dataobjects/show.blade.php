@@ -9,16 +9,22 @@
                     {{ $dataObject->display_name }}
                 </h2>
             </div>
-            <a href="{{ route('dataobjects.create', ['data_type' => $dataObject->data_type_id]) }}"
-                class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-                {{ __('Add another object') }}
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('dataobjects.edit', $dataObject) }}"
+                    class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                    {{ __('Edit object') }}
+                </a>
+                <a href="{{ route('dataobjects.create', ['data_type' => $dataObject->data_type_id]) }}"
+                    class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    {{ __('Add another object') }}
+                </a>
+            </div>
         </div>
     </x-slot>
 
     <div class="py-8 sm:py-10">
         <div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('dataobjects.index', ['data_type' => $dataObject->data_type_id]) }}"
+            <a href="{{ route('dataobjects.list', ['data_type' => $dataObject->data_type_id]) }}"
                 class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
                 <span aria-hidden="true">&larr;</span>
                 {{ __('Back to :type objects', ['type' => $dataObject->dataType->display_name]) }}

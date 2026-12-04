@@ -2,10 +2,10 @@
     <x-slot name="header">
         <div>
             <h2 class="text-xl font-semibold leading-tight text-gray-900 dark:text-white">
-                {{ __('Add data object') }}
+                {{ $dataObject ? __('Edit data object') : __('Add data object') }}
             </h2>
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                {{ __('Choose a data type and fill in the values for the new object.') }}
+                {{ $dataObject ? __('Update the name or values for this object.') : __('Choose a data type and fill in the values for the new object.') }}
             </p>
         </div>
     </x-slot>
@@ -61,10 +61,15 @@
                     @endif
                 </form>
             @else
-                <form method="POST" action="{{ route('dataobjects.store') }}"
+                <form method="POST"
+                    action="{{ $dataObject ? route('dataobjects.update', $dataObject) : route('dataobjects.store') }}"
                     class="flex flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     @csrf
-                    <input type="hidden" name="data_type_id" value="{{ $selectedDataType->id }}">
+                    @if ($dataObject)
+                        @method('PUT')
+                    @else
+                        <input type="hidden" name="data_type_id" value="{{ $selectedDataType->id }}">
+                    @endif
 
                     <div class="border-b border-gray-200 pb-5 dark:border-gray-700">
                         <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
@@ -80,7 +85,7 @@
                             {{ __('Object name') }}
                         </label>
                         <input id="display_name" name="display_name" type="text"
-                            value="{{ old('display_name') }}" maxlength="255" required
+                            value="{{ old('display_name', $dataObject?->display_name) }}" maxlength="255" required
                             class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                         @error('display_name')
                             <p class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
@@ -97,7 +102,7 @@
                                 @php
                                     $fieldName = 'data.'.$property->name;
                                     $fieldId = 'data-'.$property->name;
-                                    $fieldValue = old($fieldName);
+                                    $fieldValue = old($fieldName, data_get($dataObject?->data, $property->name));
                                     $isRequired = $property->required;
                                 @endphp
                                 <div>
@@ -147,6 +152,7 @@
 
                                         @case('checkbox')
                                             <label class="mt-2 inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                                <input type="hidden" name="{{ $fieldName }}" value="0">
                                                 <input id="{{ $fieldId }}" type="checkbox" name="{{ $fieldName }}" value="1"
                                                     @checked((bool) $fieldValue)
                                                     @required($isRequired)
@@ -184,7 +190,7 @@
                         </a>
                         <button type="submit"
                             class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-                            {{ __('Save object') }}
+                            {{ $dataObject ? __('Save changes') : __('Save object') }}
                         </button>
                     </div>
                 </form>
