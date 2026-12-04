@@ -7,7 +7,10 @@ use App\Http\Controllers\SearchController;
 use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 
 Route::get('/', function () {
     return view('welcome', [
@@ -16,6 +19,16 @@ Route::get('/', function () {
         'dataObjectCount' => DataObject::query()->count(),
     ]);
 })->name('home');
+
+Route::post('/language', function (Request $request): RedirectResponse {
+    $validated = $request->validate([
+        'locale' => ['required', 'string', Rule::in(config('app.available_locales'))],
+    ]);
+
+    $request->session()->put('locale', $validated['locale']);
+
+    return back();
+})->name('language.switch');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -36,5 +49,6 @@ Route::resource('dataobjects', DataObjectController::class)
     ->middleware(['auth', 'verified']);
 Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
+Route::post('/search', [SearchController::class, 'find'])->name('search.find')->middleware(['auth', 'verified']);
 
 require __DIR__.'/auth.php';
