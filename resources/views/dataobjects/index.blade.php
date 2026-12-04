@@ -69,14 +69,18 @@
                                     </p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
-                                    <a href="{{ route('dataobjects.list', ['data_type' => $dataType->id]) }}"
-                                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                                        {{ __('View objects') }}
-                                    </a>
-                                    <a href="{{ route('dataobjects.create', ['data_type' => $dataType->id]) }}"
-                                        class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-                                        {{ __('Add object') }}
-                                    </a>
+                                    @can('dataobject.view')
+                                        <a href="{{ route('dataobjects.list', ['data_type' => $dataType->id]) }}"
+                                            class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                                            {{ __('View objects') }}
+                                        </a>
+                                    @endcan
+                                    @can('dataobject.create')
+                                        <a href="{{ route('dataobjects.create', ['data_type' => $dataType->id]) }}"
+                                            class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                                            {{ __('Add object') }}
+                                        </a>
+                                    @endcan
                                 </div>
                             </article>
                         @endforeach

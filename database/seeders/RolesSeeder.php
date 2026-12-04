@@ -20,6 +20,16 @@ class RolesSeeder extends Seeder
             'dataobject.create',
             'dataobject.update',
             'dataobject.delete',
+
+            'user.view',
+            'user.create',
+            'user.update',
+            'user.delete',
+
+            'role.view',
+            'role.create',
+            'role.update',
+            'role.delete'
         ];
 
         foreach ($permissions as $permission) {
@@ -32,10 +42,6 @@ class RolesSeeder extends Seeder
             'name' => 'Admin',
         ]);
 
-        $manager = Role::firstOrCreate([
-            'name' => 'Manager',
-        ]);
-
         $user = Role::firstOrCreate([
             'name' => 'User',
         ]);
@@ -46,16 +52,9 @@ class RolesSeeder extends Seeder
 
         $admin->givePermissionTo(Permission::all());
 
-        $manager->givePermissionTo([
+        $user->givePermissionTo([
             'datatype.view',
             'dataobject.view',
-            'dataobject.create',
-            'dataobject.update',
-        ]);
-
-        $user->givePermissionTo([
-            'dataobject.view',
-            'dataobject.create',
         ]);
 
         $readonly->givePermissionTo([

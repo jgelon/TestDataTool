@@ -7,12 +7,16 @@ use App\Http\Requests\DataObjectRequest;
 use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+
 class DataObjectController extends Controller
 {
+    use AuthorizesRequests;
+    
     public function index(Request $request): View
     {
         $validated = $request->validate([
@@ -53,6 +57,8 @@ class DataObjectController extends Controller
 
     public function create(Request $request): View
     {
+        $this->authorize('dataobject.create');
+
         $validated = $request->validate([
             'data_type' => ['sometimes', 'integer'],
         ]);
@@ -73,6 +79,8 @@ class DataObjectController extends Controller
 
     public function store(DataObjectRequest $request): RedirectResponse
     {
+        $this->authorize('dataobject.create');
+
         $validated = $request->validated();
         $dataType = DataType::query()
             ->with('properties')
@@ -90,6 +98,8 @@ class DataObjectController extends Controller
 
     public function edit(DataObject $dataObject): View
     {
+        $this->authorize('dataobject.edit');
+
         $dataObject->load('dataType.properties');
 
         return view('dataobjects.form', [
@@ -101,6 +111,8 @@ class DataObjectController extends Controller
 
     public function update(DataObjectRequest $request, DataObject $dataObject): RedirectResponse
     {
+        $this->authorize('dataobject.edit');
+
         $validated = $request->validated();
         $dataType = DataType::query()
             ->with('properties')
@@ -117,6 +129,8 @@ class DataObjectController extends Controller
 
     public function show(DataObject $dataObject): View
     {
+        $this->authorize('dataobject.view');
+
         $dataObject->load('dataType.properties');
 
         return view('dataobjects.show', [
