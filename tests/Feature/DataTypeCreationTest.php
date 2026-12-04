@@ -3,10 +3,9 @@
 use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
-use App\Models\User;
 
 it('creates a data type with the submitted property definitions', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
 
     $response = $this->actingAs($user)->post(route('datatypes.store'), [
         'name' => 'customer',
@@ -60,7 +59,7 @@ it('creates a data type with the submitted property definitions', function () {
 });
 
 it('renders the create form with an initial property row', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
 
     $response = $this->actingAs($user)->get(route('datatypes.create'));
 
@@ -74,7 +73,7 @@ it('renders the create form with an initial property row', function () {
 });
 
 it('rejects duplicate property names and choice controls without options', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
 
     $response = $this->actingAs($user)->post(route('datatypes.store'), [
         'name' => 'customer',
@@ -105,7 +104,7 @@ it('rejects duplicate property names and choice controls without options', funct
 });
 
 it('shows validation failures in a red toast', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
 
     $response = $this->from(route('datatypes.create'))
         ->actingAs($user)
@@ -124,7 +123,7 @@ it('shows validation failures in a red toast', function () {
 });
 
 it('loads existing values into the shared edit form', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -152,7 +151,7 @@ it('loads existing values into the shared edit form', function () {
 });
 
 it('updates a data type and synchronizes its property rows', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -218,7 +217,7 @@ it('updates a data type and synchronizes its property rows', function () {
 });
 
 it('saves the active toggle when creating and updating a data type', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $properties = [
         [
             'name' => 'email',
@@ -268,7 +267,7 @@ it('saves the active toggle when creating and updating a data type', function ()
 });
 
 it('allows existing property names to be swapped during an update', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -323,7 +322,7 @@ it('allows existing property names to be swapped during an update', function () 
 });
 
 it('rejects property ids belonging to another data type', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::create([
         'name' => 'customer',
         'display_name' => 'Customer',
@@ -368,7 +367,7 @@ it('rejects property ids belonging to another data type', function () {
 });
 
 it('deletes a data type and its related properties and data objects', function () {
-    $user = User::factory()->create();
+    $user = adminUser();
     $dataType = DataType::create([
         'name' => 'customer',
         'display_name' => 'Customer',

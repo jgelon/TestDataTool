@@ -13,12 +13,12 @@ class RolesSeeder extends Seeder
         $permissions = [
             'datatype.view',
             'datatype.create',
-            'datatype.update',
+            'datatype.edit',
             'datatype.delete',
 
             'dataobject.view',
             'dataobject.create',
-            'dataobject.update',
+            'dataobject.edit',
             'dataobject.delete',
 
             'user.view',
