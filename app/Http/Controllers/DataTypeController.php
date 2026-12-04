@@ -43,6 +43,7 @@ class DataTypeController extends Controller
             $dataType = DataType::create([
                 'name' => $validated['name'],
                 'display_name' => $validated['display_name'],
+                'is_active' => $validated['is_active'] ?? true,
                 'description' => $validated['description'] ?? null,
                 'created_by' => $request->user()->getAuthIdentifier(),
             ]);
@@ -80,6 +81,7 @@ class DataTypeController extends Controller
             $datatype->update([
                 'name' => $validated['name'],
                 'display_name' => $validated['display_name'],
+                'is_active' => $validated['is_active'] ?? $datatype->is_active,
                 'description' => $validated['description'] ?? null,
             ]);
 

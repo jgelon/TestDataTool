@@ -41,16 +41,36 @@
 
                 <section
                     class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
-                    <div class="mb-6">
-                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
-                            {{ __('Step 1') }}
-                        </p>
-                        <h3 class="mt-2 text-lg font-semibold text-gray-900 dark:text-white">
-                            {{ __('Data type details') }}
-                        </h3>
-                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                            {{ __('Choose a clear name that will help your team identify this record type.') }}
-                        </p>
+                    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
+                                {{ __('Step 1') }}
+                            </p>
+                            <h3 class="mt-2 text-lg font-semibold text-gray-900 dark:text-white">
+                                {{ __('Data type details') }}
+                            </h3>
+                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                                {{ __('Choose a clear name that will help your team identify this record type.') }}
+                            </p>
+                        </div>
+                        <div class="flex flex-col gap-2 sm:items-end">
+                            <input type="hidden" name="is_active" value="0">
+                            <label for="is_active" class="inline-flex cursor-pointer items-center gap-3">
+                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    {{ __('Active') }}
+                                </span>
+                                <input id="is_active" name="is_active" type="checkbox" value="1" role="switch"
+                                    aria-describedby="is_active-hint"
+                                    {{ old('is_active', $dataType?->is_active ?? true) ? 'checked' : '' }}
+                                    class="peer sr-only">
+                                <span aria-hidden="true"
+                                    class="relative h-6 w-11 rounded-full bg-gray-300 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:bg-blue-700 peer-checked:after:translate-x-5 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2 dark:bg-gray-600 dark:peer-focus-visible:ring-offset-gray-800">
+                                </span>
+                            </label>
+                            <p id="is_active-hint" class="text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('Turn off to mark this data type as inactive.') }}
+                            </p>
+                        </div>
                     </div>
 
                     <div class="grid gap-5 sm:grid-cols-2">

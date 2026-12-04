@@ -67,6 +67,8 @@ it('renders the create form with an initial property row', function () {
     $response->assertOk()
         ->assertViewIs('datatypes.form')
         ->assertSee('Add property')
+        ->assertSee('role="switch"', false)
+        ->assertSee('type="hidden" name="is_active" value="0"', false)
         ->assertSee(route('datatypes.store'), false)
         ->assertViewHas('initialProperties', fn (array $properties): bool => count($properties) === 1);
 });
@@ -213,6 +215,56 @@ it('updates a data type and synchronizes its property rows', function () {
 
     expect($status->options)->toBe(['active', 'pending']);
     expect($status->sort_order)->toBe(1);
+});
+
+it('saves the active toggle when creating and updating a data type', function () {
+    $user = User::factory()->create();
+    $properties = [
+        [
+            'name' => 'email',
+            'display_name' => 'Email',
+            'storage_type' => 'string',
+            'control_type' => 'textbox',
+        ],
+    ];
+
+    $this->actingAs($user)
+        ->post(route('datatypes.store'), [
+            'name' => 'customer',
+            'display_name' => 'Customer',
+            'is_active' => '0',
+            'properties' => $properties,
+        ])
+        ->assertRedirect(route('datatypes.index'));
+
+    $dataType = DataType::query()->where('name', 'customer')->firstOrFail();
+    expect($dataType->is_active)->toBeFalse();
+
+    $this->put(route('datatypes.update', $dataType), [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'is_active' => '1',
+        'properties' => $properties,
+    ])->assertRedirect(route('datatypes.index'));
+
+    expect($dataType->refresh()->is_active)->toBeTrue();
+
+    $this->put(route('datatypes.update', $dataType), [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'is_active' => '0',
+        'properties' => $properties,
+    ])->assertRedirect(route('datatypes.index'));
+
+    expect($dataType->refresh()->is_active)->toBeFalse();
+
+    $this->put(route('datatypes.update', $dataType), [
+        'name' => 'customer',
+        'display_name' => 'Customer',
+        'properties' => $properties,
+    ])->assertRedirect(route('datatypes.index'));
+
+    expect($dataType->refresh()->is_active)->toBeFalse();
 });
 
 it('allows existing property names to be swapped during an update', function () {

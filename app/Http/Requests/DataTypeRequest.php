@@ -39,6 +39,7 @@ class DataTypeRequest extends FormRequest
             'display_name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'properties' => ['required', 'array', 'list', 'min:1'],
+            'is_active' => ['sometimes', 'boolean'],
             'properties.*' => [
                 'required',
                 'array:id,name,display_name,storage_type,control_type,required,searchable,sortable,unique_value,options',
