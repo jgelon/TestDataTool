@@ -24,6 +24,8 @@
             ];
 
         $logoutUrl = route('logout');
+        $currentLocale = app()->getLocale();
+        $currentLanguageLabel = $currentLocale === 'nl' ? 'Nederlands' : 'English';
     @endphp
 
     <!-- Primary Navigation Menu -->
@@ -50,6 +52,60 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <div x-data="{ isOpen: false }" class="relative">
+                    <button type="button"
+                            @click="isOpen = ! isOpen"
+                            @keydown.escape.window="isOpen = false"
+                            :aria-expanded="isOpen"
+                            aria-haspopup="true"
+                            aria-label="{{ __('Language') }}: {{ $currentLanguageLabel }}"
+                            class="inline-flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                        <x-icons.flag :locale="$currentLocale" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" />
+                        <span class="text-xs font-semibold uppercase">{{ $currentLocale }}</span>
+                    </button>
+
+                    <div x-cloak
+                         x-show="isOpen"
+                         @click.outside="isOpen = false"
+                         class="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                        <p class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                            {{ __('Language') }}
+                        </p>
+
+                        <form method="POST" action="{{ route('language.switch') }}">
+                            @csrf
+                            <input type="hidden" name="locale" value="en">
+                            <button type="submit"
+                                    aria-pressed="{{ $currentLocale === 'en' ? 'true' : 'false' }}"
+                                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                <x-icons.flag locale="en" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" />
+                                <span>English</span>
+                                @if ($currentLocale === 'en')
+                                    <svg aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                                    </svg>
+                                @endif
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('language.switch') }}">
+                            @csrf
+                            <input type="hidden" name="locale" value="nl">
+                            <button type="submit"
+                                    aria-pressed="{{ $currentLocale === 'nl' ? 'true' : 'false' }}"
+                                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                <x-icons.flag locale="nl" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" />
+                                <span>Nederlands</span>
+                                @if ($currentLocale === 'nl')
+                                    <svg aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                                    </svg>
+                                @endif
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
                 <div x-data="themeSwitcher" class="relative">
                     <button type="button"
                             @click="isOpen = ! isOpen"
