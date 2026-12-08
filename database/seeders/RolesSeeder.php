@@ -13,12 +13,12 @@ class RolesSeeder extends Seeder
         $permissions = [
             'datatype.view',
             'datatype.create',
-            'datatype.edit',
+            'datatype.update',
             'datatype.delete',
 
             'dataobject.view',
             'dataobject.create',
-            'dataobject.edit',
+            'dataobject.update',
             'dataobject.delete',
 
             'user.view',
@@ -38,6 +38,10 @@ class RolesSeeder extends Seeder
             ]);
         }
 
+        $superAdmin = Role::firstOrCreate([
+            'name' => 'Super-Admin',
+        ]);
+        
         $admin = Role::firstOrCreate([
             'name' => 'Admin',
         ]);
@@ -50,6 +54,8 @@ class RolesSeeder extends Seeder
             'name' => 'ReadOnly',
         ]);
 
+        $superAdmin->givePermissionTo(Permission::all());
+        
         $admin->givePermissionTo(Permission::all());
 
         $user->givePermissionTo([
