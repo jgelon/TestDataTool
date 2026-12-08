@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\LimitApiRequests;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,8 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
         ]);
 
-        $middleware->alias([
-            'json' => ForceJsonResponse::class,
+        // Registered on the api group, in front of SubstituteBindings: Laravel sorts
+        // authentication before that, so anything added later (for example on the
+        // route group) would run after authentication, and would not see failed attempts.
+        $middleware->api(prepend: [
+            ForceJsonResponse::class,
+            LimitApiRequests::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
