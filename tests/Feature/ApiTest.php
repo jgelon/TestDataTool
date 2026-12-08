@@ -335,10 +335,17 @@ it('requires a search value or filter and a known data type', function () {
     test()->withoutToken()->getJson('/api/v1/search?data_type='.$dataType->id.'&q=x')->assertUnauthorized();
 });
 
-it('throttles api requests per address', function () {
-    foreach (range(1, 60) as $attempt) {
-        $this->getJson('/api/v1/datatypes')->assertUnauthorized();
+it('throttles api requests per address, also failed authentication attempts', function () {
+    $statuses = [];
+
+    foreach (range(1, 70) as $attempt) {
+        $statuses[] = $this->getJson('/api/v1/datatypes')->status();
     }
 
-    $this->getJson('/api/v1/datatypes')->assertTooManyRequests();
+    // The first 60 attempts are answered (401), the rest are refused (429).
+    expect(array_count_values($statuses))->toBe([401 => 60, 429 => 10]);
+
+    $this->getJson('/api/v1/datatypes')
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After');
 });
