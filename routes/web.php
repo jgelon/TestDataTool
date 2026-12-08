@@ -49,6 +49,6 @@ Route::resource('dataobjects', DataObjectController::class)
     ->middleware(['auth', 'verified']);
 Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
-Route::post('/search', [SearchController::class, 'find'])->name('search.find')->middleware(['auth', 'verified']);
+Route::get('/search/results', [SearchController::class, 'results'])->name('search.results')->middleware(['auth', 'verified']);
 
 require __DIR__.'/auth.php';
