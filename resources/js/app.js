@@ -129,4 +129,116 @@ Alpine.data('propertyEditor', (initialProperties = []) => {
     };
 });
 
+/**
+ * Multi-value filter for the search window.
+ *
+ * Properties with fixed choices (dropdown, radio, checkbox) offer those choices
+ * as autocomplete suggestions. Free-input properties take typed values that are
+ * added as chips with Enter (or when the field loses focus). Stored object
+ * values are deliberately never suggested, as they stay hidden until claimed.
+ */
+Alpine.data('searchFilter', (config = {}) => ({
+    name: config.name ?? '',
+    inputType: config.inputType ?? 'text',
+    options: Array.isArray(config.options) ? config.options : null,
+    selected: Array.isArray(config.selected) ? config.selected : [],
+    maxValues: config.maxValues ?? 25,
+    removeLabel: config.removeLabel ?? 'Remove',
+    query: '',
+    open: false,
+    active: 0,
+
+    get inputId() {
+        return `filter-${this.name}`;
+    },
+
+    get hasOptions() {
+        return this.options !== null;
+    },
+
+    get suggestions() {
+        if (!this.hasOptions) {
+            return [];
+        }
+
+        const needle = this.query.trim().toLowerCase();
+
+        return this.options.filter((option) => !this.isSelected(option.value)
+            && (needle === '' || option.label.toLowerCase().includes(needle)));
+    },
+
+    isSelected(value) {
+        return this.selected.some((item) => item.value === value);
+    },
+
+    add(value, label) {
+        if (this.selected.length >= this.maxValues || this.isSelected(value)) {
+            return;
+        }
+
+        this.selected.push({ value, label });
+    },
+
+    select(option) {
+        this.add(option.value, option.label);
+        this.query = '';
+        this.active = 0;
+    },
+
+    commit() {
+        if (this.hasOptions) {
+            return;
+        }
+
+        const value = this.query.trim();
+
+        if (value !== '' && value.length <= 255) {
+            this.add(value, value);
+        }
+
+        this.query = '';
+    },
+
+    remove(index) {
+        this.selected.splice(index, 1);
+    },
+
+    onInput() {
+        this.active = 0;
+        this.open = true;
+    },
+
+    onEnter() {
+        if (!this.hasOptions) {
+            this.commit();
+
+            return;
+        }
+
+        const option = this.suggestions[this.active];
+
+        if (this.open && option) {
+            this.select(option);
+        }
+    },
+
+    onArrow(step) {
+        if (!this.hasOptions) {
+            return;
+        }
+
+        this.open = true;
+
+        if (this.suggestions.length > 0) {
+            this.active = (this.active + step + this.suggestions.length) % this.suggestions.length;
+        }
+    },
+
+    onBackspace() {
+        if (this.query === '' && this.selected.length > 0) {
+            this.selected.pop();
+        }
+    },
+}));
+
 Alpine.start();

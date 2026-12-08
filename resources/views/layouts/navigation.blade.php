@@ -3,7 +3,7 @@
         $navigationLinks = Auth::check()
             ? [
                 ['label' => __('Dashboard'), 'url' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
-                ['label' => __('Search Data'), 'url' => route('search.index'), 'active' => request()->routeIs('search.index')],
+                ['label' => __('Search Data'), 'url' => route('search.index'), 'active' => request()->routeIs('search.*')],
                 ['label' => __('Data Types'), 'url' => route('datatypes.index'), 'active' => request()->routeIs('datatypes.index')],
                 ['label' => __('Data Objects'), 'url' => route('dataobjects.index'), 'active' => request()->routeIs('dataobjects.index')],
             ]
