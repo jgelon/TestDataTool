@@ -36,4 +36,58 @@ class DataTypeProperty extends Model
     {
         return $this->belongsTo(DataType::class);
     }
+
+    /**
+     * Whether the search window offers this property as a filter. Long text is
+     * still matched by the search value, but is too unwieldy to filter on.
+     */
+    public function isFilterable(): bool
+    {
+        return $this->searchable
+            && $this->control_type !== ControlType::TEXTAREA
+            && $this->storage_type !== StorageType::TEXT;
+    }
+
+    /**
+     * The fixed choices a filter can offer (and autocomplete on), or null when
+     * the property takes free input. Choices never come from stored object
+     * values, because those stay hidden until they are claimed.
+     *
+     * @return list<array{value: string, label: string}>|null
+     */
+    public function filterOptions(): ?array
+    {
+        return match ($this->control_type) {
+            ControlType::DROPDOWN, ControlType::RADIO => collect($this->options ?? [])
+                ->map(fn (mixed $option): array => ['value' => (string) $option, 'label' => (string) $option])
+                ->values()
+                ->all(),
+            ControlType::CHECKBOX => [
+                ['value' => '1', 'label' => __('Yes')],
+                ['value' => '0', 'label' => __('No')],
+            ],
+            default => null,
+        };
+    }
+
+    public function filterInputType(): string
+    {
+        return match ($this->storage_type) {
+            StorageType::INTEGER, StorageType::DECIMAL => 'number',
+            StorageType::DATE => 'date',
+            StorageType::DATETIME => 'datetime-local',
+            default => 'text',
+        };
+    }
+
+    public function filterLabel(string $value): string
+    {
+        foreach ($this->filterOptions() ?? [] as $option) {
+            if ($option['value'] === $value) {
+                return $option['label'];
+            }
+        }
+
+        return $value;
+    }
 }
