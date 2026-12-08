@@ -62,7 +62,7 @@
                                                     </a>
                                                 @endcan
 
-                                                @can('role.update')
+                                                @can('update', $role)
                                                     <a href="{{ route('roles.edit', $role) }}"
                                                         class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
                                                         {{ __('Edit') }}

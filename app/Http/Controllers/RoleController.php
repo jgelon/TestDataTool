@@ -28,23 +28,53 @@ class RoleController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(): View
     {
-        return view('admin.role.create');
+        $this->authorize('role.create');
+
+        return view('admin.role.create', [
+            'permissions' => Permission::query()
+                ->where('guard_name', config('auth.defaults.guard'))
+                ->orderBy('name')
+                ->get(),
+        ]);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
+        $this->authorize('role.create');
+
+        $guardName = config('auth.defaults.guard');
         $validated = $request->validate([
-            'name' => 'required|unique:roles,name',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('roles', 'name')->where('guard_name', $guardName),
+            ],
+            'permissions' => ['sometimes', 'array'],
+            'permissions.*' => [
+                'required',
+                'string',
+                Rule::exists('permissions', 'name')->where('guard_name', $guardName),
+            ],
         ]);
 
-        Role::create($validated);
+        $role = DB::transaction(function () use ($guardName, $validated): Role {
+            $role = Role::create([
+                'name' => $validated['name'],
+                'guard_name' => $guardName,
+            ]);
+            $role->syncPermissions($validated['permissions'] ?? []);
 
-        return redirect()->route('roles.index')->with('success', 'Role created successfully.');
+            return $role;
+        });
+
+        return to_route('roles.show', $role)
+            ->with('status', __('Role created successfully.'));
     }
 
     /**

@@ -2,19 +2,25 @@
 
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 describe('role editing', function () {
     it('renders available permissions with the role assignments checked', function () {
         $user = adminUser();
         $role = Role::findByName('User');
+        $datatypeView = Permission::findByName('datatype.view');
 
         $response = $this->actingAs($user)->get(route('roles.edit', $role));
 
         $response->assertOk()
             ->assertViewIs('admin.role.edit')
             ->assertSee('name="permissions[]"', false)
-            ->assertSee('value="datatype.view" checked', false)
+            ->assertSeeInOrder([
+                'id="permission-'.$datatypeView->id.'"',
+                'value="datatype.view"',
+                'checked class=',
+            ], false)
             ->assertSee('value="role.delete"', false);
     });
 
@@ -106,5 +112,83 @@ describe('role editing', function () {
         $response->assertForbidden();
 
         expect($role->refresh()->name)->toBe('User');
+    });
+
+    it('forbids editing the Super-Admin role', function () {
+        $user = adminUser();
+        $role = Role::findByName('Super-Admin');
+
+        $response = $this->actingAs($user)->get(route('roles.edit', $role));
+
+        $response->assertForbidden();
+    });
+});
+
+describe('role creation', function () {
+    it('renders the create form with all available permissions', function () {
+        $user = adminUser();
+
+        $response = $this->actingAs($user)->get(route('roles.create'));
+
+        $response->assertOk()
+            ->assertViewIs('admin.role.create')
+            ->assertSee('name="permissions[]"', false)
+            ->assertSee('value="role.delete"', false);
+    });
+
+    it('creates a role and assigns its selected permissions', function () {
+        $user = adminUser();
+
+        $response = $this->actingAs($user)->post(route('roles.store'), [
+            'name' => 'Auditor',
+            'permissions' => ['datatype.view', 'role.view'],
+        ]);
+
+        $role = Role::findByName('Auditor');
+
+        $response->assertRedirect(route('roles.show', $role))
+            ->assertSessionHas('status', 'Role created successfully.');
+
+        expect($role->permissions->pluck('name')->sort()->values()->all())
+            ->toBe(['datatype.view', 'role.view']);
+    });
+
+    it('creates a role without permissions when none are selected', function () {
+        $user = adminUser();
+
+        $response = $this->actingAs($user)->post(route('roles.store'), [
+            'name' => 'Observer',
+        ]);
+
+        $role = Role::findByName('Observer');
+
+        $response->assertRedirect(route('roles.show', $role));
+
+        expect($role->permissions)->toBeEmpty();
+    });
+
+    it('rejects unregistered permissions when creating a role', function () {
+        $user = adminUser();
+
+        $response = $this->actingAs($user)->post(route('roles.store'), [
+            'name' => 'Auditor',
+            'permissions' => ['unknown.permission'],
+        ]);
+
+        $response->assertSessionHasErrors('permissions.0');
+        $this->assertDatabaseMissing('roles', ['name' => 'Auditor']);
+    });
+
+    it('forbids users without role create permission from creating roles', function () {
+        (new RolesSeeder)->run();
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('roles.store'), [
+            'name' => 'Unauthorized role',
+            'permissions' => [],
+        ]);
+
+        $response->assertForbidden();
+        $this->assertDatabaseMissing('roles', ['name' => 'Unauthorized role']);
     });
 });
