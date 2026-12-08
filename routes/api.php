@@ -3,7 +3,6 @@
 use App\Http\Controllers\Api\V1\DataObjectController;
 use App\Http\Controllers\Api\V1\DataTypeController;
 use App\Http\Controllers\Api\V1\SearchController;
-use App\Http\Middleware\LimitApiRequests;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,7 +10,9 @@ use Illuminate\Support\Facades\Route;
 | API v1
 |--------------------------------------------------------------------------
 |
-| Authenticated with a bearer token (php artisan api:token <email>).
+| Authenticated with a bearer token (php artisan api:token <email>). JSON
+| responses and rate limiting are applied by the api middleware group in
+| bootstrap/app.php, so they also cover failed authentication.
 | Permissions match the web application: reading data types and searching
 | is open to every user, everything else needs the same permission as in
 | the web interface. They are checked in route middleware, so a user without
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')
     ->name('api.v1.')
-    ->middleware(['json', LimitApiRequests::class, 'auth:api', 'verified'])
+    ->middleware(['auth:api', 'verified'])
     ->group(function (): void {
         Route::get('datatypes', [DataTypeController::class, 'index'])->name('datatypes.index');
         Route::post('datatypes', [DataTypeController::class, 'store'])
