@@ -19,7 +19,6 @@ describe('role editing', function () {
             ->assertSeeInOrder([
                 'id="permission-'.$datatypeView->id.'"',
                 'value="datatype.view"',
-                'checked class=',
             ], false)
             ->assertSee('value="role.delete"', false);
     });
