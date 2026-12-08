@@ -19,6 +19,12 @@ class User extends Authenticatable
     use HasFactory, Notifiable, HasRoles;
 
     /**
+     * Roles and permissions belong to the web guard. Without this, requests
+     * authenticated through the api guard would look them up under 'api'.
+     */
+    protected $guard_name = 'web';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

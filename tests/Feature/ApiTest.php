@@ -12,8 +12,14 @@ function apiTokenFor(User $user): string
     return app(IssueApiToken::class)->handle($user);
 }
 
+/**
+ * The guard remembers the user it resolved, which is fine in production (one
+ * request per app instance) but would leak between requests inside one test.
+ */
 function apiAs(User $user): \Illuminate\Foundation\Testing\TestCase
 {
+    app('auth')->forgetGuards();
+
     return test()->withToken(apiTokenFor($user));
 }
 
@@ -79,8 +85,10 @@ it('replaces the old token when a new one is issued and stops working when revok
 
     $this->withToken($first)->getJson('/api/v1/datatypes')->assertUnauthorized();
     $this->withToken($second)->getJson('/api/v1/datatypes')->assertOk();
+    app('auth')->forgetGuards();
 
     $this->artisan('api:token', ['email' => $user->email, '--revoke' => true])->assertSuccessful();
+    app('auth')->forgetGuards();
 
     $this->withToken($second)->getJson('/api/v1/datatypes')->assertUnauthorized();
 });
@@ -322,7 +330,9 @@ it('requires a search value or filter and a known data type', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('data_type');
 
-    $this->getJson('/api/v1/search?data_type='.$dataType->id.'&q=x')->assertUnauthorized();
+    app('auth')->forgetGuards();
+
+    test()->withoutToken()->getJson('/api/v1/search?data_type='.$dataType->id.'&q=x')->assertUnauthorized();
 });
 
 it('throttles api requests per address', function () {
