@@ -342,6 +342,9 @@ it('throttles api requests per address, also failed authentication attempts', fu
         $statuses[] = $this->getJson('/api/v1/datatypes')->status();
     }
 
+    // Diagnostic: the resolved middleware order of the route.
+    expect(app('router')->gatherRouteMiddleware(app('router')->getRoutes()->getByName('api.v1.datatypes.index')))->toBe([]);
+
     // Diagnostic: how many attempts did the limiter record for this address?
     expect(app(\Illuminate\Cache\RateLimiter::class)->attempts('api:'.sha1('127.0.0.1')))->toBe(70);
 
