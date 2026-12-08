@@ -94,7 +94,7 @@ class DataObjectSearch
                 // Numbers may have been stored as strings or as real numbers.
                 $candidates = collect($values)
                     ->flatMap(fn (string $value): array => is_numeric($value) ? [$value, $value + 0] : [$value])
-                    ->unique()
+                    ->unique(null, true) // strict, so "30" and 30 are both kept
                     ->values()
                     ->all();
 
