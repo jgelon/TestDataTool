@@ -3,6 +3,7 @@
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
 use App\Models\DataObject;
 use App\Models\DataType;
@@ -50,5 +51,9 @@ Route::resource('dataobjects', DataObjectController::class)
 Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
 Route::post('/search', [SearchController::class, 'find'])->name('search.find')->middleware(['auth', 'verified']);
+
+Route::resource('roles', RoleController::class)
+    ->middleware(['auth', 'verified'])
+    ->except(['destroy']);
 
 require __DIR__.'/auth.php';

@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class RoleController extends Controller
+{
+    use AuthorizesRequests;
+
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        return view('admin.role.index', [
+            'roles' => Role::paginate(10),
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        return view('admin.role.create');
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|unique:roles,name',
+        ]);
+
+        Role::create($validated);
+
+        return redirect()->route('roles.index')->with('success', 'Role created successfully.');
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        $role = Role::findOrFail($id);
+
+        return view('admin.role.show', compact('role'));
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Role $role): View
+    {
+        $this->authorize('update', $role);
+
+        return view('admin.role.edit', [
+            'role' => $role,
+            'permissions' => Permission::query()
+                ->where('guard_name', $role->guard_name)
+                ->orderBy('name')
+                ->get(),
+        ]);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Role $role): RedirectResponse
+    {
+        $this->authorize('update', $role);
+
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('roles', 'name')
+                    ->where('guard_name', $role->guard_name)
+                    ->ignore($role),
+            ],
+            'permissions' => ['sometimes', 'array'],
+            'permissions.*' => [
+                'required',
+                'string',
+                Rule::exists('permissions', 'name')->where('guard_name', $role->guard_name),
+            ],
+        ]);
+
+        DB::transaction(function () use ($role, $validated): void {
+            $role->update(['name' => $validated['name']]);
+            $role->syncPermissions($validated['permissions'] ?? []);
+        });
+
+        return to_route('roles.show', $role)
+            ->with('status', __('Role updated successfully.'));
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        //
+    }
+}

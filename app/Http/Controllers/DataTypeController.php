@@ -74,7 +74,7 @@ class DataTypeController extends Controller
      */
     public function edit(DataType $datatype): View
     {
-        $this->authorize('datatype.edit');
+        $this->authorize('datatype.update');
 
         return $this->form($datatype);
     }
@@ -84,8 +84,8 @@ class DataTypeController extends Controller
      */
     public function update(DataTypeRequest $request, DataType $datatype): RedirectResponse
     {
-        $this->authorize('datatype.edit');
-        
+        $this->authorize('datatype.update');
+
         $validated = $request->validated();
 
         DB::transaction(function () use ($datatype, $validated): void {
