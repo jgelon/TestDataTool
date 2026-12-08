@@ -342,6 +342,9 @@ it('throttles api requests per address, also failed authentication attempts', fu
         $statuses[] = $this->getJson('/api/v1/datatypes')->status();
     }
 
+    // Diagnostic: how many attempts did the limiter record for this address?
+    expect(app(\Illuminate\Cache\RateLimiter::class)->attempts('api:'.sha1('127.0.0.1')))->toBe(70);
+
     // The first 60 attempts are answered (401), the rest are refused (429).
     expect(array_count_values($statuses))->toBe([401 => 60, 429 => 10]);
 
