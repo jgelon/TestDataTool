@@ -15,17 +15,23 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class DataObjectResource extends JsonResource
 {
     /**
+     * The stored values are themselves under a `data` key, and Laravel does not
+     * wrap a resource that already has one, so the wrapping is done here to keep
+     * the response shaped like every other: `{"data": {..., "data": {...}}}`.
+     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'data_type_id' => $this->data_type_id,
-            'display_name' => $this->display_name,
-            'data' => $this->data,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'data' => [
+                'id' => $this->id,
+                'data_type_id' => $this->data_type_id,
+                'display_name' => $this->display_name,
+                'data' => $this->data,
+                'created_at' => $this->created_at,
+                'updated_at' => $this->updated_at,
+            ],
         ];
     }
 }
