@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\DataObjectController;
 use App\Http\Controllers\Api\V1\DataTypeController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Middleware\LimitApiRequests;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')
     ->name('api.v1.')
-    ->middleware(['json', 'throttle:api', 'auth:api', 'verified'])
+    ->middleware(['json', LimitApiRequests::class, 'auth:api', 'verified'])
     ->group(function (): void {
         Route::get('datatypes', [DataTypeController::class, 'index'])->name('datatypes.index');
         Route::post('datatypes', [DataTypeController::class, 'store'])
