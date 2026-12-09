@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\DataObjectController;
 use App\Http\Controllers\Api\V1\DataTypeController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Middleware\EnforceTokenScope;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,7 +11,9 @@ use Illuminate\Support\Facades\Route;
 | API v1
 |--------------------------------------------------------------------------
 |
-| Authenticated with a bearer token (php artisan api:token <email>). JSON
+| Authenticated with a personal access token (created on the API tokens page,
+| or with php artisan api:token <email>). Read-only tokens may only make GET
+| requests. JSON
 | responses and rate limiting are applied by the api middleware group in
 | bootstrap/app.php, so they also cover failed authentication.
 | Permissions match the web application: reading data types and searching
@@ -22,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')
     ->name('api.v1.')
-    ->middleware(['auth:api', 'verified'])
+    ->middleware(['auth:api', 'verified', EnforceTokenScope::class])
     ->group(function (): void {
         Route::get('datatypes', [DataTypeController::class, 'index'])->name('datatypes.index');
         Route::post('datatypes', [DataTypeController::class, 'store'])

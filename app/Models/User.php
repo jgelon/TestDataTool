@@ -7,12 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token', 'api_token'])]
+#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -23,6 +24,31 @@ class User extends Authenticatable
      * authenticated through the api guard would look them up under 'api'.
      */
     protected $guard_name = 'web';
+
+    /**
+     * The personal access token this user authenticated with, for API requests.
+     */
+    private ?PersonalAccessToken $accessToken = null;
+
+    /**
+     * @return HasMany<PersonalAccessToken, $this>
+     */
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(PersonalAccessToken::class);
+    }
+
+    public function withAccessToken(PersonalAccessToken $token): static
+    {
+        $this->accessToken = $token;
+
+        return $this;
+    }
+
+    public function currentAccessToken(): ?PersonalAccessToken
+    {
+        return $this->accessToken;
+    }
 
     /**
      * Get the attributes that should be cast.
