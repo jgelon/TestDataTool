@@ -157,11 +157,11 @@ class RoleController extends Controller
     {
         foreach ($permissions as $permission) {
 
-            if (!preg_match('/^(.+)\.(create|update|delete)$/', $permission, $matches)) {
+            if (! preg_match('/^(.+)\.(create|update|delete)$/', $permission, $matches)) {
                 continue;
             }
 
-            $viewPermission = $matches[1] . '.view';
+            $viewPermission = $matches[1].'.read';
 
             $permissions[] = $viewPermission;
         }

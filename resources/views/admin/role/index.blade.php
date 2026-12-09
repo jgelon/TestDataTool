@@ -43,7 +43,7 @@
                             </thead>
                             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                 @foreach ($roles as $role)
-                                    <tr>
+                                    <tr x-data="">
                                         <td
                                             class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
                                             {{ $role->name }}
@@ -55,7 +55,7 @@
                                         <td class="whitespace-nowrap px-6 py-4 text-right text-sm">
                                             <div class="flex justify-end gap-4">
                                                 
-                                                @can('role.view')
+                                                @can('role.read')
                                                     <a href="{{ route('roles.show', $role) }}"
                                                         class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
                                                         {{ __('View details') }}

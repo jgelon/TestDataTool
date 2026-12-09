@@ -46,7 +46,7 @@
                             </x-nav-link>
                         @endforeach
 
-                        @canany(['user.view', 'role.view', 'datatype.view', 'dataobject.view'])
+                        @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read'])
                             <div class="flex items-center">
                                 <x-dropdown align="left" width="48">
                                     <x-slot name="trigger">
@@ -62,25 +62,25 @@
                                     </x-slot>
 
                                     <x-slot name="content">
-                                        @can('user.view')
+                                        @can('user.read')
                                             <span aria-disabled="true" class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-400 dark:text-gray-500">
                                                 {{ __('Users (coming soon)') }}
                                             </span>
                                         @endcan
 
-                                        @can('role.view')
+                                        @can('role.read')
                                             <x-dropdown-link :href="route('roles.index')">
                                                 {{ __('Roles') }}
                                             </x-dropdown-link>
                                         @endcan
 
-                                        @can('datatype.view')
+                                        @can('datatype.read')
                                             <x-dropdown-link :href="route('datatypes.index')">
                                                 {{ __('Data Types') }}
                                             </x-dropdown-link>
                                         @endcan
 
-                                        @can('dataobject.view')
+                                        @can('dataobject.read')
                                             <x-dropdown-link :href="route('dataobjects.index')">
                                                 {{ __('Data Objects') }}
                                             </x-dropdown-link>
@@ -277,31 +277,31 @@
             </div>
         @endif
 
-        @canany(['user.view', 'role.view', 'datatype.view', 'dataobject.view'])
+        @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read'])
             <div class="pt-2 pb-3 space-y-1">
                 <p class="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {{ __('Administration') }}
                 </p>
 
-                @can('user.view')
+                @can('user.read')
                     <span aria-disabled="true" class="block w-full px-4 py-2 text-sm text-gray-400 dark:text-gray-500">
                         {{ __('Users (coming soon)') }}
                     </span>
                 @endcan
 
-                @can('role.view')
+                @can('role.read')
                     <x-responsive-nav-link :href="route('roles.index')" :active="request()->routeIs('roles.*')">
                         {{ __('Roles') }}
                     </x-responsive-nav-link>
                 @endcan
 
-                @can('datatype.view')
+                @can('datatype.read')
                     <x-responsive-nav-link :href="route('datatypes.index')" :active="request()->routeIs('datatypes.*')">
                         {{ __('Data Types') }}
                     </x-responsive-nav-link>
                 @endcan
 
-                @can('dataobject.view')
+                @can('dataobject.read')
                     <x-responsive-nav-link :href="route('dataobjects.index')" :active="request()->routeIs('dataobjects.*')">
                         {{ __('Data Objects') }}
                     </x-responsive-nav-link>

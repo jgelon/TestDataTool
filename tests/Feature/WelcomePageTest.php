@@ -96,7 +96,7 @@ it('hides administration from users without manager permissions', function () {
 it('shows the roles submenu item to users with role view permission', function () {
     (new RolesSeeder)->run();
     $user = User::factory()->create();
-    $user->givePermissionTo('role.view');
+    $user->givePermissionTo('role.read');
 
     $response = $this->actingAs($user)->get('/');
 
@@ -112,7 +112,7 @@ it('shows the roles submenu item to users with role view permission', function (
 it('shows the users placeholder to users with user view permission', function () {
     (new RolesSeeder)->run();
     $user = User::factory()->create();
-    $user->givePermissionTo('user.view');
+    $user->givePermissionTo('user.read');
 
     $response = $this->actingAs($user)->get('/');
 
@@ -127,7 +127,7 @@ it('shows the users placeholder to users with user view permission', function ()
 it('shows the data types submenu item to users with datatype view permission', function () {
     (new RolesSeeder)->run();
     $user = User::factory()->create();
-    $user->givePermissionTo('datatype.view');
+    $user->givePermissionTo('datatype.read');
 
     $response = $this->actingAs($user)->get('/');
 
@@ -142,7 +142,7 @@ it('shows the data types submenu item to users with datatype view permission', f
 it('shows the data objects submenu item to users with dataobject view permission', function () {
     (new RolesSeeder)->run();
     $user = User::factory()->create();
-    $user->givePermissionTo('dataobject.view');
+    $user->givePermissionTo('dataobject.read');
 
     $response = $this->actingAs($user)->get('/');
 

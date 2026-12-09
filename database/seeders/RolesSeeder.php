@@ -11,25 +11,25 @@ class RolesSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
-            'datatype.view',
+            'datatype.read',
             'datatype.create',
             'datatype.update',
             'datatype.delete',
 
-            'dataobject.view',
+            'dataobject.read',
             'dataobject.create',
             'dataobject.update',
             'dataobject.delete',
 
-            'user.view',
+            'user.read',
             'user.create',
             'user.update',
             'user.delete',
 
-            'role.view',
+            'role.read',
             'role.create',
             'role.update',
-            'role.delete'
+            'role.delete',
         ];
 
         foreach ($permissions as $permission) {
@@ -41,7 +41,7 @@ class RolesSeeder extends Seeder
         $superAdmin = Role::firstOrCreate([
             'name' => 'Super-Admin',
         ]);
-        
+
         $admin = Role::firstOrCreate([
             'name' => 'Admin',
         ]);
@@ -55,16 +55,16 @@ class RolesSeeder extends Seeder
         ]);
 
         $superAdmin->givePermissionTo(Permission::all());
-        
+
         $admin->givePermissionTo(Permission::all());
 
         $user->givePermissionTo([
-            'datatype.view',
-            'dataobject.view',
+            'datatype.read',
+            'dataobject.read',
         ]);
 
         $readonly->givePermissionTo([
-            'dataobject.view',
+            'dataobject.read',
         ]);
     }
 }

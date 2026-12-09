@@ -12,11 +12,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-
 class DataObjectController extends Controller
 {
     use AuthorizesRequests;
-    
+
     public function index(Request $request): View
     {
         $validated = $request->validate([
@@ -129,7 +128,7 @@ class DataObjectController extends Controller
 
     public function show(DataObject $dataObject): View
     {
-        $this->authorize('dataobject.view');
+        $this->authorize('dataobject.read');
 
         $dataObject->load('dataType.properties');
 

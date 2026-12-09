@@ -69,7 +69,7 @@
                                     </p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
-                                    @can('dataobject.view')
+                                    @can('dataobject.read')
                                         <a href="{{ route('dataobjects.list', ['data_type' => $dataType->id]) }}"
                                             class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                                             {{ __('View objects') }}
