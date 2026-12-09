@@ -98,6 +98,39 @@
 
                             <div class="grid gap-5 md:grid-cols-2">
                                 @foreach ($filterProperties as $property)
+                                    @if ($property->usesRangeFilter())
+                                        @php
+                                            $rangeType = $property->filterInputType();
+                                            $rangeFrom = data_get($ranges, $property->name.'.from');
+                                            $rangeTo = data_get($ranges, $property->name.'.to');
+                                        @endphp
+                                        <fieldset>
+                                            <legend class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                {{ $property->display_name }}
+                                            </legend>
+                                            <div class="mt-2 grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <label for="range-{{ $property->name }}-from" class="block text-xs text-gray-500 dark:text-gray-400">{{ __('From') }}</label>
+                                                    <input id="range-{{ $property->name }}-from" type="{{ $rangeType }}"
+                                                        name="ranges[{{ $property->name }}][from]"
+                                                        value="{{ is_string($rangeFrom) ? $rangeFrom : '' }}"
+                                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                                </div>
+                                                <div>
+                                                    <label for="range-{{ $property->name }}-to" class="block text-xs text-gray-500 dark:text-gray-400">{{ __('To') }}</label>
+                                                    <input id="range-{{ $property->name }}-to" type="{{ $rangeType }}"
+                                                        name="ranges[{{ $property->name }}][to]"
+                                                        value="{{ is_string($rangeTo) ? $rangeTo : '' }}"
+                                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                                </div>
+                                            </div>
+                                            @error('ranges.'.$property->name.'.to')
+                                                <p class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
+                                            @enderror
+                                        </fieldset>
+                                        @continue
+                                    @endif
+
                                     @php
                                         $selectedValues = collect($filters[$property->name] ?? [])
                                             ->filter(fn ($value) => is_string($value) && $value !== '')
@@ -111,7 +144,14 @@
                                             'maxValues' => \App\Http\Requests\SearchRequest::MAX_VALUES_PER_FILTER,
                                             'removeLabel' => __('Remove'),
                                         ];
-                                        $hasOptions = $config['options'] !== null;
+                                        $suggestsValues = $property->suggestsStoredValues();
+
+                                        if ($suggestsValues) {
+                                            $config['suggestUrl'] = route('search.suggestions');
+                                            $config['suggestParams'] = ['data_type' => $selectedDataType->id, 'property' => $property->name];
+                                        }
+
+                                        $hasOptions = $config['options'] !== null || $suggestsValues;
                                     @endphp
 
                                     <div x-data="searchFilter(@js($config))" @click.outside="open = false" class="relative">
@@ -133,13 +173,14 @@
                                                 </span>
                                             </template>
 
-                                            <input :id="inputId" x-model="query" :type="inputType"
+                                            <input :id="inputId" x-ref="field" x-model="query" :type="inputType"
                                                 @if ($property->filterInputType() === 'number') step="any" @endif
                                                 @if ($hasOptions)
                                                     role="combobox" aria-autocomplete="list"
                                                     :aria-expanded="open && suggestions.length > 0 ? 'true' : 'false'"
                                                     :aria-controls="inputId + '-options'"
-                                                    placeholder="{{ __('Type to find an option') }}"
+                                                    placeholder="{{ $suggestsValues ? __('Type a value or start typing to see matches') : __('Type to find an option') }}"
+                                                    @if ($suggestsValues) @blur="commit()" @endif
                                                 @else
                                                     placeholder="{{ __('Type a value and press Enter') }}"
                                                     @blur="commit()"
@@ -154,6 +195,15 @@
                                                 @keydown.backspace="onBackspace()"
                                                 autocomplete="off"
                                                 class="min-w-[8rem] flex-1 border-0 bg-transparent p-0 py-1 text-sm text-gray-900 placeholder-gray-400 focus:ring-0 dark:text-white dark:placeholder-gray-500">
+                                            @if ($suggestsValues)
+                                                <button type="button" @click="populate(); $refs.field.focus()"
+                                                    :disabled="loading"
+                                                    title="{{ __('Show existing values') }}"
+                                                    aria-label="{{ __('Show existing values') }}"
+                                                    class="ml-auto flex h-6 w-6 items-center justify-center rounded text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-400 dark:hover:bg-gray-800">
+                                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                                                </button>
+                                            @endif
                                         </div>
 
                                         <template x-for="item in selected" :key="'hidden-' + item.value">

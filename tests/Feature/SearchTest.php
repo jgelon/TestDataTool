@@ -17,12 +17,12 @@ function makeSearchType(): DataType
     ]);
 
     $type->properties()->createMany([
-        ['name' => 'full_name', 'display_name' => 'Full name', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+        ['name' => 'full_name', 'display_name' => 'Full name', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => true, 'masked' => true],
         ['name' => 'country', 'display_name' => 'Country', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::DROPDOWN, 'options' => ['Netherlands', 'Belgium', 'Germany'], 'searchable' => true],
         ['name' => 'active', 'display_name' => 'Is active', 'storage_type' => StorageType::BOOLEAN, 'control_type' => ControlType::CHECKBOX, 'searchable' => true],
         ['name' => 'age', 'display_name' => 'Age', 'storage_type' => StorageType::INTEGER, 'control_type' => ControlType::NUMBER, 'searchable' => true],
         ['name' => 'notes', 'display_name' => 'Customer remarks', 'storage_type' => StorageType::TEXT, 'control_type' => ControlType::TEXTAREA, 'searchable' => true],
-        ['name' => 'secret', 'display_name' => 'Private reference', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => false],
+        ['name' => 'secret', 'display_name' => 'Private reference', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => false, 'masked' => true],
     ]);
 
     $type->objects()->create(['display_name' => 'Customer A', 'data' => [
@@ -83,13 +83,13 @@ it('finds objects by a value in any searchable property, ignoring case', functio
 
     searchResults($type, ['q' => 'jANSen'])
         ->assertOk()
-        ->assertSee('Customer A')
-        ->assertDontSee('Customer B')
-        ->assertDontSee('Customer C');
+        ->assertSee('C••••••A')
+        ->assertDontSee('C••••••B')
+        ->assertDontSee('C••••••C');
 
     // Long text is not offered as a filter, but the search value still matches it.
-    searchResults($type, ['q' => 'cycling'])->assertSee('Customer A')->assertDontSee('Customer C');
-    searchResults($type, ['q' => 'Customer B'])->assertSee('Customer B')->assertDontSee('Customer A');
+    searchResults($type, ['q' => 'cycling'])->assertSee('C••••••A')->assertDontSee('C••••••C');
+    searchResults($type, ['q' => 'Customer B'])->assertSee('C••••••B')->assertDontSee('C••••••A');
 });
 
 it('does not search properties that are not searchable', function () {
@@ -97,7 +97,7 @@ it('does not search properties that are not searchable', function () {
 
     searchResults($type, ['q' => 'zebra-secret'])
         ->assertOk()
-        ->assertDontSee('Customer B')
+        ->assertDontSee('C••••••B')
         ->assertSee('No objects match your search.');
 });
 
@@ -115,8 +115,8 @@ it('only searches objects of the selected data type', function () {
     $other->objects()->create(['display_name' => 'Order 1', 'data' => ['label' => 'Avery']]);
 
     searchResults($type, ['q' => 'avery'])
-        ->assertSee('Customer A')
-        ->assertDontSee('Order 1');
+        ->assertSee('C••••••A')
+        ->assertDontSee('O••••••');
 });
 
 it('accepts several values for one filter and matches any of them', function () {
@@ -124,62 +124,62 @@ it('accepts several values for one filter and matches any of them', function () 
 
     searchResults($type, ['filters' => ['country' => ['Netherlands', 'Belgium']]])
         ->assertOk()
-        ->assertSee('Customer A')
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer C');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••C');
 });
 
 it('requires every property that has a filter to match', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['country' => ['Netherlands', 'Belgium'], 'active' => ['0']]])
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer A')
-        ->assertDontSee('Customer C');
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••A')
+        ->assertDontSee('C••••••C');
 });
 
 it('combines the search value with filters', function () {
     $type = makeSearchType();
 
     searchResults($type, ['q' => 'e', 'filters' => ['country' => ['Germany']]])
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer A')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••A')
+        ->assertDontSee('C••••••B');
 });
 
 it('filters checkbox properties on yes and no', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['active' => ['1']]])
-        ->assertSee('Customer A')
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••B');
 
     searchResults($type, ['filters' => ['active' => ['0']]])
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer A');
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••A');
 });
 
 it('filters text properties on contains, with several values', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['full_name' => ['avery', 'CASEY']]])
-        ->assertSee('Customer A')
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••B');
 });
 
 it('filters number properties whether they were stored as numbers or as text', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['age' => ['30']]])
-        ->assertSee('Customer A')
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••B');
 
     searchResults($type, ['filters' => ['age' => ['45']]])
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer A');
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••A');
 });
 
 it('ignores filters on properties that cannot be filtered on', function () {
@@ -191,7 +191,7 @@ it('ignores filters on properties that cannot be filtered on', function () {
         ->assertSessionHasErrors('q');
 
     searchResults($type, ['q' => 'jansen', 'filters' => ['secret' => ['nothing-matches-this']]])
-        ->assertSee('Customer A');
+        ->assertSee('C••••••A');
 });
 
 it('sends searches without a value or filter back to the search window', function () {
@@ -215,22 +215,22 @@ it('sends searches for an unknown data type back to the search window', function
         ->assertSessionHasErrors('data_type');
 });
 
-it('only shows partially obfuscated values in the results', function () {
+it('masks the object and only the properties that are marked as masked', function () {
     $type = makeSearchType();
 
     $response = searchResults($type, ['filters' => ['country' => ['Netherlands']]])
         ->assertOk()
-        ->assertSee('Customer A')
+        ->assertSee('C••••••A')
         ->assertSee('Av••••••n')
         ->assertSee('hi••••••1')
+        ->assertSee('Netherlands')
         ->assertSee('Claim to reveal');
 
-    // None of the real values may be in the page, not even hidden.
+    // Masked values and the object name may not be in the page, not even hidden.
     $response
+        ->assertDontSee('Customer A')
         ->assertDontSee('Avery Jansen')
-        ->assertDontSee('Jansen')
-        ->assertDontSee('hidden-token-1')
-        ->assertDontSee('likes cycling');
+        ->assertDontSee('hidden-token-1');
 });
 
 it('keeps the search criteria when paging through results', function () {
@@ -245,12 +245,11 @@ it('keeps the search criteria when paging through results', function () {
 
     searchResults($type, ['filters' => ['country' => ['Germany']]])
         ->assertSee('17 results')
-        ->assertSee('Bulk 13')
-        ->assertDontSee('Bulk 16');
+        ->assertViewHas('results', fn ($results): bool => $results->count() === 15);
 
+    // Page two still has the filter: 17 matches, not all 19 objects.
     searchResults($type, ['filters' => ['country' => ['Germany']], 'page' => 2])
-        ->assertSee('Bulk 16')
-        ->assertDontSee('Bulk 01');
+        ->assertViewHas('results', fn ($results): bool => $results->count() === 2);
 });
 
 it('links back to the search window with the current criteria', function () {
@@ -264,4 +263,121 @@ it('links back to the search window with the current criteria', function () {
     searchResults($type, ['q' => 'jansen', 'filters' => ['country' => ['Netherlands']]])
         ->assertSee(htmlspecialchars($url), false)
         ->assertSee('Modify search');
+});
+
+function makeDateSearchType(): DataType
+{
+    $type = DataType::query()->create(['name' => 'booking', 'display_name' => 'Booking']);
+
+    $type->properties()->createMany([
+        ['name' => 'guest', 'display_name' => 'Guest', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+        ['name' => 'arrival', 'display_name' => 'Arrival', 'storage_type' => StorageType::DATE, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+        ['name' => 'created_at', 'display_name' => 'Created at', 'storage_type' => StorageType::DATETIME, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+    ]);
+
+    $type->objects()->create(['display_name' => 'Booking 1', 'data' => ['guest' => 'Jan de Vries', 'arrival' => '2026-12-01', 'created_at' => '2026-11-30T09:00']]);
+    $type->objects()->create(['display_name' => 'Booking 2', 'data' => ['guest' => 'Janneke Smit', 'arrival' => '2026-12-05', 'created_at' => '2026-12-04 23:30:00']]);
+    $type->objects()->create(['display_name' => 'Booking 3', 'data' => ['guest' => 'Piet Jansen', 'arrival' => '2026-12-10', 'created_at' => '2026-12-09T08:15']]);
+    $type->objects()->create(['display_name' => 'Booking 4', 'data' => ['guest' => 'Karel Bakker', 'arrival' => '2027-01-02', 'created_at' => '2026-12-31T12:00']]);
+
+    return $type;
+}
+
+it('searches dates between a start and an end, both included', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-05', 'to' => '2026-12-10']]])
+        ->assertOk()
+        ->assertSee('B••••••2')
+        ->assertSee('B••••••3')
+        ->assertDontSee('B••••••1')
+        ->assertDontSee('B••••••4');
+});
+
+it('accepts a date range with only a start or only an end', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-10']]])
+        ->assertSee('B••••••3')->assertSee('B••••••4')
+        ->assertDontSee('B••••••1')->assertDontSee('B••••••2');
+
+    searchResults($type, ['ranges' => ['arrival' => ['to' => '2026-12-01']]])
+        ->assertSee('B••••••1')
+        ->assertDontSee('B••••••2')->assertDontSee('B••••••4');
+});
+
+it('treats plain end dates of a date-time range as the whole day', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['created_at' => ['from' => '2026-12-04', 'to' => '2026-12-04']]])
+        ->assertSee('B••••••2')
+        ->assertDontSee('B••••••1')->assertDontSee('B••••••3');
+
+    searchResults($type, ['ranges' => ['created_at' => ['from' => '2026-11-30T09:00', 'to' => '2026-12-04T23:30']]])
+        ->assertSee('B••••••1')->assertSee('B••••••2')
+        ->assertDontSee('B••••••3');
+});
+
+it('rejects a date range that ends before it starts', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-10', 'to' => '2026-12-01']]])
+        ->assertRedirect()
+        ->assertSessionHasErrors('ranges.arrival.to');
+});
+
+it('shows start and end fields for date properties in the search window', function () {
+    $type = makeDateSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('search.index', ['data_type' => $type->id, 'ranges' => ['arrival' => ['from' => '2026-12-05']]]))
+        ->assertOk()
+        ->assertSee('name="ranges[arrival][from]"', false)
+        ->assertSee('name="ranges[arrival][to]"', false)
+        ->assertSee('value="2026-12-05"', false);
+});
+
+it('suggests stored values that start with the typed letters', function () {
+    $type = makeDateSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'J']))
+        ->assertOk()
+        ->assertExactJson(['suggestions' => ['Jan de Vries', 'Janneke Smit']]);
+});
+
+it('limits and treats wildcards literally in suggestions', function () {
+    $type = makeDateSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => '%']))
+        ->assertOk()
+        ->assertExactJson(['suggestions' => []]);
+
+    foreach (range(1, 15) as $number) {
+        $type->objects()->create(['display_name' => "Extra $number", 'data' => ['guest' => "Jo $number"]]);
+    }
+
+    $response = $this->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'Jo']))
+        ->assertOk();
+
+    expect($response->json('suggestions'))->toHaveCount(10);
+});
+
+it('only suggests values for free-text properties and requires authentication', function () {
+    $type = makeDateSearchType();
+
+    $this->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'J']))->assertUnauthorized();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'arrival', 'q' => '2']))
+        ->assertNotFound();
+});
+
+it('does not suggest values of masked properties', function () {
+    $type = makeSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'full_name', 'q' => 'A']))
+        ->assertNotFound();
 });

@@ -61,6 +61,7 @@ Route::resource('dataobjects', DataObjectController::class)
     ->middleware(['auth', 'verified']);
 Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
+Route::get('/search/suggestions', [SearchController::class, 'suggestions'])->name('search.suggestions')->middleware(['auth', 'verified', 'throttle:120,1']);
 Route::get('/search/results', [SearchController::class, 'results'])->name('search.results')->middleware(['auth', 'verified']);
 
 Route::resource('roles', RoleController::class)

@@ -26,6 +26,7 @@ class DataTypePropertyResource extends JsonResource
             'searchable' => $this->searchable,
             'sortable' => $this->sortable,
             'unique_value' => $this->unique_value,
+            'masked' => $this->masked,
             'options' => $this->options,
             'sort_order' => $this->sort_order,
         ];
