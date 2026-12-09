@@ -9,7 +9,7 @@ describe('role editing', function () {
     it('renders available permissions with the role assignments checked', function () {
         $user = adminUser();
         $role = Role::findByName('User');
-        $datatypeView = Permission::findByName('datatype.view');
+        $datatypeView = Permission::findByName('datatype.read');
 
         $response = $this->actingAs($user)->get(route('roles.edit', $role));
 
@@ -18,7 +18,7 @@ describe('role editing', function () {
             ->assertSee('name="permissions[]"', false)
             ->assertSeeInOrder([
                 'id="permission-'.$datatypeView->id.'"',
-                'value="datatype.view"',
+                'value="datatype.read"',
             ], false)
             ->assertSee('value="role.delete"', false);
     });
@@ -29,14 +29,14 @@ describe('role editing', function () {
 
         $response = $this->actingAs($user)->put(route('roles.update', $role), [
             'name' => 'Content editor',
-            'permissions' => ['datatype.update', 'dataobject.view'],
+            'permissions' => ['datatype.update', 'dataobject.read'],
         ]);
 
         $response->assertRedirect(route('roles.show', $role))
             ->assertSessionHas('status', 'Role updated successfully.');
 
         expect($role->refresh()->permissions->pluck('name')->sort()->values()->all())
-            ->toBe(['dataobject.view', 'datatype.update']);
+            ->toBe(['dataobject.read', 'datatype.update']);
         $this->assertDatabaseHas('roles', [
             'id' => $role->id,
             'name' => 'Content editor',
@@ -71,7 +71,7 @@ describe('role editing', function () {
 
         expect($role->name)->toBe('User');
         expect($role->permissions->pluck('name')->sort()->values()->all())
-            ->toBe(['dataobject.view', 'datatype.view']);
+            ->toBe(['dataobject.read', 'datatype.read']);
     });
 
     it('rejects a name already used by another role', function () {
@@ -80,7 +80,7 @@ describe('role editing', function () {
 
         $response = $this->actingAs($user)->put(route('roles.update', $role), [
             'name' => 'Admin',
-            'permissions' => ['datatype.view'],
+            'permissions' => ['datatype.read'],
         ]);
 
         $response->assertSessionHasErrors('name');
@@ -140,7 +140,7 @@ describe('role creation', function () {
 
         $response = $this->actingAs($user)->post(route('roles.store'), [
             'name' => 'Auditor',
-            'permissions' => ['datatype.view', 'role.view'],
+            'permissions' => ['datatype.read', 'role.read'],
         ]);
 
         $role = Role::findByName('Auditor');
@@ -149,7 +149,7 @@ describe('role creation', function () {
             ->assertSessionHas('status', 'Role created successfully.');
 
         expect($role->permissions->pluck('name')->sort()->values()->all())
-            ->toBe(['datatype.view', 'role.view']);
+            ->toBe(['datatype.read', 'role.read']);
     });
 
     it('creates a role without permissions when none are selected', function () {
@@ -213,6 +213,7 @@ describe('role deletion', function () {
 
         $this->assertDatabaseMissing('roles', ['id' => $role->id]);
         $this->assertDatabaseMissing('model_has_roles', ['role_id' => $role->id]);
+        $this->assertDatabaseMissing('role_has_permissions', ['role_id' => $role->id]);
     });
 
     it('forbids users without role delete permission from deleting roles', function () {
