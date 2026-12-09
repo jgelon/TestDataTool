@@ -65,14 +65,14 @@
                                             <td class="whitespace-nowrap px-6 py-4 text-right text-sm">
                                                 <div class="flex justify-end gap-4">
                                                     
-                                                    @can('dataobject.view')
+                                                    @can('dataobject.read')
                                                         <a href="{{ route('dataobjects.show', $dataObject) }}"
                                                             class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
                                                             {{ __('View details') }}
                                                         </a>
                                                     @endcan
 
-                                                    @can('dataobject.edit')
+                                                    @can('dataobject.update')
                                                         <a href="{{ route('dataobjects.edit', $dataObject) }}"
                                                             class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
                                                             {{ __('Edit') }}

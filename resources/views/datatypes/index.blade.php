@@ -53,7 +53,7 @@
                             @endif
                         </div>
                         <div class="mt-5 flex justify-end gap-2">
-                            @can('datatype.edit')
+                            @can('datatype.update')
                                 <a href="{{ route('datatypes.edit', ['datatype' => $dataType]) }}"
                                     class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
                                     {{ __('Edit') }}

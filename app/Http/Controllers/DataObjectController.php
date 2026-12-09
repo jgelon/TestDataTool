@@ -12,11 +12,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-
 class DataObjectController extends Controller
 {
     use AuthorizesRequests;
-    
+
     public function index(Request $request): View
     {
         $validated = $request->validate([
@@ -98,7 +97,7 @@ class DataObjectController extends Controller
 
     public function edit(DataObject $dataObject): View
     {
-        $this->authorize('dataobject.edit');
+        $this->authorize('dataobject.update');
 
         $dataObject->load('dataType.properties');
 
@@ -111,7 +110,7 @@ class DataObjectController extends Controller
 
     public function update(DataObjectRequest $request, DataObject $dataObject): RedirectResponse
     {
-        $this->authorize('dataobject.edit');
+        $this->authorize('dataobject.update');
 
         $validated = $request->validated();
         $dataType = DataType::query()
@@ -129,7 +128,7 @@ class DataObjectController extends Controller
 
     public function show(DataObject $dataObject): View
     {
-        $this->authorize('dataobject.view');
+        $this->authorize('dataobject.read');
 
         $dataObject->load('dataType.properties');
 

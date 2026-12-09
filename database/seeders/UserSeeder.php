@@ -18,7 +18,7 @@ class UserSeeder extends Seeder
             ]
         );
 
-        $admin->assignRole('Admin');
+        $admin->assignRole('Super-Admin');
 
         $user = User::firstOrCreate(
             ['email' => 'user@testdata.local'],
