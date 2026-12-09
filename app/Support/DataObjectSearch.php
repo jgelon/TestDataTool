@@ -7,6 +7,7 @@ use App\Enums\StorageType;
 use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Grammars\Grammar;
 
@@ -22,9 +23,10 @@ class DataObjectSearch
 {
     /**
      * @param  array<string, list<string>>  $filters  selected values keyed by property name
+     * @param  array<string, array{from: string|null, to: string|null}>  $ranges  date ranges keyed by property name
      * @return Builder<DataObject>
      */
-    public static function query(DataType $dataType, ?string $term, array $filters): Builder
+    public static function query(DataType $dataType, ?string $term, array $filters, array $ranges = []): Builder
     {
         $query = DataObject::query()->where('data_type_id', $dataType->id);
         $grammar = $query->getQuery()->getGrammar();
@@ -53,7 +55,48 @@ class DataObjectSearch
             self::applyFilter($query, $grammar, $property, array_values($values));
         }
 
+        foreach ($ranges as $name => $range) {
+            $property = $properties->firstWhere('name', $name);
+
+            if ($property === null || ! $property->isFilterable() || ! $property->usesRangeFilter()) {
+                continue;
+            }
+
+            self::applyRange($query, $grammar, $property, $range['from'] ?? null, $range['to'] ?? null);
+        }
+
         return $query;
+    }
+
+    /**
+     * Objects whose date (or date-time) lies between the start and the end,
+     * both included. Either end may be left open. A date-time range given as
+     * plain dates covers the whole of the first and the last day.
+     *
+     * @param  Builder<DataObject>  $query
+     */
+    private static function applyRange(Builder $query, Grammar $grammar, DataTypeProperty $property, ?string $from, ?string $to): void
+    {
+        $isDate = $property->storage_type === StorageType::DATE;
+        // Stored date-times may use a "T" or a space; compare them in one shape.
+        $column = $isDate ? self::column($grammar, $property) : "replace({$grammar->wrap('data->'.$property->name)}, 'T', ' ')";
+
+        if ($from !== null && $from !== '') {
+            $start = CarbonImmutable::parse($from);
+            $value = $isDate ? $start->format('Y-m-d') : $start->format('Y-m-d H:i');
+
+            $query->whereRaw($column.' >= ?', [$value]);
+        }
+
+        if ($to !== null && $to !== '') {
+            $end = CarbonImmutable::parse($to);
+            $hasTime = str_contains($to, ':');
+            $value = $isDate
+                ? $end->format('Y-m-d')
+                : ($hasTime ? $end->format('Y-m-d H:i').':59' : $end->format('Y-m-d').' 23:59:59');
+
+            $query->whereRaw($column.' <= ?', [$value]);
+        }
     }
 
     /**
@@ -83,8 +126,7 @@ class DataObjectSearch
                 return;
             }
 
-            if (in_array($property->control_type, [ControlType::DROPDOWN, ControlType::RADIO], true)
-                || $property->storage_type === StorageType::DATE) {
+            if (in_array($property->control_type, [ControlType::DROPDOWN, ControlType::RADIO], true)) {
                 $query->whereIn($selector, $values);
 
                 return;
@@ -103,16 +145,41 @@ class DataObjectSearch
                 return;
             }
 
-            // Text: contains. Date-times: starts with, so "2026-12-08" matches any time that day.
-            $pattern = $property->storage_type === StorageType::DATETIME ? '%s%%' : '%%%s%%';
-
+            // Text: contains.
             foreach ($values as $value) {
                 $query->orWhereRaw(
                     $column.' like ? escape ?',
-                    [sprintf($pattern, self::escapeLike($value)), '\\'],
+                    ['%'.self::escapeLike($value).'%', '\\'],
                 );
             }
         });
+    }
+
+    /**
+     * Distinct stored values of a text property that start with the typed
+     * prefix, for autocomplete. The caller decides who may see these.
+     *
+     * @return list<string>
+     */
+    public static function suggestions(DataType $dataType, DataTypeProperty $property, string $prefix, int $limit): array
+    {
+        $query = DataObject::query()->where('data_type_id', $dataType->id);
+        $column = self::column($query->getQuery()->getGrammar(), $property);
+
+        if ($prefix !== '') {
+            $query->whereRaw($column.' like ? escape ?', [self::escapeLike($prefix).'%', '\\']);
+        }
+
+        return $query
+            ->selectRaw($column.' as suggestion')
+            ->whereRaw($column.' is not null')
+            ->distinct()
+            ->orderBy('suggestion')
+            ->limit($limit)
+            ->pluck('suggestion')
+            ->filter(fn (mixed $value): bool => is_string($value) && trim($value) !== '')
+            ->values()
+            ->all();
     }
 
     /**

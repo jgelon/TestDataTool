@@ -70,6 +70,25 @@ class DataTypeProperty extends Model
         };
     }
 
+    /**
+     * Dates and date-times are searched between a start and an end, not on one value.
+     */
+    public function usesRangeFilter(): bool
+    {
+        return in_array($this->storage_type, [StorageType::DATE, StorageType::DATETIME], true);
+    }
+
+    /**
+     * Whether typing in the filter suggests values that already exist. Only
+     * free-input text properties do; properties with fixed choices suggest those.
+     */
+    public function suggestsStoredValues(): bool
+    {
+        return $this->isFilterable()
+            && $this->filterOptions() === null
+            && $this->filterInputType() === 'text';
+    }
+
     public function filterInputType(): string
     {
         return match ($this->storage_type) {

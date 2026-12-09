@@ -8,13 +8,17 @@ use App\Models\DataType;
 use App\Models\DataTypeProperty;
 use App\Support\DataObjectSearch;
 use App\Support\ValueMasker;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SearchController extends Controller
 {
     private const PER_PAGE = 15;
+
+    private const MAX_SUGGESTIONS = 10;
 
     /**
      * The search window: pick a data type, then enter a value and set filters.
@@ -36,6 +40,8 @@ class SearchController extends Controller
         $term = old('q', $request->query('q'));
         $filters = old('filters', $request->query('filters', []));
         $filters = is_array($filters) ? $filters : [];
+        $ranges = old('ranges', $request->query('ranges', []));
+        $ranges = is_array($ranges) ? $ranges : [];
 
         return view('search.index', [
             'dataTypes' => $dataTypes,
@@ -43,6 +49,34 @@ class SearchController extends Controller
             'filterProperties' => $selectedDataType?->properties->filter->isFilterable()->values() ?? collect(),
             'term' => is_string($term) ? $term : '',
             'filters' => $filters,
+            'ranges' => $ranges,
+        ]);
+    }
+
+    /**
+     * Autocomplete: stored values of one free-text property that start with
+     * what has been typed. Limited to a few values per call.
+     */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'data_type' => ['required', 'integer', Rule::exists('data_types', 'id')],
+            'property' => ['required', 'string', 'max:255'],
+            'q' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $dataType = DataType::query()->with('properties')->findOrFail($validated['data_type']);
+        $property = $dataType->properties->firstWhere('name', $validated['property']);
+
+        abort_if($property === null || ! $property->suggestsStoredValues(), 404);
+
+        return response()->json([
+            'suggestions' => DataObjectSearch::suggestions(
+                $dataType,
+                $property,
+                trim((string) ($validated['q'] ?? '')),
+                self::MAX_SUGGESTIONS,
+            ),
         ]);
     }
 
@@ -57,15 +91,16 @@ class SearchController extends Controller
 
         $term = $request->term();
         $filters = $request->filterValues($dataType);
+        $ranges = $request->rangeValues($dataType);
 
-        if ($term === null && $filters === []) {
+        if ($term === null && $filters === [] && $ranges === []) {
             return redirect()
                 ->route('search.index', ['data_type' => $dataType->id])
                 ->withInput()
                 ->withErrors(['q' => __('Enter a search value or choose at least one filter.')]);
         }
 
-        $results = DataObjectSearch::query($dataType, $term, $filters)
+        $results = DataObjectSearch::query($dataType, $term, $filters, $ranges)
             ->orderBy('display_name')
             ->orderBy('id')
             ->paginate(self::PER_PAGE)
@@ -84,6 +119,15 @@ class SearchController extends Controller
             ])
             ->values();
 
+        $criteria = $criteria->concat(
+            $dataType->properties
+                ->filter(fn (DataTypeProperty $property): bool => isset($ranges[$property->name]))
+                ->map(fn (DataTypeProperty $property): array => [
+                    'label' => $property->display_name,
+                    'values' => [$this->rangeLabel($ranges[$property->name])],
+                ]),
+        )->values();
+
         return view('search.results', [
             'dataType' => $dataType,
             'term' => $term,
@@ -93,8 +137,21 @@ class SearchController extends Controller
                 'data_type' => $dataType->id,
                 'q' => $term,
                 'filters' => $filters,
+                'ranges' => $ranges,
             ])),
         ]);
+    }
+
+    /**
+     * @param  array{from: string|null, to: string|null}  $range
+     */
+    private function rangeLabel(array $range): string
+    {
+        return match (true) {
+            $range['from'] !== null && $range['to'] !== null => $range['from'].' – '.$range['to'],
+            $range['from'] !== null => __('From').' '.$range['from'],
+            default => __('Until').' '.$range['to'],
+        };
     }
 
     /**
