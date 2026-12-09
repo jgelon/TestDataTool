@@ -53,7 +53,6 @@ Route::get('/search', [SearchController::class, 'index'])->name('search.index')-
 Route::post('/search', [SearchController::class, 'find'])->name('search.find')->middleware(['auth', 'verified']);
 
 Route::resource('roles', RoleController::class)
-    ->middleware(['auth', 'verified'])
-    ->except(['destroy']);
+    ->middleware(['auth', 'verified']);
 
 require __DIR__.'/auth.php';

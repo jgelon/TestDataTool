@@ -4,8 +4,6 @@
             ? [
                 ['label' => __('Dashboard'), 'url' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
                 ['label' => __('Search Data'), 'url' => route('search.index'), 'active' => request()->routeIs('search.index')],
-                ['label' => __('Data Types'), 'url' => route('datatypes.index'), 'active' => request()->routeIs('datatypes.index')],
-                ['label' => __('Data Objects'), 'url' => route('dataobjects.index'), 'active' => request()->routeIs('dataobjects.index')],
             ]
             : (request()->routeIs('home')
                 ? [
@@ -47,6 +45,50 @@
                                 {{ $link['label'] }}
                             </x-nav-link>
                         @endforeach
+
+                        @canany(['user.view', 'role.view', 'datatype.view', 'dataobject.view'])
+                            <div class="flex items-center">
+                                <x-dropdown align="left" width="48">
+                                    <x-slot name="trigger">
+                                        <button type="button"
+                                                aria-haspopup="true"
+                                                :aria-expanded="open"
+                                                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition ease-in-out duration-150">
+                                            {{ __('Administration') }}
+                                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                            </svg>
+                                        </button>
+                                    </x-slot>
+
+                                    <x-slot name="content">
+                                        @can('user.view')
+                                            <span aria-disabled="true" class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-400 dark:text-gray-500">
+                                                {{ __('Users (coming soon)') }}
+                                            </span>
+                                        @endcan
+
+                                        @can('role.view')
+                                            <x-dropdown-link :href="route('roles.index')">
+                                                {{ __('Roles') }}
+                                            </x-dropdown-link>
+                                        @endcan
+
+                                        @can('datatype.view')
+                                            <x-dropdown-link :href="route('datatypes.index')">
+                                                {{ __('Data Types') }}
+                                            </x-dropdown-link>
+                                        @endcan
+
+                                        @can('dataobject.view')
+                                            <x-dropdown-link :href="route('dataobjects.index')">
+                                                {{ __('Data Objects') }}
+                                            </x-dropdown-link>
+                                        @endcan
+                                    </x-slot>
+                                </x-dropdown>
+                            </div>
+                        @endcanany
                     </div>
                 @endif
             </div>
@@ -234,6 +276,38 @@
                 @endforeach
             </div>
         @endif
+
+        @canany(['user.view', 'role.view', 'datatype.view', 'dataobject.view'])
+            <div class="pt-2 pb-3 space-y-1">
+                <p class="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    {{ __('Administration') }}
+                </p>
+
+                @can('user.view')
+                    <span aria-disabled="true" class="block w-full px-4 py-2 text-sm text-gray-400 dark:text-gray-500">
+                        {{ __('Users (coming soon)') }}
+                    </span>
+                @endcan
+
+                @can('role.view')
+                    <x-responsive-nav-link :href="route('roles.index')" :active="request()->routeIs('roles.*')">
+                        {{ __('Roles') }}
+                    </x-responsive-nav-link>
+                @endcan
+
+                @can('datatype.view')
+                    <x-responsive-nav-link :href="route('datatypes.index')" :active="request()->routeIs('datatypes.*')">
+                        {{ __('Data Types') }}
+                    </x-responsive-nav-link>
+                @endcan
+
+                @can('dataobject.view')
+                    <x-responsive-nav-link :href="route('dataobjects.index')" :active="request()->routeIs('dataobjects.*')">
+                        {{ __('Data Objects') }}
+                    </x-responsive-nav-link>
+                @endcan
+            </div>
+        @endcanany
 
         @auth
             <!-- Responsive Settings Options -->

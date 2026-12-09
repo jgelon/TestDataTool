@@ -63,6 +63,8 @@ class RoleController extends Controller
             ],
         ]);
 
+        $validated['permissions'] = $this->normalizePermissions($validated['permissions'] ?? []);
+
         $role = DB::transaction(function () use ($guardName, $validated): Role {
             $role = Role::create([
                 'name' => $validated['name'],
@@ -127,6 +129,8 @@ class RoleController extends Controller
             ],
         ]);
 
+        $validated['permissions'] = $this->normalizePermissions($validated['permissions'] ?? []);
+
         DB::transaction(function () use ($role, $validated): void {
             $role->update(['name' => $validated['name']]);
             $role->syncPermissions($validated['permissions'] ?? []);
@@ -139,8 +143,29 @@ class RoleController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Role $role): RedirectResponse
     {
-        //
+        $this->authorize('delete', $role);
+
+        $role->delete();
+
+        return to_route('roles.index')
+            ->with('status', __('Role deleted successfully.'));
+    }
+
+    private function normalizePermissions(array $permissions): array
+    {
+        foreach ($permissions as $permission) {
+
+            if (!preg_match('/^(.+)\.(create|update|delete)$/', $permission, $matches)) {
+                continue;
+            }
+
+            $viewPermission = $matches[1] . '.view';
+
+            $permissions[] = $viewPermission;
+        }
+
+        return array_values(array_unique($permissions));
     }
 }

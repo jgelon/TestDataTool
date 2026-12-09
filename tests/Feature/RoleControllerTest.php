@@ -191,3 +191,52 @@ describe('role creation', function () {
         $this->assertDatabaseMissing('roles', ['name' => 'Unauthorized role']);
     });
 });
+
+describe('role deletion', function () {
+    it('renders the delete modal and removes a role from its assigned users', function () {
+        $admin = adminUser();
+        $role = Role::findByName('User');
+        $superAdmin = Role::findByName('Super-Admin');
+        $assignedUser = User::factory()->create();
+        $assignedUser->assignRole($role);
+
+        $this->actingAs($admin)->get(route('roles.index'))
+            ->assertOk()
+            ->assertSee('confirm-role-deletion-'.$role->id)
+            ->assertSee('Delete User?', false)
+            ->assertDontSee('confirm-role-deletion-'.$superAdmin->id);
+
+        $response = $this->delete(route('roles.destroy', $role));
+
+        $response->assertRedirect(route('roles.index'))
+            ->assertSessionHas('status', 'Role deleted successfully.');
+
+        $this->assertDatabaseMissing('roles', ['id' => $role->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['role_id' => $role->id]);
+    });
+
+    it('forbids users without role delete permission from deleting roles', function () {
+        (new RolesSeeder)->run();
+        $user = User::factory()->create();
+        $role = Role::findByName('User');
+
+        $this->actingAs($user)->get(route('roles.index'))
+            ->assertOk()
+            ->assertDontSee('Delete role');
+
+        $response = $this->delete(route('roles.destroy', $role));
+
+        $response->assertForbidden();
+        $this->assertDatabaseHas('roles', ['id' => $role->id]);
+    });
+
+    it('prevents deleting the Super-Admin role', function () {
+        $admin = adminUser();
+        $role = Role::findByName('Super-Admin');
+
+        $response = $this->actingAs($admin)->delete(route('roles.destroy', $role));
+
+        $response->assertForbidden();
+        $this->assertDatabaseHas('roles', ['id' => $role->id]);
+    });
+});
