@@ -14,7 +14,7 @@ describe('role editing', function () {
         $response = $this->actingAs($user)->get(route('roles.edit', $role));
 
         $response->assertOk()
-            ->assertViewIs('admin.role.update')
+            ->assertViewIs('admin.role.edit')
             ->assertSee('name="permissions[]"', false)
             ->assertSeeInOrder([
                 'id="permission-'.$datatypeView->id.'"',
