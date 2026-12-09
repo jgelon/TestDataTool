@@ -19,4 +19,9 @@ class RolePolicy
     {
         return $user->can('role.update') && $role->name !== 'Super-Admin';
     }
+
+    public function delete(User $user, Role $role): bool
+    {
+        return $user->can('role.delete') && $role->name !== 'Super-Admin';
+    }
 }

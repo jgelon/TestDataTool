@@ -5,6 +5,7 @@ use App\Enums\StorageType;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
 use App\Models\User;
+use Database\Seeders\RolesSeeder;
 use Illuminate\Support\Facades\DB;
 
 it('shows live data statistics and a registration link', function () {
@@ -77,13 +78,78 @@ it('shows live data statistics and a registration link', function () {
         ->assertSee(route('register'), false);
 });
 
-it('renders authenticated navigation links from the shared list', function () {
+it('hides administration from users without manager permissions', function () {
+    (new RolesSeeder)->run();
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->get('/');
 
     $response->assertOk()
         ->assertSee(route('search.index'), false)
+        ->assertDontSee('Administration')
+        ->assertDontSee('Roles')
+        ->assertDontSee('Users (coming soon)')
+        ->assertDontSee(route('datatypes.index'), false)
+        ->assertDontSee(route('dataobjects.index'), false);
+});
+
+it('shows the roles submenu item to users with role view permission', function () {
+    (new RolesSeeder)->run();
+    $user = User::factory()->create();
+    $user->givePermissionTo('role.view');
+
+    $response = $this->actingAs($user)->get('/');
+
+    $response->assertOk()
+        ->assertSee('Administration')
+        ->assertSee('Roles')
+        ->assertSee(route('roles.index'), false)
+        ->assertDontSee('Users (coming soon)')
+        ->assertDontSee(route('datatypes.index'), false)
+        ->assertDontSee(route('dataobjects.index'), false);
+});
+
+it('shows the users placeholder to users with user view permission', function () {
+    (new RolesSeeder)->run();
+    $user = User::factory()->create();
+    $user->givePermissionTo('user.view');
+
+    $response = $this->actingAs($user)->get('/');
+
+    $response->assertOk()
+        ->assertSee('Administration')
+        ->assertSee('Users (coming soon)')
+        ->assertDontSee(route('roles.index'), false)
+        ->assertDontSee(route('datatypes.index'), false)
+        ->assertDontSee(route('dataobjects.index'), false);
+});
+
+it('shows the data types submenu item to users with datatype view permission', function () {
+    (new RolesSeeder)->run();
+    $user = User::factory()->create();
+    $user->givePermissionTo('datatype.view');
+
+    $response = $this->actingAs($user)->get('/');
+
+    $response->assertOk()
+        ->assertSee('Administration')
+        ->assertSee('Data Types')
         ->assertSee(route('datatypes.index'), false)
-        ->assertSee(route('dataobjects.index'), false);
+        ->assertDontSee('Roles')
+        ->assertDontSee(route('dataobjects.index'), false);
+});
+
+it('shows the data objects submenu item to users with dataobject view permission', function () {
+    (new RolesSeeder)->run();
+    $user = User::factory()->create();
+    $user->givePermissionTo('dataobject.view');
+
+    $response = $this->actingAs($user)->get('/');
+
+    $response->assertOk()
+        ->assertSee('Administration')
+        ->assertSee('Data Objects')
+        ->assertSee(route('dataobjects.index'), false)
+        ->assertDontSee('Roles')
+        ->assertDontSee(route('datatypes.index'), false);
 });

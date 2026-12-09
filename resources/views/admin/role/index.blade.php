@@ -68,6 +68,14 @@
                                                         {{ __('Edit') }}
                                                     </a>
                                                 @endcan
+
+                                                @can('delete', $role)
+                                                    <button type="button"
+                                                        x-on:click.prevent="$dispatch('open-modal', 'confirm-role-deletion-{{ $role->id }}')"
+                                                        class="font-semibold text-red-700 hover:text-red-900 dark:text-red-300 dark:hover:text-red-200">
+                                                        {{ __('Delete') }}
+                                                    </button>
+                                                @endcan
                                                 
                                             </div>
                                         </td>
@@ -77,6 +85,34 @@
                         </table>
                     </div>
                 </div>
+
+                @foreach ($roles as $role)
+                    @can('delete', $role)
+                        <x-modal name="confirm-role-deletion-{{ $role->id }}" :show="false" focusable>
+                            <form method="POST" action="{{ route('roles.destroy', $role) }}" class="p-6">
+                                @csrf
+                                @method('DELETE')
+
+                                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                    {{ __('Delete :name?', ['name' => $role->name]) }}
+                                </h2>
+                                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                                    {{ __('This permanently deletes the role and removes it from all assigned users. This action cannot be undone.') }}
+                                </p>
+
+                                <div class="mt-6 flex justify-end gap-3">
+                                    <x-secondary-button x-on:click="$dispatch('close')">
+                                        {{ __('Cancel') }}
+                                    </x-secondary-button>
+                                    <x-danger-button>
+                                        {{ __('Delete role') }}
+                                    </x-danger-button>
+                                </div>
+                            </form>
+                        </x-modal>
+                    @endcan
+                @endforeach
+
                 {{ $roles->links() }}
             </section>
         </div>
