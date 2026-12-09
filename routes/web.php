@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ProfileController;
@@ -40,6 +41,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// Creating API access is a sensitive step, so the password is confirmed first.
+Route::middleware(['auth', 'verified', 'password.confirm'])
+    ->prefix('/profile/api-tokens')
+    ->name('api-tokens.')
+    ->group(function () {
+        Route::get('/', [ApiTokenController::class, 'index'])->name('index');
+        Route::post('/', [ApiTokenController::class, 'store'])->name('store');
+        Route::delete('/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('destroy');
+    });
 
 Route::get('/dataobjects/list/{data_type}', [DataObjectController::class, 'list'])
     ->name('dataobjects.list')

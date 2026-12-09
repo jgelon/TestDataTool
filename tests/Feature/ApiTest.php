@@ -2,14 +2,19 @@
 
 use App\Actions\DataObjects\CreateDataObject;
 use App\Actions\DataTypes\CreateDataType;
-use App\Actions\Users\IssueApiToken;
+use App\Actions\Tokens\CreatePersonalAccessToken;
+use App\Enums\TokenScope;
 use App\Models\DataObject;
 use App\Models\DataType;
+use App\Models\PersonalAccessToken;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
-function apiTokenFor(User $user): string
+function apiTokenFor(User $user, TokenScope $scope = TokenScope::Write): string
 {
-    return app(IssueApiToken::class)->handle($user);
+    return app(CreatePersonalAccessToken::class)
+        ->handle($user, 'Test token', $scope, now()->addDays(30))
+        ->plainText;
 }
 
 /**
@@ -52,7 +57,7 @@ it('rejects requests without a valid bearer token', function () {
     $this->withToken('not-a-real-token')->getJson('/api/v1/datatypes')->assertUnauthorized();
 
     // The stored hash is not a token, and tokens are not accepted in the URL.
-    $this->withToken($user->fresh()->api_token)->getJson('/api/v1/datatypes')->assertUnauthorized();
+    $this->withToken($user->apiTokens()->firstOrFail()->token_hash)->getJson('/api/v1/datatypes')->assertUnauthorized();
     $this->getJson('/api/v1/datatypes?api_token='.$token)->assertUnauthorized();
 
     $this->withToken($token)->getJson('/api/v1/datatypes')->assertOk();
@@ -73,36 +78,60 @@ it('does not let a web session use the api', function () {
 it('stores only a hash of the token and never serialises it', function () {
     $user = User::factory()->create();
     $token = apiTokenFor($user);
+    $stored = $user->apiTokens()->firstOrFail();
 
-    expect($user->fresh()->api_token)->toBe(hash('sha256', $token))
-        ->and($user->fresh()->toArray())->not->toHaveKey('api_token');
+    expect($stored->token_hash)->toBe(hash('sha256', $token))
+        ->and($stored->toArray())->not->toHaveKey('token_hash')
+        ->and(DB::table('personal_access_tokens')->where('token_hash', $token)->exists())->toBeFalse();
 });
 
-it('replaces the old token when a new one is issued and stops working when revoked', function () {
+it('allows several tokens at once and revoking one leaves the others working', function () {
     $user = User::factory()->create();
     $first = apiTokenFor($user);
     $second = apiTokenFor($user);
 
-    $this->withToken($first)->getJson('/api/v1/datatypes')->assertUnauthorized();
+    $this->withToken($first)->getJson('/api/v1/datatypes')->assertOk();
+    app('auth')->forgetGuards();
     $this->withToken($second)->getJson('/api/v1/datatypes')->assertOk();
+
+    $user->apiTokens()->where('token_hash', hash('sha256', $first))->delete();
     app('auth')->forgetGuards();
 
-    $this->artisan('api:token', ['email' => $user->email, '--revoke' => true])->assertSuccessful();
+    $this->withToken($first)->getJson('/api/v1/datatypes')->assertUnauthorized();
     app('auth')->forgetGuards();
-
-    $this->withToken($second)->getJson('/api/v1/datatypes')->assertUnauthorized();
+    $this->withToken($second)->getJson('/api/v1/datatypes')->assertOk();
 });
 
-it('issues a token with the artisan command', function () {
+it('creates a token with the artisan command', function () {
     $user = User::factory()->create();
 
-    $this->artisan('api:token', ['email' => $user->email])
-        ->expectsOutputToContain('New API token for '.$user->email)
+    $this->artisan('api:token', ['email' => $user->email, '--name' => 'CI', '--scope' => 'read', '--days' => 10])
+        ->expectsOutputToContain('New read token for '.$user->email)
         ->assertSuccessful();
 
-    expect($user->fresh()->api_token)->not->toBeNull();
+    $token = $user->apiTokens()->firstOrFail();
 
+    expect($token->name)->toBe('CI')
+        ->and($token->scope)->toBe(TokenScope::Read)
+        ->and($token->expires_at->isSameDay(now()->addDays(10)))->toBeTrue();
+
+    $this->artisan('api:token', ['email' => $user->email, '--scope' => 'admin'])->assertFailed();
+    $this->artisan('api:token', ['email' => $user->email, '--days' => 400])->assertFailed();
     $this->artisan('api:token', ['email' => 'nobody@example.com'])->assertFailed();
+
+    expect($user->apiTokens()->count())->toBe(1);
+});
+
+it('revokes all tokens of a user with the artisan command', function () {
+    $user = User::factory()->create();
+    $token = apiTokenFor($user);
+    apiTokenFor($user);
+
+    $this->artisan('api:token', ['email' => $user->email, '--revoke' => true])->assertSuccessful();
+
+    expect($user->apiTokens()->count())->toBe(0);
+
+    $this->withToken($token)->getJson('/api/v1/datatypes')->assertUnauthorized();
 });
 
 // ---- Data types
