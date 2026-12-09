@@ -83,13 +83,13 @@ it('finds objects by a value in any searchable property, ignoring case', functio
 
     searchResults($type, ['q' => 'jANSen'])
         ->assertOk()
-        ->assertSee('Customer A')
-        ->assertDontSee('Customer B')
-        ->assertDontSee('Customer C');
+        ->assertSee('C••••••A')
+        ->assertDontSee('C••••••B')
+        ->assertDontSee('C••••••C');
 
     // Long text is not offered as a filter, but the search value still matches it.
-    searchResults($type, ['q' => 'cycling'])->assertSee('Customer A')->assertDontSee('Customer C');
-    searchResults($type, ['q' => 'Customer B'])->assertSee('Customer B')->assertDontSee('Customer A');
+    searchResults($type, ['q' => 'cycling'])->assertSee('C••••••A')->assertDontSee('C••••••C');
+    searchResults($type, ['q' => 'Customer B'])->assertSee('C••••••B')->assertDontSee('C••••••A');
 });
 
 it('does not search properties that are not searchable', function () {
@@ -97,7 +97,7 @@ it('does not search properties that are not searchable', function () {
 
     searchResults($type, ['q' => 'zebra-secret'])
         ->assertOk()
-        ->assertDontSee('Customer B')
+        ->assertDontSee('C••••••B')
         ->assertSee('No objects match your search.');
 });
 
@@ -115,8 +115,8 @@ it('only searches objects of the selected data type', function () {
     $other->objects()->create(['display_name' => 'Order 1', 'data' => ['label' => 'Avery']]);
 
     searchResults($type, ['q' => 'avery'])
-        ->assertSee('Customer A')
-        ->assertDontSee('Order 1');
+        ->assertSee('C••••••A')
+        ->assertDontSee('O••••••');
 });
 
 it('accepts several values for one filter and matches any of them', function () {
@@ -124,62 +124,62 @@ it('accepts several values for one filter and matches any of them', function () 
 
     searchResults($type, ['filters' => ['country' => ['Netherlands', 'Belgium']]])
         ->assertOk()
-        ->assertSee('Customer A')
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer C');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••C');
 });
 
 it('requires every property that has a filter to match', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['country' => ['Netherlands', 'Belgium'], 'active' => ['0']]])
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer A')
-        ->assertDontSee('Customer C');
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••A')
+        ->assertDontSee('C••••••C');
 });
 
 it('combines the search value with filters', function () {
     $type = makeSearchType();
 
     searchResults($type, ['q' => 'e', 'filters' => ['country' => ['Germany']]])
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer A')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••A')
+        ->assertDontSee('C••••••B');
 });
 
 it('filters checkbox properties on yes and no', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['active' => ['1']]])
-        ->assertSee('Customer A')
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••B');
 
     searchResults($type, ['filters' => ['active' => ['0']]])
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer A');
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••A');
 });
 
 it('filters text properties on contains, with several values', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['full_name' => ['avery', 'CASEY']]])
-        ->assertSee('Customer A')
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••B');
 });
 
 it('filters number properties whether they were stored as numbers or as text', function () {
     $type = makeSearchType();
 
     searchResults($type, ['filters' => ['age' => ['30']]])
-        ->assertSee('Customer A')
-        ->assertSee('Customer C')
-        ->assertDontSee('Customer B');
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C')
+        ->assertDontSee('C••••••B');
 
     searchResults($type, ['filters' => ['age' => ['45']]])
-        ->assertSee('Customer B')
-        ->assertDontSee('Customer A');
+        ->assertSee('C••••••B')
+        ->assertDontSee('C••••••A');
 });
 
 it('ignores filters on properties that cannot be filtered on', function () {
@@ -191,7 +191,7 @@ it('ignores filters on properties that cannot be filtered on', function () {
         ->assertSessionHasErrors('q');
 
     searchResults($type, ['q' => 'jansen', 'filters' => ['secret' => ['nothing-matches-this']]])
-        ->assertSee('Customer A');
+        ->assertSee('C••••••A');
 });
 
 it('sends searches without a value or filter back to the search window', function () {
@@ -245,12 +245,11 @@ it('keeps the search criteria when paging through results', function () {
 
     searchResults($type, ['filters' => ['country' => ['Germany']]])
         ->assertSee('17 results')
-        ->assertSee('Bulk 13')
-        ->assertDontSee('Bulk 16');
+        ->assertViewHas('results', fn ($results): bool => $results->count() === 15);
 
+    // Page two still has the filter: 17 matches, not all 19 objects.
     searchResults($type, ['filters' => ['country' => ['Germany']], 'page' => 2])
-        ->assertSee('Bulk 16')
-        ->assertDontSee('Bulk 01');
+        ->assertViewHas('results', fn ($results): bool => $results->count() === 2);
 });
 
 it('links back to the search window with the current criteria', function () {
@@ -289,34 +288,34 @@ it('searches dates between a start and an end, both included', function () {
 
     searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-05', 'to' => '2026-12-10']]])
         ->assertOk()
-        ->assertSee('Booking 2')
-        ->assertSee('Booking 3')
-        ->assertDontSee('Booking 1')
-        ->assertDontSee('Booking 4');
+        ->assertSee('B••••••2')
+        ->assertSee('B••••••3')
+        ->assertDontSee('B••••••1')
+        ->assertDontSee('B••••••4');
 });
 
 it('accepts a date range with only a start or only an end', function () {
     $type = makeDateSearchType();
 
     searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-10']]])
-        ->assertSee('Booking 3')->assertSee('Booking 4')
-        ->assertDontSee('Booking 1')->assertDontSee('Booking 2');
+        ->assertSee('B••••••3')->assertSee('B••••••4')
+        ->assertDontSee('B••••••1')->assertDontSee('B••••••2');
 
     searchResults($type, ['ranges' => ['arrival' => ['to' => '2026-12-01']]])
-        ->assertSee('Booking 1')
-        ->assertDontSee('Booking 2')->assertDontSee('Booking 4');
+        ->assertSee('B••••••1')
+        ->assertDontSee('B••••••2')->assertDontSee('B••••••4');
 });
 
 it('treats plain end dates of a date-time range as the whole day', function () {
     $type = makeDateSearchType();
 
     searchResults($type, ['ranges' => ['created_at' => ['from' => '2026-12-04', 'to' => '2026-12-04']]])
-        ->assertSee('Booking 2')
-        ->assertDontSee('Booking 1')->assertDontSee('Booking 3');
+        ->assertSee('B••••••2')
+        ->assertDontSee('B••••••1')->assertDontSee('B••••••3');
 
     searchResults($type, ['ranges' => ['created_at' => ['from' => '2026-11-30T09:00', 'to' => '2026-12-04T23:30']]])
-        ->assertSee('Booking 1')->assertSee('Booking 2')
-        ->assertDontSee('Booking 3');
+        ->assertSee('B••••••1')->assertSee('B••••••2')
+        ->assertDontSee('B••••••3');
 });
 
 it('rejects a date range that ends before it starts', function () {
