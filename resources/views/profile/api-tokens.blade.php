@@ -8,13 +8,6 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-            @if (session('status'))
-                <div role="status"
-                    class="mx-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200 sm:mx-0">
-                    {{ session('status') }}
-                </div>
-            @endif
-
             @if (session('new_token'))
                 <div role="status"
                     class="mx-4 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:mx-0 sm:p-6 dark:border-blue-900 dark:bg-blue-950/40"

@@ -32,7 +32,7 @@ Route::prefix('v1')
             ->middleware('can:datatype.create')->name('datatypes.store');
         Route::get('datatypes/{datatype}', [DataTypeController::class, 'show'])->name('datatypes.show');
         Route::put('datatypes/{datatype}', [DataTypeController::class, 'update'])
-            ->middleware('can:datatype.edit')->name('datatypes.update');
+            ->middleware('can:datatype.update')->name('datatypes.update');
         Route::delete('datatypes/{datatype}', [DataTypeController::class, 'destroy'])
             ->middleware('can:datatype.delete')->name('datatypes.destroy');
 
@@ -40,9 +40,9 @@ Route::prefix('v1')
         Route::post('dataobjects', [DataObjectController::class, 'store'])
             ->middleware('can:dataobject.create')->name('dataobjects.store');
         Route::get('dataobjects/{dataObject}', [DataObjectController::class, 'show'])
-            ->middleware('can:dataobject.view')->name('dataobjects.show');
+            ->middleware('can:dataobject.read')->name('dataobjects.show');
         Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])
-            ->middleware('can:dataobject.edit')->name('dataobjects.update');
+            ->middleware('can:dataobject.update')->name('dataobjects.update');
 
         Route::get('search', SearchController::class)->name('search');
     });
