@@ -18,6 +18,7 @@ class DataTypeProperty extends Model
         'searchable',
         'sortable',
         'unique_value',
+        'masked',
         'options',
         'sort_order',
     ];
@@ -27,6 +28,7 @@ class DataTypeProperty extends Model
         'searchable' => 'boolean',
         'sortable' => 'boolean',
         'unique_value' => 'boolean',
+        'masked' => 'boolean',
         'options' => 'array',
         'storage_type' => StorageType::class,
         'control_type' => ControlType::class,
@@ -80,11 +82,12 @@ class DataTypeProperty extends Model
 
     /**
      * Whether typing in the filter suggests values that already exist. Only
-     * free-input text properties do; properties with fixed choices suggest those.
+     * free-input text properties that are not masked do; properties with fixed choices suggest those.
      */
     public function suggestsStoredValues(): bool
     {
         return $this->isFilterable()
+            && ! $this->masked
             && $this->filterOptions() === null
             && $this->filterInputType() === 'text';
     }

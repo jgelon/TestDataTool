@@ -125,6 +125,7 @@ class DataTypeController extends Controller
             'searchable' => true,
             'sortable' => false,
             'unique_value' => false,
+            'masked' => false,
             'options' => [],
         ];
         $existingProperties = $dataType === null
@@ -139,6 +140,7 @@ class DataTypeController extends Controller
                 'searchable' => $property->searchable,
                 'sortable' => $property->sortable,
                 'unique_value' => $property->unique_value,
+                'masked' => $property->masked,
                 'options' => $property->options ?? [],
             ])->all();
         $initialProperties = old('properties', $existingProperties);
@@ -199,6 +201,7 @@ class DataTypeController extends Controller
             'searchable' => $property['searchable'] ?? true,
             'sortable' => $property['sortable'] ?? false,
             'unique_value' => $property['unique_value'] ?? false,
+            'masked' => $property['masked'] ?? false,
             'options' => $hasOptions && ($property['options'] ?? []) !== []
                 ? $property['options']
                 : null,
