@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Role;
 use App\Policies\RolePolicy;
@@ -32,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         }
         Gate::policy(Role::class, RolePolicy::class);
 
+        $this->configureApiDocumentation();
+
         // API tokens are only accepted as a bearer token, never in the URL, where they would end up in logs.
         Auth::viaRequest('api-token', function (Request $request): ?User {
             $plainTextToken = $request->bearerToken();
@@ -50,5 +56,27 @@ class AppServiceProvider extends ServiceProvider
 
             return $token->user->withAccessToken($token);
         });
+    }
+
+    /**
+     * The OpenAPI document is generated from the API routes, form requests and
+     * resources by Scramble, so it follows the code and needs no manual upkeep.
+     * Swagger UI (resources/views/admin/api-docs.blade.php) renders it for users.
+     */
+    private function configureApiDocumentation(): void
+    {
+        // Scramble's own viewer stays off: only the document is exposed, on the path
+        // the Swagger UI page loads (keep in sync with admin/api-docs.blade.php).
+        Scramble::configure()
+            ->expose(document: '/admin/api-docs/openapi.json')
+            ->withDocumentTransformers(function (OpenApi $openApi): void {
+                // Matches the 'api-token' guard: tokens are only accepted as a bearer token.
+                $openApi->secure(SecurityScheme::http('bearer'));
+            });
+
+        // Scramble applies this gate to the document outside the local environment.
+        // It mirrors the 'auth' + 'verified' middleware that protects the Swagger UI page.
+        Gate::define('viewApiDocs', fn (?User $user): bool => $user !== null
+            && (! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail()));
     }
 }
