@@ -15,6 +15,7 @@
         $accountLinks = Auth::check()
             ? [
                 ['label' => __('Profile'), 'url' => route('profile.edit'), 'primary' => false],
+                ['label' => __('API tokens'), 'url' => route('api-tokens.index'), 'primary' => false],
             ]
             : [
                 ['label' => __('Sign in'), 'url' => route('login'), 'primary' => false],
