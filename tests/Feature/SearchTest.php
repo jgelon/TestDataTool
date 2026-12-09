@@ -265,3 +265,112 @@ it('links back to the search window with the current criteria', function () {
         ->assertSee(htmlspecialchars($url), false)
         ->assertSee('Modify search');
 });
+
+function makeDateSearchType(): DataType
+{
+    $type = DataType::query()->create(['name' => 'booking', 'display_name' => 'Booking']);
+
+    $type->properties()->createMany([
+        ['name' => 'guest', 'display_name' => 'Guest', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+        ['name' => 'arrival', 'display_name' => 'Arrival', 'storage_type' => StorageType::DATE, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+        ['name' => 'created_at', 'display_name' => 'Created at', 'storage_type' => StorageType::DATETIME, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+    ]);
+
+    $type->objects()->create(['display_name' => 'Booking 1', 'data' => ['guest' => 'Jan de Vries', 'arrival' => '2026-12-01', 'created_at' => '2026-11-30T09:00']]);
+    $type->objects()->create(['display_name' => 'Booking 2', 'data' => ['guest' => 'Janneke Smit', 'arrival' => '2026-12-05', 'created_at' => '2026-12-04 23:30:00']]);
+    $type->objects()->create(['display_name' => 'Booking 3', 'data' => ['guest' => 'Piet Jansen', 'arrival' => '2026-12-10', 'created_at' => '2026-12-09T08:15']]);
+    $type->objects()->create(['display_name' => 'Booking 4', 'data' => ['guest' => 'Karel Bakker', 'arrival' => '2027-01-02', 'created_at' => '2026-12-31T12:00']]);
+
+    return $type;
+}
+
+it('searches dates between a start and an end, both included', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-05', 'to' => '2026-12-10']]])
+        ->assertOk()
+        ->assertSee('Booking 2')
+        ->assertSee('Booking 3')
+        ->assertDontSee('Booking 1')
+        ->assertDontSee('Booking 4');
+});
+
+it('accepts a date range with only a start or only an end', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-10']]])
+        ->assertSee('Booking 3')->assertSee('Booking 4')
+        ->assertDontSee('Booking 1')->assertDontSee('Booking 2');
+
+    searchResults($type, ['ranges' => ['arrival' => ['to' => '2026-12-01']]])
+        ->assertSee('Booking 1')
+        ->assertDontSee('Booking 2')->assertDontSee('Booking 4');
+});
+
+it('treats plain end dates of a date-time range as the whole day', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['created_at' => ['from' => '2026-12-04', 'to' => '2026-12-04']]])
+        ->assertSee('Booking 2')
+        ->assertDontSee('Booking 1')->assertDontSee('Booking 3');
+
+    searchResults($type, ['ranges' => ['created_at' => ['from' => '2026-11-30T09:00', 'to' => '2026-12-04T23:30']]])
+        ->assertSee('Booking 1')->assertSee('Booking 2')
+        ->assertDontSee('Booking 3');
+});
+
+it('rejects a date range that ends before it starts', function () {
+    $type = makeDateSearchType();
+
+    searchResults($type, ['ranges' => ['arrival' => ['from' => '2026-12-10', 'to' => '2026-12-01']]])
+        ->assertRedirect()
+        ->assertSessionHasErrors('ranges.arrival.to');
+});
+
+it('shows start and end fields for date properties in the search window', function () {
+    $type = makeDateSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('search.index', ['data_type' => $type->id, 'ranges' => ['arrival' => ['from' => '2026-12-05']]]))
+        ->assertOk()
+        ->assertSee('name="ranges[arrival][from]"', false)
+        ->assertSee('name="ranges[arrival][to]"', false)
+        ->assertSee('value="2026-12-05"', false);
+});
+
+it('suggests stored values that start with the typed letters', function () {
+    $type = makeDateSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'J']))
+        ->assertOk()
+        ->assertExactJson(['suggestions' => ['Jan de Vries', 'Janneke Smit']]);
+});
+
+it('limits and treats wildcards literally in suggestions', function () {
+    $type = makeDateSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => '%']))
+        ->assertOk()
+        ->assertExactJson(['suggestions' => []]);
+
+    foreach (range(1, 15) as $number) {
+        $type->objects()->create(['display_name' => "Extra $number", 'data' => ['guest' => "Jo $number"]]);
+    }
+
+    $response = $this->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'Jo']))
+        ->assertOk();
+
+    expect($response->json('suggestions'))->toHaveCount(10);
+});
+
+it('only suggests values for free-text properties and requires authentication', function () {
+    $type = makeDateSearchType();
+
+    $this->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'J']))->assertUnauthorized();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'arrival', 'q' => '2']))
+        ->assertNotFound();
+});

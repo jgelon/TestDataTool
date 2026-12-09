@@ -134,8 +134,9 @@ Alpine.data('propertyEditor', (initialProperties = []) => {
  *
  * Properties with fixed choices (dropdown, radio, checkbox) offer those choices
  * as autocomplete suggestions. Free-input properties take typed values that are
- * added as chips with Enter (or when the field loses focus). Stored object
- * values are deliberately never suggested, as they stay hidden until claimed.
+ * added as chips with Enter (or when the field loses focus). Free text
+ * properties can also suggest stored values (suggestUrl): while typing, after a
+ * short pause, and through the populate button.
  */
 Alpine.data('searchFilter', (config = {}) => ({
     name: config.name ?? '',
@@ -144,9 +145,16 @@ Alpine.data('searchFilter', (config = {}) => ({
     selected: Array.isArray(config.selected) ? config.selected : [],
     maxValues: config.maxValues ?? 25,
     removeLabel: config.removeLabel ?? 'Remove',
+    suggestUrl: config.suggestUrl ?? null,
+    suggestParams: config.suggestParams ?? {},
+    suggestOnType: config.suggestOnType ?? true,
+    remote: [],
+    loading: false,
     query: '',
     open: false,
     active: 0,
+    suggestTimer: null,
+    suggestRequest: 0,
 
     get inputId() {
         return `filter-${this.name}`;
@@ -156,7 +164,17 @@ Alpine.data('searchFilter', (config = {}) => ({
         return this.options !== null;
     },
 
+    get hasRemoteSuggestions() {
+        return this.suggestUrl !== null;
+    },
+
     get suggestions() {
+        if (this.hasRemoteSuggestions) {
+            return this.remote
+                .filter((value) => !this.isSelected(value))
+                .map((value) => ({ value, label: value }));
+        }
+
         if (!this.hasOptions) {
             return [];
         }
@@ -182,11 +200,54 @@ Alpine.data('searchFilter', (config = {}) => ({
     select(option) {
         this.add(option.value, option.label);
         this.query = '';
-        this.active = 0;
+        this.remote = [];
+        this.active = this.hasRemoteSuggestions ? -1 : 0;
+    },
+
+    /**
+     * Fetches stored values that start with the typed text. Only the latest
+     * request is used, so a slow answer for "J" cannot replace the one for "Ja".
+     */
+    async loadSuggestions() {
+        if (!this.hasRemoteSuggestions) {
+            return;
+        }
+
+        const request = ++this.suggestRequest;
+        const params = new URLSearchParams({ ...this.suggestParams, q: this.query.trim() });
+
+        this.loading = true;
+
+        try {
+            const response = await fetch(`${this.suggestUrl}?${params}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            const body = response.ok ? await response.json() : { suggestions: [] };
+
+            if (request === this.suggestRequest) {
+                this.remote = Array.isArray(body.suggestions) ? body.suggestions : [];
+                this.active = -1;
+                this.open = true;
+            }
+        } catch (error) {
+            if (request === this.suggestRequest) {
+                this.remote = [];
+            }
+        } finally {
+            if (request === this.suggestRequest) {
+                this.loading = false;
+            }
+        }
+    },
+
+    /** The populate button: show the values for what is typed so far (or the first few). */
+    populate() {
+        this.loadSuggestions();
     },
 
     commit() {
-        if (this.hasOptions) {
+        if (this.hasOptions && !this.hasRemoteSuggestions) {
             return;
         }
 
@@ -204,11 +265,38 @@ Alpine.data('searchFilter', (config = {}) => ({
     },
 
     onInput() {
-        this.active = 0;
         this.open = true;
+
+        if (this.hasRemoteSuggestions) {
+            this.active = -1;
+            clearTimeout(this.suggestTimer);
+
+            if (this.suggestOnType && this.query.trim() !== '') {
+                this.suggestTimer = setTimeout(() => this.loadSuggestions(), 250);
+            } else {
+                this.suggestRequest++;
+                this.remote = [];
+            }
+
+            return;
+        }
+
+        this.active = 0;
     },
 
     onEnter() {
+        if (this.hasRemoteSuggestions) {
+            const option = this.suggestions[this.active];
+
+            if (this.open && option) {
+                this.select(option);
+            } else {
+                this.commit();
+            }
+
+            return;
+        }
+
         if (!this.hasOptions) {
             this.commit();
 
@@ -223,14 +311,18 @@ Alpine.data('searchFilter', (config = {}) => ({
     },
 
     onArrow(step) {
-        if (!this.hasOptions) {
+        if (!this.hasOptions && !this.hasRemoteSuggestions) {
             return;
         }
 
         this.open = true;
 
-        if (this.suggestions.length > 0) {
-            this.active = (this.active + step + this.suggestions.length) % this.suggestions.length;
+        const count = this.suggestions.length;
+
+        if (count > 0) {
+            this.active = this.hasRemoteSuggestions && this.active === -1
+                ? (step > 0 ? 0 : count - 1)
+                : (this.active + step + count) % count;
         }
     },
 
