@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Search\SearchDataObjects;
 use App\Http\Requests\SearchRequest;
-use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
 use App\Support\DataObjectSearch;
-use App\Support\ValueMasker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,7 +82,7 @@ class SearchController extends Controller
     /**
      * The results: read-only, filters are changed in the search window.
      */
-    public function results(SearchRequest $request): View|RedirectResponse
+    public function results(SearchRequest $request, SearchDataObjects $searchDataObjects): View|RedirectResponse
     {
         $dataType = DataType::query()
             ->with('properties')
@@ -100,17 +99,7 @@ class SearchController extends Controller
                 ->withErrors(['q' => __('Enter a search value or choose at least one filter.')]);
         }
 
-        $results = DataObjectSearch::query($dataType, $term, $filters, $ranges)
-            ->orderBy('display_name')
-            ->orderBy('id')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString()
-            ->through(fn (DataObject $dataObject): array => [
-                'id' => $dataObject->id,
-                // The object itself is always masked; its properties only when they are marked as masked.
-                'display_name' => ValueMasker::mask($dataObject->display_name) ?? '',
-                'values' => $this->maskedValues($dataType, $dataObject),
-            ]);
+        $results = $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges)->withQueryString();
 
         $criteria = $dataType->properties
             ->filter(fn (DataTypeProperty $property): bool => isset($filters[$property->name]))
@@ -142,17 +131,6 @@ class SearchController extends Controller
             ])),
         ]);
     }
-
-    private function plainValue(mixed $value): ?string
-    {
-        return match (true) {
-            $value === null => null,
-            is_bool($value) => $value ? __('Yes') : __('No'),
-            is_array($value) => implode(', ', array_map('strval', array_filter($value, 'is_scalar'))),
-            default => trim((string) $value) === '' ? null : trim((string) $value),
-        };
-    }
-
     /**
      * @param  array{from: string|null, to: string|null}  $range
      */
@@ -163,24 +141,5 @@ class SearchController extends Controller
             $range['from'] !== null => __('From').' '.$range['from'],
             default => __('Until').' '.$range['to'],
         };
-    }
-
-    /**
-     * Properties marked as masked leave this method masked, so their stored
-     * values are never handed to the view. Other properties are shown as stored.
-     *
-     * @return list<array{label: string, value: string|null}>
-     */
-    private function maskedValues(DataType $dataType, DataObject $dataObject): array
-    {
-        return $dataType->properties
-            ->map(fn (DataTypeProperty $property): array => [
-                'label' => $property->display_name,
-                'value' => $property->masked
-                    ? ValueMasker::mask(data_get($dataObject->data, $property->name), $property->storage_type)
-                    : $this->plainValue(data_get($dataObject->data, $property->name)),
-            ])
-            ->values()
-            ->all();
     }
 }

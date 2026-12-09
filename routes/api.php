@@ -1,0 +1,48 @@
+<?php
+
+use App\Http\Controllers\Api\V1\DataObjectController;
+use App\Http\Controllers\Api\V1\DataTypeController;
+use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Middleware\EnforceTokenScope;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API v1
+|--------------------------------------------------------------------------
+|
+| Authenticated with a personal access token (created on the API tokens page,
+| or with php artisan api:token <email>). Read-only tokens may only make GET
+| requests. JSON
+| responses and rate limiting are applied by the api middleware group in
+| bootstrap/app.php, so they also cover failed authentication.
+| Permissions match the web application: reading data types and searching
+| is open to every user, everything else needs the same permission as in
+| the web interface. They are checked in route middleware, so a user without
+| permission gets a 403 before the request body is validated.
+|
+*/
+
+Route::prefix('v1')
+    ->name('api.v1.')
+    ->middleware(['auth:api', 'verified', EnforceTokenScope::class])
+    ->group(function (): void {
+        Route::get('datatypes', [DataTypeController::class, 'index'])->name('datatypes.index');
+        Route::post('datatypes', [DataTypeController::class, 'store'])
+            ->middleware('can:datatype.create')->name('datatypes.store');
+        Route::get('datatypes/{datatype}', [DataTypeController::class, 'show'])->name('datatypes.show');
+        Route::put('datatypes/{datatype}', [DataTypeController::class, 'update'])
+            ->middleware('can:datatype.update')->name('datatypes.update');
+        Route::delete('datatypes/{datatype}', [DataTypeController::class, 'destroy'])
+            ->middleware('can:datatype.delete')->name('datatypes.destroy');
+
+        Route::get('dataobjects', [DataObjectController::class, 'index'])->name('dataobjects.index');
+        Route::post('dataobjects', [DataObjectController::class, 'store'])
+            ->middleware('can:dataobject.create')->name('dataobjects.store');
+        Route::get('dataobjects/{dataObject}', [DataObjectController::class, 'show'])
+            ->middleware('can:dataobject.read')->name('dataobjects.show');
+        Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])
+            ->middleware('can:dataobject.update')->name('dataobjects.update');
+
+        Route::get('search', SearchController::class)->name('search');
+    });

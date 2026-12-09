@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
 use App\Models\DataObject;
 use App\Models\DataType;
@@ -40,6 +42,16 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// Creating API access is a sensitive step, so the password is confirmed first.
+Route::middleware(['auth', 'verified', 'password.confirm'])
+    ->prefix('/profile/api-tokens')
+    ->name('api-tokens.')
+    ->group(function () {
+        Route::get('/', [ApiTokenController::class, 'index'])->name('index');
+        Route::post('/', [ApiTokenController::class, 'store'])->name('store');
+        Route::delete('/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('destroy');
+    });
+
 Route::get('/dataobjects/list/{data_type}', [DataObjectController::class, 'list'])
     ->name('dataobjects.list')
     ->middleware(['auth', 'verified']);
@@ -51,5 +63,8 @@ Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 've
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
 Route::get('/search/suggestions', [SearchController::class, 'suggestions'])->name('search.suggestions')->middleware(['auth', 'verified', 'throttle:120,1']);
 Route::get('/search/results', [SearchController::class, 'results'])->name('search.results')->middleware(['auth', 'verified']);
+
+Route::resource('roles', RoleController::class)
+    ->middleware(['auth', 'verified']);
 
 require __DIR__.'/auth.php';
