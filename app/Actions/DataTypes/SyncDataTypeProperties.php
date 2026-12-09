@@ -64,6 +64,7 @@ class SyncDataTypeProperties
             'searchable' => $property['searchable'] ?? true,
             'sortable' => $property['sortable'] ?? false,
             'unique_value' => $property['unique_value'] ?? false,
+            'masked' => $property['masked'] ?? false,
             'options' => $hasOptions && ($property['options'] ?? []) !== []
                 ? $property['options']
                 : null,

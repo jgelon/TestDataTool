@@ -42,7 +42,7 @@ class DataTypeRequest extends FormRequest
             'is_active' => ['sometimes', 'boolean'],
             'properties.*' => [
                 'required',
-                'array:id,name,display_name,storage_type,control_type,required,searchable,sortable,unique_value,options',
+                'array:id,name,display_name,storage_type,control_type,required,searchable,sortable,unique_value,masked,options',
             ],
             'properties.*.id' => $propertyIdRules,
             'properties.*.name' => ['required', 'string', 'max:255', 'alpha_dash', 'distinct:ignore_case'],
@@ -53,6 +53,7 @@ class DataTypeRequest extends FormRequest
             'properties.*.searchable' => ['sometimes', 'boolean'],
             'properties.*.sortable' => ['sometimes', 'boolean'],
             'properties.*.unique_value' => ['sometimes', 'boolean'],
+            'properties.*.masked' => ['sometimes', 'boolean'],
             'properties.*.options' => ['nullable', 'array'],
             'properties.*.options.*' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
         ];

@@ -34,7 +34,7 @@ function apiPersonPayload(array $overrides = []): array
         'name' => 'person',
         'display_name' => 'Person',
         'properties' => [
-            ['name' => 'full_name', 'display_name' => 'Full name', 'storage_type' => 'string', 'control_type' => 'textbox'],
+            ['name' => 'full_name', 'display_name' => 'Full name', 'storage_type' => 'string', 'control_type' => 'textbox', 'masked' => true],
             ['name' => 'active', 'display_name' => 'Is active', 'storage_type' => 'boolean', 'control_type' => 'checkbox'],
             ['name' => 'country', 'display_name' => 'Country', 'storage_type' => 'string', 'control_type' => 'dropdown', 'options' => ['Netherlands', 'Belgium']],
         ],
@@ -317,7 +317,7 @@ it('searches with masked values only', function () {
         ->getJson('/api/v1/search?data_type='.$dataType->id.'&filters[country][]=Netherlands')
         ->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.display_name', 'Avery')
+        ->assertJsonPath('data.0.display_name', 'A••••')
         ->assertJsonPath('data.0.values.0.name', 'full_name')
         ->assertJsonPath('data.0.values.0.value', 'Av••••••n')
         ->assertJsonPath('meta.total', 1);
@@ -336,7 +336,7 @@ it('searches by value and several filter values', function () {
     apiAs($user)
         ->getJson('/api/v1/search?data_type='.$dataType->id.'&q=peeters')
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.display_name', 'Blair');
+        ->assertJsonPath('data.0.display_name', 'B••••');
 
     apiAs($user)
         ->getJson('/api/v1/search?data_type='.$dataType->id.'&filters[country][]=Netherlands&filters[country][]=Belgium')

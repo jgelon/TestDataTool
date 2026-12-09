@@ -28,7 +28,7 @@ function makeActionType(): DataType
         'name' => 'person',
         'display_name' => 'Person',
         'properties' => [
-            actionProperty('full_name'),
+            actionProperty('full_name', ['masked' => true]),
             actionProperty('active', ['storage_type' => 'boolean', 'control_type' => 'checkbox']),
             actionProperty('country', ['control_type' => 'dropdown', 'options' => ['Netherlands', 'Belgium']]),
         ],
@@ -139,11 +139,11 @@ it('returns search results with masked values only', function () {
     $results = app(SearchDataObjects::class)->handle($dataType, 'jansen', [], 10);
 
     expect($results->total())->toBe(1)
-        ->and($results->items()[0]['display_name'])->toBe('Avery')
+        ->and($results->items()[0]['display_name'])->toBe('A••••')
         ->and($results->items()[0]['values'][0])->toBe(['name' => 'full_name', 'label' => 'Full_name', 'value' => 'Av••••••n'])
         ->and(json_encode($results->items()))->not->toContain('Jansen');
 
     $filtered = app(SearchDataObjects::class)->handle($dataType, null, ['country' => ['Belgium']]);
 
-    expect($filtered->pluck('display_name')->all())->toBe(['Blair']);
+    expect($filtered->pluck('display_name')->all())->toBe(['B••••']);
 });

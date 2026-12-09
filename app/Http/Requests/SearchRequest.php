@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\DataType;
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +28,33 @@ class SearchRequest extends FormRequest
             'filters' => ['nullable', 'array'],
             'filters.*' => ['nullable', 'array', 'max:'.self::MAX_VALUES_PER_FILTER],
             'filters.*.*' => ['nullable', 'string', 'max:255'],
+            'ranges' => ['nullable', 'array'],
+            'ranges.*' => ['nullable', 'array'],
+            'ranges.*.from' => ['nullable', 'date'],
+            'ranges.*.to' => ['nullable', 'date'],
+        ];
+    }
+
+    /**
+     * The end of a date range may not lie before its start.
+     *
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                foreach ((array) $this->input('ranges', []) as $name => $range) {
+                    $from = is_array($range) ? ($range['from'] ?? null) : null;
+                    $to = is_array($range) ? ($range['to'] ?? null) : null;
+
+                    if (is_string($from) && is_string($to) && $from !== '' && $to !== ''
+                        && ! $validator->errors()->has("ranges.$name.from") && ! $validator->errors()->has("ranges.$name.to")
+                        && CarbonImmutable::parse($to)->lt(CarbonImmutable::parse($from))) {
+                        $validator->errors()->add("ranges.$name.to", __('The end date may not be before the start date.'));
+                    }
+                }
+            },
         ];
     }
 
@@ -59,7 +88,7 @@ class SearchRequest extends FormRequest
         $filters = [];
 
         foreach ($dataType->properties as $property) {
-            if (! $property->isFilterable()) {
+            if (! $property->isFilterable() || $property->usesRangeFilter()) {
                 continue;
             }
 
@@ -76,5 +105,34 @@ class SearchRequest extends FormRequest
         }
 
         return $filters;
+    }
+
+    /**
+     * The submitted start and end values for the date properties of the data
+     * type; a range may have only a start or only an end.
+     *
+     * @return array<string, array{from: string|null, to: string|null}>
+     */
+    public function rangeValues(DataType $dataType): array
+    {
+        $submitted = $this->input('ranges', []);
+        $submitted = is_array($submitted) ? $submitted : [];
+        $ranges = [];
+
+        foreach ($dataType->properties as $property) {
+            if (! $property->isFilterable() || ! $property->usesRangeFilter()) {
+                continue;
+            }
+
+            $range = is_array($submitted[$property->name] ?? null) ? $submitted[$property->name] : [];
+            $from = is_string($range['from'] ?? null) ? trim($range['from']) : '';
+            $to = is_string($range['to'] ?? null) ? trim($range['to']) : '';
+
+            if ($from !== '' || $to !== '') {
+                $ranges[$property->name] = ['from' => $from ?: null, 'to' => $to ?: null];
+            }
+        }
+
+        return $ranges;
     }
 }
