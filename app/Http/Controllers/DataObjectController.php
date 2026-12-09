@@ -2,21 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\StorageType;
+use App\Actions\DataObjects\CreateDataObject;
+use App\Actions\DataObjects\UpdateDataObject;
 use App\Http\Requests\DataObjectRequest;
 use App\Models\DataObject;
 use App\Models\DataType;
-use App\Models\DataTypeProperty;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-
 class DataObjectController extends Controller
 {
     use AuthorizesRequests;
-    
+
     public function index(Request $request): View
     {
         $validated = $request->validate([
@@ -77,7 +76,7 @@ class DataObjectController extends Controller
         ]);
     }
 
-    public function store(DataObjectRequest $request): RedirectResponse
+    public function store(DataObjectRequest $request, CreateDataObject $createDataObject): RedirectResponse
     {
         $this->authorize('dataobject.create');
 
@@ -86,11 +85,12 @@ class DataObjectController extends Controller
             ->with('properties')
             ->findOrFail($validated['data_type_id']);
 
-        $dataType->objects()->create([
-            'display_name' => $validated['display_name'],
-            'data' => $this->objectData($dataType, $validated['data'] ?? []),
-            'created_by' => $request->user()->getAuthIdentifier(),
-        ]);
+        $createDataObject->handle(
+            $dataType,
+            $validated['display_name'],
+            $validated['data'] ?? [],
+            $request->user(),
+        );
 
         return to_route('dataobjects.index', ['data_type' => $dataType])
             ->with('status', __('Data object created successfully.'));
@@ -98,7 +98,7 @@ class DataObjectController extends Controller
 
     public function edit(DataObject $dataObject): View
     {
-        $this->authorize('dataobject.edit');
+        $this->authorize('dataobject.update');
 
         $dataObject->load('dataType.properties');
 
@@ -109,19 +109,13 @@ class DataObjectController extends Controller
         ]);
     }
 
-    public function update(DataObjectRequest $request, DataObject $dataObject): RedirectResponse
+    public function update(DataObjectRequest $request, DataObject $dataObject, UpdateDataObject $updateDataObject): RedirectResponse
     {
-        $this->authorize('dataobject.edit');
+        $this->authorize('dataobject.update');
 
         $validated = $request->validated();
-        $dataType = DataType::query()
-            ->with('properties')
-            ->findOrFail($dataObject->data_type_id);
 
-        $dataObject->update([
-            'display_name' => $validated['display_name'],
-            'data' => $this->objectData($dataType, $validated['data'] ?? []),
-        ]);
+        $updateDataObject->handle($dataObject, $validated['display_name'], $validated['data'] ?? []);
 
         return to_route('dataobjects.show', $dataObject)
             ->with('status', __('Data object updated successfully.'));
@@ -129,27 +123,12 @@ class DataObjectController extends Controller
 
     public function show(DataObject $dataObject): View
     {
-        $this->authorize('dataobject.view');
+        $this->authorize('dataobject.read');
 
         $dataObject->load('dataType.properties');
 
         return view('dataobjects.show', [
             'dataObject' => $dataObject,
         ]);
-    }
-
-    private function objectData(DataType $dataType, array $submittedData): array
-    {
-        return $dataType->properties
-            ->mapWithKeys(function (DataTypeProperty $property) use ($submittedData): array {
-                $value = $submittedData[$property->name] ?? null;
-
-                if ($property->storage_type === StorageType::BOOLEAN && $value !== null) {
-                    $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-                }
-
-                return [$property->name => $value];
-            })
-            ->all();
     }
 }
