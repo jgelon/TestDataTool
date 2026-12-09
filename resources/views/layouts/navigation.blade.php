@@ -86,6 +86,12 @@
                                                 {{ __('Data Objects') }}
                                             </x-dropdown-link>
                                         @endcan
+
+                                        @can('viewApiDocs')
+                                            <x-dropdown-link :href="route('api-docs.index')">
+                                                {{ __('API documentation') }}
+                                            </x-dropdown-link>
+                                        @endcan
                                     </x-slot>
                                 </x-dropdown>
                             </div>
@@ -305,6 +311,12 @@
                 @can('dataobject.read')
                     <x-responsive-nav-link :href="route('dataobjects.index')" :active="request()->routeIs('dataobjects.*')">
                         {{ __('Data Objects') }}
+                    </x-responsive-nav-link>
+                @endcan
+
+                @can('viewApiDocs')
+                    <x-responsive-nav-link :href="route('api-docs.index')" :active="request()->routeIs('api-docs.*')">
+                        {{ __('API documentation') }}
                     </x-responsive-nav-link>
                 @endcan
             </div>
