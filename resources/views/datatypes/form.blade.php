@@ -215,6 +215,7 @@
                                         'searchable' => __('Include in search'),
                                         'sortable' => __('Allow sorting'),
                                         'unique_value' => __('Unique value'),
+                                        'masked' => __('Mask value in results'),
                                     ] as $flag => $label)
                                         <label
                                             class="flex items-center gap-2.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">

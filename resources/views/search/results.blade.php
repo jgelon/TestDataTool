@@ -70,7 +70,7 @@
                             </dl>
                         </div>
 
-                        {{-- The claim flow is not built yet; values stay hidden until it is. --}}
+                        {{-- The claim flow is not built yet; the object and its masked properties stay hidden until it is. --}}
                         <button type="button" disabled aria-disabled="true"
                             title="{{ __('Claiming is not available yet') }}"
                             class="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-400 dark:border-gray-600 dark:text-gray-500">

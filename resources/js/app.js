@@ -87,6 +87,7 @@ Alpine.data('propertyEditor', (initialProperties = []) => {
         searchable: true,
         sortable: false,
         unique_value: false,
+        masked: false,
         options: '',
     });
     const isChecked = (value) => [true, 1, '1', 'on'].includes(value);
@@ -105,6 +106,7 @@ Alpine.data('propertyEditor', (initialProperties = []) => {
                 searchable: values.searchable === undefined ? true : isChecked(values.searchable),
                 sortable: isChecked(values.sortable),
                 unique_value: isChecked(values.unique_value),
+                masked: isChecked(values.masked),
                 options: Array.isArray(values.options)
                     ? values.options.join('\n')
                     : String(values.options ?? ''),

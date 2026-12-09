@@ -17,12 +17,12 @@ function makeSearchType(): DataType
     ]);
 
     $type->properties()->createMany([
-        ['name' => 'full_name', 'display_name' => 'Full name', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => true],
+        ['name' => 'full_name', 'display_name' => 'Full name', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => true, 'masked' => true],
         ['name' => 'country', 'display_name' => 'Country', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::DROPDOWN, 'options' => ['Netherlands', 'Belgium', 'Germany'], 'searchable' => true],
         ['name' => 'active', 'display_name' => 'Is active', 'storage_type' => StorageType::BOOLEAN, 'control_type' => ControlType::CHECKBOX, 'searchable' => true],
         ['name' => 'age', 'display_name' => 'Age', 'storage_type' => StorageType::INTEGER, 'control_type' => ControlType::NUMBER, 'searchable' => true],
         ['name' => 'notes', 'display_name' => 'Customer remarks', 'storage_type' => StorageType::TEXT, 'control_type' => ControlType::TEXTAREA, 'searchable' => true],
-        ['name' => 'secret', 'display_name' => 'Private reference', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => false],
+        ['name' => 'secret', 'display_name' => 'Private reference', 'storage_type' => StorageType::STRING, 'control_type' => ControlType::TEXTBOX, 'searchable' => false, 'masked' => true],
     ]);
 
     $type->objects()->create(['display_name' => 'Customer A', 'data' => [
@@ -215,22 +215,22 @@ it('sends searches for an unknown data type back to the search window', function
         ->assertSessionHasErrors('data_type');
 });
 
-it('only shows partially obfuscated values in the results', function () {
+it('masks the object and only the properties that are marked as masked', function () {
     $type = makeSearchType();
 
     $response = searchResults($type, ['filters' => ['country' => ['Netherlands']]])
         ->assertOk()
-        ->assertSee('Customer A')
+        ->assertSee('C••••••A')
         ->assertSee('Av••••••n')
         ->assertSee('hi••••••1')
+        ->assertSee('Netherlands')
         ->assertSee('Claim to reveal');
 
-    // None of the real values may be in the page, not even hidden.
+    // Masked values and the object name may not be in the page, not even hidden.
     $response
+        ->assertDontSee('Customer A')
         ->assertDontSee('Avery Jansen')
-        ->assertDontSee('Jansen')
-        ->assertDontSee('hidden-token-1')
-        ->assertDontSee('likes cycling');
+        ->assertDontSee('hidden-token-1');
 });
 
 it('keeps the search criteria when paging through results', function () {
@@ -372,5 +372,13 @@ it('only suggests values for free-text properties and requires authentication', 
 
     $this->actingAs(User::factory()->create())
         ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'arrival', 'q' => '2']))
+        ->assertNotFound();
+});
+
+it('does not suggest values of masked properties', function () {
+    $type = makeSearchType();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'full_name', 'q' => 'A']))
         ->assertNotFound();
 });

@@ -107,7 +107,8 @@ class SearchController extends Controller
             ->withQueryString()
             ->through(fn (DataObject $dataObject): array => [
                 'id' => $dataObject->id,
-                'display_name' => $dataObject->display_name,
+                // The object itself is always masked; its properties only when they are marked as masked.
+                'display_name' => ValueMasker::mask($dataObject->display_name) ?? '',
                 'values' => $this->maskedValues($dataType, $dataObject),
             ]);
 
@@ -142,6 +143,16 @@ class SearchController extends Controller
         ]);
     }
 
+    private function plainValue(mixed $value): ?string
+    {
+        return match (true) {
+            $value === null => null,
+            is_bool($value) => $value ? __('Yes') : __('No'),
+            is_array($value) => implode(', ', array_map('strval', array_filter($value, 'is_scalar'))),
+            default => trim((string) $value) === '' ? null : trim((string) $value),
+        };
+    }
+
     /**
      * @param  array{from: string|null, to: string|null}  $range
      */
@@ -155,8 +166,8 @@ class SearchController extends Controller
     }
 
     /**
-     * Only the masked values leave this method; the stored values are never
-     * handed to the view.
+     * Properties marked as masked leave this method masked, so their stored
+     * values are never handed to the view. Other properties are shown as stored.
      *
      * @return list<array{label: string, value: string|null}>
      */
@@ -165,7 +176,9 @@ class SearchController extends Controller
         return $dataType->properties
             ->map(fn (DataTypeProperty $property): array => [
                 'label' => $property->display_name,
-                'value' => ValueMasker::mask(data_get($dataObject->data, $property->name), $property->storage_type),
+                'value' => $property->masked
+                    ? ValueMasker::mask(data_get($dataObject->data, $property->name), $property->storage_type)
+                    : $this->plainValue(data_get($dataObject->data, $property->name)),
             ])
             ->values()
             ->all();
