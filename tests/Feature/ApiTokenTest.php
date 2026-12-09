@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\DataTypes\CreateDataType;
 use App\Actions\Tokens\CreatePersonalAccessToken;
 use App\Enums\TokenScope;
 use App\Models\PersonalAccessToken;
@@ -210,6 +211,10 @@ it('lets read-only tokens read and search but not change anything', function () 
         'properties' => [['name' => 'serial', 'display_name' => 'Serial', 'storage_type' => 'string', 'control_type' => 'textbox']],
     ];
 
+    $existing = app(CreateDataType::class)->handle(['name' => 'existing', 'display_name' => 'Existing'] + [
+        'properties' => $payload['properties'],
+    ], null);
+
     $this->withToken($plain)->getJson('/api/v1/datatypes')->assertOk();
     $this->withToken($plain)->getJson('/api/v1/dataobjects')->assertOk();
 
@@ -218,10 +223,10 @@ it('lets read-only tokens read and search but not change anything', function () 
         ->assertForbidden()
         ->assertJsonPath('message', 'This token is read only.');
     $this->withToken($plain)->postJson('/api/v1/datatypes', [])->assertForbidden();
-    $this->withToken($plain)->putJson('/api/v1/datatypes/1', $payload)->assertForbidden();
-    $this->withToken($plain)->deleteJson('/api/v1/datatypes/1')->assertForbidden();
+    $this->withToken($plain)->putJson('/api/v1/datatypes/'.$existing->id, $payload)->assertForbidden();
+    $this->withToken($plain)->deleteJson('/api/v1/datatypes/'.$existing->id)->assertForbidden();
 
-    expect(App\Models\DataType::query()->count())->toBe(0);
+    expect(App\Models\DataType::query()->pluck('name')->all())->toBe(['existing']);
 });
 
 it('lets write tokens write, within the permissions of their owner', function () {
