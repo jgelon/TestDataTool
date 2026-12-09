@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Search\SearchDataObjects;
 use App\Http\Requests\SearchRequest;
-use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
-use App\Support\DataObjectSearch;
-use App\Support\ValueMasker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,7 +47,7 @@ class SearchController extends Controller
     /**
      * The results: read-only, filters are changed in the search window.
      */
-    public function results(SearchRequest $request): View|RedirectResponse
+    public function results(SearchRequest $request, SearchDataObjects $searchDataObjects): View|RedirectResponse
     {
         $dataType = DataType::query()
             ->with('properties')
@@ -65,16 +63,7 @@ class SearchController extends Controller
                 ->withErrors(['q' => __('Enter a search value or choose at least one filter.')]);
         }
 
-        $results = DataObjectSearch::query($dataType, $term, $filters)
-            ->orderBy('display_name')
-            ->orderBy('id')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString()
-            ->through(fn (DataObject $dataObject): array => [
-                'id' => $dataObject->id,
-                'display_name' => $dataObject->display_name,
-                'values' => $this->maskedValues($dataType, $dataObject),
-            ]);
+        $results = $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE)->withQueryString();
 
         $criteria = $dataType->properties
             ->filter(fn (DataTypeProperty $property): bool => isset($filters[$property->name]))
@@ -95,22 +84,5 @@ class SearchController extends Controller
                 'filters' => $filters,
             ])),
         ]);
-    }
-
-    /**
-     * Only the masked values leave this method; the stored values are never
-     * handed to the view.
-     *
-     * @return list<array{label: string, value: string|null}>
-     */
-    private function maskedValues(DataType $dataType, DataObject $dataObject): array
-    {
-        return $dataType->properties
-            ->map(fn (DataTypeProperty $property): array => [
-                'label' => $property->display_name,
-                'value' => ValueMasker::mask(data_get($dataObject->data, $property->name), $property->storage_type),
-            ])
-            ->values()
-            ->all();
     }
 }

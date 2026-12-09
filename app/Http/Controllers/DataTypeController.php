@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DataTypes\CreateDataType;
+use App\Actions\DataTypes\UpdateDataType;
 use App\Enums\ControlType;
 use App\Enums\StorageType;
 use App\Http\Requests\DataTypeRequest;
@@ -9,8 +11,6 @@ use App\Models\DataType;
 use App\Models\DataTypeProperty;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DataTypeController extends Controller
@@ -40,23 +40,11 @@ class DataTypeController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(DataTypeRequest $request): RedirectResponse
+    public function store(DataTypeRequest $request, CreateDataType $createDataType): RedirectResponse
     {
         $this->authorize('datatype.create');
-        
-        $validated = $request->validated();
 
-        DB::transaction(function () use ($request, $validated): void {
-            $dataType = DataType::create([
-                'name' => $validated['name'],
-                'display_name' => $validated['display_name'],
-                'is_active' => $validated['is_active'] ?? true,
-                'description' => $validated['description'] ?? null,
-                'created_by' => $request->user()->getAuthIdentifier(),
-            ]);
-
-            $this->syncProperties($dataType, $validated['properties']);
-        });
+        $createDataType->handle($request->validated(), $request->user());
 
         return to_route('datatypes.index')->with('status', __('Data type created successfully.'));
     }
@@ -82,22 +70,11 @@ class DataTypeController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(DataTypeRequest $request, DataType $datatype): RedirectResponse
+    public function update(DataTypeRequest $request, DataType $datatype, UpdateDataType $updateDataType): RedirectResponse
     {
         $this->authorize('datatype.update');
 
-        $validated = $request->validated();
-
-        DB::transaction(function () use ($datatype, $validated): void {
-            $datatype->update([
-                'name' => $validated['name'],
-                'display_name' => $validated['display_name'],
-                'is_active' => $validated['is_active'] ?? $datatype->is_active,
-                'description' => $validated['description'] ?? null,
-            ]);
-
-            $this->syncProperties($datatype, $validated['properties']);
-        });
+        $updateDataType->handle($datatype, $request->validated());
 
         return to_route('datatypes.index')->with('status', __('Data type updated successfully.'));
     }
@@ -153,56 +130,5 @@ class DataTypeController extends Controller
             'storageTypes' => StorageType::cases(),
             'initialProperties' => array_values($initialProperties),
         ]);
-    }
-
-    private function syncProperties(DataType $dataType, array $properties): void
-    {
-        $properties = array_values($properties);
-        $propertyIds = array_filter(array_column($properties, 'id'));
-
-        $dataType->properties()->whereNotIn('id', $propertyIds)->delete();
-
-        foreach ($dataType->properties()->whereIn('id', $propertyIds)->get() as $existingProperty) {
-            $existingProperty->update(['name' => 'editing-'.Str::uuid()]);
-        }
-
-        foreach ($properties as $sortOrder => $property) {
-            $attributes = $this->propertyAttributes($property, $sortOrder);
-            $propertyId = $property['id'] ?? null;
-
-            if ($propertyId !== null) {
-                $dataType->properties()
-                    ->whereKey($propertyId)
-                    ->firstOrFail()
-                    ->update($attributes);
-
-                continue;
-            }
-
-            $dataType->properties()->create($attributes);
-        }
-    }
-
-    private function propertyAttributes(array $property, int $sortOrder): array
-    {
-        $hasOptions = in_array($property['control_type'], [
-            ControlType::DROPDOWN->value,
-            ControlType::RADIO->value,
-        ], true);
-
-        return [
-            'name' => $property['name'],
-            'display_name' => $property['display_name'],
-            'storage_type' => $property['storage_type'],
-            'control_type' => $property['control_type'],
-            'required' => $property['required'] ?? false,
-            'searchable' => $property['searchable'] ?? true,
-            'sortable' => $property['sortable'] ?? false,
-            'unique_value' => $property['unique_value'] ?? false,
-            'options' => $hasOptions && ($property['options'] ?? []) !== []
-                ? $property['options']
-                : null,
-            'sort_order' => $sortOrder,
-        ];
     }
 }
