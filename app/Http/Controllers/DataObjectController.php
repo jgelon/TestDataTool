@@ -98,7 +98,7 @@ class DataObjectController extends Controller
 
     public function edit(DataObject $dataObject): View
     {
-        $this->authorize('dataobject.edit');
+        $this->authorize('dataobject.update');
 
         $dataObject->load('dataType.properties');
 
@@ -111,7 +111,7 @@ class DataObjectController extends Controller
 
     public function update(DataObjectRequest $request, DataObject $dataObject): RedirectResponse
     {
-        $this->authorize('dataobject.edit');
+        $this->authorize('dataobject.update');
 
         $validated = $request->validated();
         $dataType = DataType::query()
