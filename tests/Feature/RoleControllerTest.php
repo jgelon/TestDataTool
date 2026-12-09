@@ -36,7 +36,7 @@ describe('role editing', function () {
             ->assertSessionHas('status', 'Role updated successfully.');
 
         expect($role->refresh()->permissions->pluck('name')->sort()->values()->all())
-            ->toBe(['dataobject.read', 'datatype.update']);
+            ->toBe(['dataobject.read', 'datatype.read', 'datatype.update']);
         $this->assertDatabaseHas('roles', [
             'id' => $role->id,
             'name' => 'Content editor',
