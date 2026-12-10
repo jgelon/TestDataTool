@@ -207,5 +207,19 @@
   "Delete user": "Gebruiker verwijderen",
   "User created successfully.": "Gebruiker succesvol aangemaakt.",
   "User updated successfully.": "Gebruiker succesvol bijgewerkt.",
-  "User deleted successfully.": "Gebruiker succesvol verwijderd."
+  "User deleted successfully.": "Gebruiker succesvol verwijderd.",
+  "Single sign-on is not configured.": "Single sign-on is niet geconfigureerd.",
+  "Single sign-on requires an https issuer.": "Single sign-on vereist een https-issuer.",
+  "The identity provider returned an unusable configuration.": "De identiteitsprovider gaf een onbruikbare configuratie terug.",
+  "The identity provider refused the sign-in.": "De identiteitsprovider heeft de aanmelding geweigerd.",
+  "The sign-in attempt is invalid or has expired. Please try again.": "De aanmeldpoging is ongeldig of verlopen. Probeer het opnieuw.",
+  "The identity provider did not accept the sign-in.": "De identiteitsprovider heeft de aanmelding niet geaccepteerd.",
+  "The identity provider returned an invalid sign-in.": "De identiteitsprovider gaf een ongeldige aanmelding terug.",
+  "Your account has no access to this application. Ask an administrator to add you to a group.": "Uw account heeft geen toegang tot deze applicatie. Vraag een beheerder om u aan een groep toe te voegen.",
+  "The identity provider did not share an email address.": "De identiteitsprovider heeft geen e-mailadres gedeeld.",
+  "No account exists for you in this application.": "Er bestaat geen account voor u in deze applicatie.",
+  "Another account already uses your email address.": "Een ander account gebruikt al uw e-mailadres.",
+  "The identity provider could not be reached.": "De identiteitsprovider kon niet worden bereikt.",
+  "Sign in with :provider": "Aanmelden met :provider",
+  "or sign in with a local account": "of meld u aan met een lokaal account"
 }
