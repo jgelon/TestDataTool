@@ -183,5 +183,8 @@
   "This token is read only.": "Dit token is alleen-lezen.",
   "Create personal access tokens so scripts and applications can use the API on your behalf.": "Maak persoonlijke toegangstokens aan zodat scripts en applicaties de API namens u kunnen gebruiken.",
   "Manage tokens": "Tokens beheren",
-  "Language": "Taal"
+  "Language": "Taal",
+  "API documentation": "API-documentatie",
+  "Explore and try the REST API. Authorize with a personal API token.": "Verken en probeer de REST API. Autoriseer met een persoonlijk API-token.",
+  "Manage API tokens": "API-tokens beheren"
 }
