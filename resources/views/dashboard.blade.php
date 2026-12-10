@@ -14,7 +14,7 @@
             </div>
 
             <a href="#quick-start"
-               class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
+               class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
                 Get started
                 <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
@@ -26,7 +26,7 @@
     <div class="py-8 sm:py-10">
         <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:px-8">
             <section aria-labelledby="workspace-intro"
-                     class="relative isolate overflow-hidden rounded-2xl bg-slate-950 px-6 py-8 shadow-sm sm:px-10 sm:py-10">
+                     class="relative isolate overflow-hidden rounded-2xl bg-slate-950 px-6 py-8 shadow-xs sm:px-10 sm:py-10">
                 <div aria-hidden="true" class="absolute -right-20 -top-32 -z-10 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl"></div>
                 <div aria-hidden="true" class="absolute -bottom-40 right-1/4 -z-10 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl"></div>
 
@@ -43,7 +43,7 @@
                             Define the data your application needs, then create consistent, realistic records whenever your team needs them.
                         </p>
                         <a href="#quick-start"
-                           class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-blue-200 focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-blue-300">
+                           class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-blue-200 focus:outline-hidden focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-blue-300">
                             Set up your workspace
                             <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
@@ -90,7 +90,7 @@
             </section>
 
             <section aria-label="Workspace capabilities" class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                     <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
                         <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13ZM8 8h8M8 12h8M8 16h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" />
@@ -102,7 +102,7 @@
                     </p>
                 </article>
 
-                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                     <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
                         <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path d="M12 3v3m0 12v3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12M3 12h3m12 0h3M5.64 18.36l2.12-2.12m8.48-8.48 2.12-2.12M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" />
@@ -114,7 +114,7 @@
                     </p>
                 </article>
 
-                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                     <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
                         <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path d="m5 12 4 4L19 6M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" />
@@ -129,7 +129,7 @@
 
             <section id="quick-start" aria-labelledby="quick-start-heading"
                      class="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-400">
                         Quick start
                     </p>
@@ -165,7 +165,7 @@
                     </ol>
                 </div>
 
-                <div id="data-type-example" class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                <div id="data-type-example" class="rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
