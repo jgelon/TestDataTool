@@ -1,0 +1,141 @@
+# Single sign-on with OpenID Connect (authentik)
+
+TestDataTool can let an identity provider handle the sign-in. This guide uses
+[authentik](https://goauthentik.io), but any OpenID Connect provider that reports
+group names works the same way.
+
+With single sign-on **accounts and group membership live in the identity provider**,
+and **the permissions of a role stay managed in TestDataTool**
+(Administration → Roles).
+
+## How a group becomes a role
+
+A user is a member of one or more groups in your directory (for example Active
+Directory). On every sign-in TestDataTool reads the groups from the token and turns
+them into roles:
+
+| Group in the directory                    | Role in TestDataTool | Why                                          |
+| ----------------------------------------- | -------------------- | -------------------------------------------- |
+| `TDT_Admin`                               | `Admin`              | prefix `TDT_` removed, rest is the role name |
+| `tdt_admin`                               | `Admin`              | case is ignored                              |
+| `TDT_Super-Admin` / `TDT_SuperAdmin`      | `Super-Admin`        | punctuation is ignored                       |
+| `TDT_Read_Only` / `TDT_Read-Only`         | `ReadOnly`           | punctuation is ignored                       |
+| `CN=TDT_Admin,OU=Groups,DC=corp,DC=local` | `Admin`              | a distinguished name is reduced to its `CN`  |
+| `Domain Users`                            | _(ignored)_          | does not start with the prefix               |
+| `TDT_Auditor` (no such role)              | _(ignored)_          | roles are never created from groups          |
+
+Things to know:
+
+- A user in several `TDT_` groups gets several roles; their permissions add up.
+- Roles are **synchronised on every sign-in**: they are replaced by what the groups say.
+  A change in the directory applies at the next sign-in (an open session keeps its
+  roles until then). Roles assigned by hand in TestDataTool are overwritten.
+- A role must exist in TestDataTool before a group can map to it. Create it under
+  Administration → Roles and tick its permissions there.
+- A user without any matching group is refused (`OIDC_REQUIRE_ROLE=true`). Use
+  `OIDC_DEFAULT_ROLE` to give such users a role instead, for example `ReadOnly`.
+- Whoever controls the `TDT_Super-Admin` group controls full access to the application.
+- The prefix is configurable (`OIDC_GROUP_PREFIX`). An empty prefix matches the whole
+  group name against the role names.
+
+## 1. Prepare the groups in authentik
+
+If your users come from Active Directory through an LDAP source in authentik, the
+AD groups are synchronised as authentik groups with the same names; make sure the
+LDAP source covers the `TDT_*` groups and the membership attribute (`member`).
+Without AD, create the groups in authentik directly.
+
+1. **Directory → Groups**: confirm or create `TDT_Admin`, `TDT_User`, `TDT_ReadOnly`
+   and, if you need it, `TDT_Super-Admin`.
+2. Put your own account in `TDT_Super-Admin` (or `TDT_Admin`) **before** you switch
+   TestDataTool over, otherwise nobody can administer it afterwards.
+
+## 2. Create the provider and application
+
+1. **Applications → Providers → Create → OAuth2/OpenID Provider**
+   - Name: `TestDataTool`
+   - Authorization flow: _default-provider-authorization-explicit-consent_ (or implicit)
+   - Client type: **Confidential**
+   - Redirect URIs/Origins (strict): `https://tdt.example.com/auth/oidc/callback`
+   - Scopes: keep _openid_, _email_ and _profile_. In authentik the `profile` scope also
+     carries the **`groups`** claim.
+   - Keep the default subject mode (hashed user ID). The subject is how TestDataTool
+     recognises a returning user, so it has to stay stable.
+   - Copy the **Client ID** and **Client Secret**.
+2. **Applications → Applications → Create**: name `TestDataTool`, slug `tdt`,
+   provider `TestDataTool`.
+3. Optional but recommended: on the application, bind the `TDT_*` groups under
+   **Policy / Group / User bindings** so only those users can open it at all.
+4. The issuer is shown on the provider page. For slug `tdt` it is
+   `https://authentik.example.com/application/o/tdt/`.
+5. Use the provider's **Preview** tab to check that the token contains a `groups`
+   claim with the group names.
+
+## 3. Configure TestDataTool
+
+Add this to the `.env` (or the environment of the container):
+
+```dotenv
+AUTH_USER_SOURCE=oidc
+
+OIDC_ISSUER=https://authentik.example.com/application/o/tdt/
+OIDC_CLIENT_ID=<client id from authentik>
+OIDC_CLIENT_SECRET=<client secret from authentik>
+OIDC_LABEL=authentik
+
+# Optional, shown with their defaults
+# OIDC_REDIRECT_URI=                 # default: <APP_URL>/auth/oidc/callback
+# OIDC_SCOPES="openid profile email"
+# OIDC_GROUPS_CLAIM=groups
+# OIDC_GROUP_PREFIX=TDT_
+# OIDC_DEFAULT_ROLE=
+# OIDC_REQUIRE_ROLE=true
+# OIDC_AUTO_CREATE_USERS=true
+# OIDC_LINK_BY_EMAIL=false
+# OIDC_LOCAL_LOGIN=false
+```
+
+Make sure `APP_URL` is the public `https://` address, so the callback URL matches the
+one registered in authentik, then run `php artisan config:clear` if the configuration
+was cached. The identity provider's discovery document is cached for an hour
+(`php artisan cache:clear` to refresh it earlier).
+
+The login page now shows a **Sign in with authentik** button. With
+`AUTH_USER_SOURCE=oidc`:
+
+- Registration, password reset and the user administration pages are switched off;
+  users are managed in the identity provider. The Roles pages remain.
+- The password form is hidden unless `OIDC_LOCAL_LOGIN=true`.
+
+### Moving from local accounts
+
+- Accounts are matched on the provider's stable subject. A first sign-in whose email
+  address belongs to an existing local account is **refused** by default. Set
+  `OIDC_LINK_BY_EMAIL=true` for the migration to link them instead, then switch it
+  off again. Only do this when the provider verifies email addresses: anyone who can
+  set an arbitrary email address in the provider could otherwise take over that
+  account. Note that authentik does not mark email addresses as verified by default.
+- While you test, set `OIDC_LOCAL_LOGIN=true` so the local administrator can still sign
+  in if something is wrong with the provider. Switch it off afterwards.
+- Set `OIDC_AUTO_CREATE_USERS=false` if only accounts that already exist (and are
+  linked) may sign in.
+
+## Troubleshooting
+
+| Symptom                                       | Check                                                                                          |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| authentik: _redirect URI mismatch_            | The registered URI must equal `<APP_URL>/auth/oidc/callback` exactly (scheme, host, no slash). |
+| "Your account has no access to this application" | The user has no `TDT_` group that matches an existing role. Check the token Preview.        |
+| "The identity provider could not be reached"  | `OIDC_ISSUER` (with trailing slash) must be reachable from the TestDataTool server.            |
+| "…returned an invalid sign-in"                | Wrong client ID, issuer differing from the discovery document, or a clock that is off.         |
+| "Another account already uses your email"     | A local account has this email; see _Moving from local accounts_.                              |
+| Groups arrive as ids, not names               | Other providers (for example Entra ID) report group object ids by default; configure the provider to send names. |
+
+## What is not included
+
+- Single logout: signing out of TestDataTool does not sign the user out of the provider.
+- Token signature validation: the ID token is received directly from the provider's
+  token endpoint over TLS, which OpenID Connect allows without checking the signature.
+  This is why an `https://` issuer is required in production.
+- Provisioning or removing accounts ahead of sign-in (SCIM); an account is created at the
+  first sign-in, and a user removed from the directory simply can no longer sign in.

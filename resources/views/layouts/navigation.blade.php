@@ -17,10 +17,12 @@
                 ['label' => __('Profile'), 'url' => route('profile.edit'), 'primary' => false],
                 ['label' => __('API tokens'), 'url' => route('api-tokens.index'), 'primary' => false],
             ]
-            : [
+            : array_filter([
                 ['label' => __('Sign in'), 'url' => route('login'), 'primary' => false],
-                ['label' => __('Register'), 'url' => route('register'), 'primary' => true],
-            ];
+                config('auth.user_source') === 'local'
+                    ? ['label' => __('Register'), 'url' => route('register'), 'primary' => true]
+                    : null,
+            ]);
 
         $localUserAdministration = config('auth.user_source') === 'local';
         $logoutUrl = route('logout');

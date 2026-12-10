@@ -68,6 +68,12 @@ This generates or updates lang/nl.json with all translation strings found in the
 
 When adding new user-facing text, always use translation helpers instead of hardcoded strings to ensure future language support.
 
+## Authentication
+
+By default accounts are managed in the application (Administration → Users). Set
+`AUTH_USER_SOURCE=oidc` to sign in through an OpenID Connect provider instead, with
+roles taken from the user's groups. See [docs/oidc-authentik.md](docs/oidc-authentik.md).
+
 ## API documentation
 
 The REST API (`/api/v1`) is documented with Swagger UI at `/admin/api-docs`,
