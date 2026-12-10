@@ -22,7 +22,7 @@
 
             @if (! $selectedDataType)
                 <form method="GET" action="{{ route('search.index') }}"
-                    class="flex flex-col gap-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                    class="flex flex-col gap-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     @if ($dataTypes->isEmpty())
                         <p class="text-sm text-gray-600 dark:text-gray-300">
                             {{ __('Create a data type before searching for objects.') }}
@@ -37,7 +37,7 @@
                                 {{ __('Data type') }}
                             </label>
                             <select id="data_type" name="data_type" required
-                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                 <option value="">{{ __('Choose a data type') }}</option>
                                 @foreach ($dataTypes as $dataType)
                                     <option value="{{ $dataType->id }}">{{ $dataType->display_name }}</option>
@@ -45,14 +45,14 @@
                             </select>
                         </div>
                         <button type="submit"
-                            class="inline-flex w-fit items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                            class="inline-flex w-fit items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                             {{ __('Continue') }}
                         </button>
                     @endif
                 </form>
             @else
                 <form method="GET" action="{{ route('search.results') }}"
-                    class="flex flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                    class="flex flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     <input type="hidden" name="data_type" value="{{ $selectedDataType->id }}">
 
                     <div class="flex flex-col gap-3 border-b border-gray-200 pb-5 dark:border-gray-700 sm:flex-row sm:items-end sm:justify-between">
@@ -76,7 +76,7 @@
                         </label>
                         <input id="q" name="q" type="search" value="{{ $term }}" maxlength="255" autofocus
                             placeholder="{{ __('Search the name and values of every searchable property') }}"
-                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                         @error('q')
                             <p class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
                         @enderror
@@ -114,14 +114,14 @@
                                                     <input id="range-{{ $property->name }}-from" type="{{ $rangeType }}"
                                                         name="ranges[{{ $property->name }}][from]"
                                                         value="{{ is_string($rangeFrom) ? $rangeFrom : '' }}"
-                                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                                 </div>
                                                 <div>
                                                     <label for="range-{{ $property->name }}-to" class="block text-xs text-gray-500 dark:text-gray-400">{{ __('To') }}</label>
                                                     <input id="range-{{ $property->name }}-to" type="{{ $rangeType }}"
                                                         name="ranges[{{ $property->name }}][to]"
                                                         value="{{ is_string($rangeTo) ? $rangeTo : '' }}"
-                                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                                 </div>
                                             </div>
                                             @error('ranges.'.$property->name.'.to')
@@ -160,14 +160,14 @@
                                         </label>
 
                                         <div
-                                            class="mt-2 flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 py-1.5 shadow-sm focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
+                                            class="mt-2 flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 py-1.5 shadow-xs focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
                                             <template x-for="(item, index) in selected" :key="item.value">
                                                 <span
                                                     class="inline-flex items-center gap-1 rounded-full bg-blue-100 py-0.5 pl-2.5 pr-1 text-sm text-blue-900 dark:bg-blue-900/50 dark:text-blue-100">
                                                     <span x-text="item.label"></span>
                                                     <button type="button" @click="remove(index)"
                                                         :aria-label="removeLabel + ' ' + item.label"
-                                                        class="flex h-5 w-5 items-center justify-center rounded-full text-blue-700 hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-200 dark:hover:bg-blue-800">
+                                                        class="flex h-5 w-5 items-center justify-center rounded-full text-blue-700 hover:bg-blue-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-200 dark:hover:bg-blue-800">
                                                         <span aria-hidden="true">&times;</span>
                                                     </button>
                                                 </span>
@@ -200,7 +200,7 @@
                                                     :disabled="loading"
                                                     title="{{ __('Show existing values') }}"
                                                     aria-label="{{ __('Show existing values') }}"
-                                                    class="ml-auto flex h-6 w-6 items-center justify-center rounded text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-400 dark:hover:bg-gray-800">
+                                                    class="ml-auto flex h-6 w-6 items-center justify-center rounded-sm text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-400 dark:hover:bg-gray-800">
                                                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                                                 </button>
                                             @endif
@@ -231,11 +231,11 @@
 
                     <div class="flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:justify-end dark:border-gray-700">
                         <a href="{{ route('search.index', ['data_type' => $selectedDataType->id]) }}"
-                            class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                            class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             {{ __('Clear') }}
                         </a>
                         <button type="submit"
-                            class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                            class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                             {{ __('Search') }}
                         </button>
                     </div>
