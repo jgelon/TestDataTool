@@ -88,7 +88,7 @@ it('hides administration from users without manager permissions', function () {
         ->assertSee(route('search.index'), false)
         ->assertDontSee('Administration')
         ->assertDontSee('Roles')
-        ->assertDontSee('Users (coming soon)')
+        ->assertDontSee(route('users.index'), false)
         ->assertDontSee(route('datatypes.index'), false)
         ->assertDontSee(route('dataobjects.index'), false);
 });
@@ -104,12 +104,12 @@ it('shows the roles submenu item to users with role view permission', function (
         ->assertSee('Administration')
         ->assertSee('Roles')
         ->assertSee(route('roles.index'), false)
-        ->assertDontSee('Users (coming soon)')
+        ->assertDontSee(route('users.index'), false)
         ->assertDontSee(route('datatypes.index'), false)
         ->assertDontSee(route('dataobjects.index'), false);
 });
 
-it('shows the users placeholder to users with user view permission', function () {
+it('shows the users submenu item to users with user view permission', function () {
     (new RolesSeeder)->run();
     $user = User::factory()->create();
     $user->givePermissionTo('user.read');
@@ -118,7 +118,8 @@ it('shows the users placeholder to users with user view permission', function ()
 
     $response->assertOk()
         ->assertSee('Administration')
-        ->assertSee('Users (coming soon)')
+        ->assertSee('Users')
+        ->assertSee(route('users.index'), false)
         ->assertDontSee(route('roles.index'), false)
         ->assertDontSee(route('datatypes.index'), false)
         ->assertDontSee(route('dataobjects.index'), false);
