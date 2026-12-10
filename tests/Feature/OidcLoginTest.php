@@ -175,12 +175,13 @@ describe('the login page', function () {
             ->assertSee('name="password"', false);
     });
 
-    it('shows the errors of a failed single sign-on', function () {
-        oidcFlow();
+    it('shows why a single sign-on failed', function () {
+        oidcFlow(settings: ['client_secret' => null]);
 
-        $this->withSession(['errors' => (new Illuminate\Support\ViewErrorBag)->put('default', new Illuminate\Support\MessageBag(['oidc' => ['Something went wrong.']]))])
-            ->get(route('login'))
-            ->assertSee('Something went wrong.');
+        $this->followingRedirects()
+            ->get(route('oidc.redirect'))
+            ->assertOk()
+            ->assertSee('Single sign-on is not configured.');
     });
 
     it('does not offer single sign-on while accounts are local', function () {
