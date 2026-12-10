@@ -7,24 +7,14 @@
 |
 | Only used when AUTH_USER_SOURCE=oidc. Users then sign in through the identity
 | provider, and their roles are taken from the groups it reports. The permissions
-| of those roles stay managed in this application.
+| of those roles stay managed in the application.
+|
+| The connection itself (issuer, client id and secret, redirect, scopes) is set in
+| the "openidconnect" entry of config/services.php.
 |
 */
 
 return [
-
-    /* Issuer URL of the provider; its discovery document is read from <issuer>/.well-known/openid-configuration. */
-    'issuer' => env('OIDC_ISSUER'),
-
-    'client_id' => env('OIDC_CLIENT_ID'),
-
-    'client_secret' => env('OIDC_CLIENT_SECRET'),
-
-    /* Leave empty to use the application's own callback URL (/auth/oidc/callback). */
-    'redirect_uri' => env('OIDC_REDIRECT_URI'),
-
-    /* Authentik includes the groups claim in "profile". Other providers may need an extra "groups" scope. */
-    'scopes' => env('OIDC_SCOPES', 'openid profile email'),
 
     /* Text of the sign-in button. */
     'label' => env('OIDC_LABEL', 'Single sign-on'),
@@ -49,7 +39,5 @@ return [
 
     /* Keep the password form next to single sign-on, for example as a fallback when the provider is down. */
     'local_login' => env('OIDC_LOCAL_LOGIN', false),
-
-    'discovery_cache_seconds' => 3600,
 
 ];
