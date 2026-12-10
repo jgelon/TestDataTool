@@ -22,6 +22,7 @@
                 ['label' => __('Register'), 'url' => route('register'), 'primary' => true],
             ];
 
+        $localUserAdministration = config('auth.user_source') === 'local';
         $logoutUrl = route('logout');
         $currentLocale = app()->getLocale();
         $currentLanguageLabel = $currentLocale === 'nl' ? 'Nederlands' : 'English';
@@ -63,11 +64,13 @@
                                     </x-slot>
 
                                     <x-slot name="content">
-                                        @can('user.read')
-                                            <span aria-disabled="true" class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-400 dark:text-gray-500">
-                                                {{ __('Users (coming soon)') }}
-                                            </span>
-                                        @endcan
+                                        @if ($localUserAdministration)
+                                            @can('user.read')
+                                                <x-dropdown-link :href="route('users.index')">
+                                                    {{ __('Users') }}
+                                                </x-dropdown-link>
+                                            @endcan
+                                        @endif
 
                                         @can('role.read')
                                             <x-dropdown-link :href="route('roles.index')">
@@ -290,11 +293,13 @@
                     {{ __('Administration') }}
                 </p>
 
-                @can('user.read')
-                    <span aria-disabled="true" class="block w-full px-4 py-2 text-sm text-gray-400 dark:text-gray-500">
-                        {{ __('Users (coming soon)') }}
-                    </span>
-                @endcan
+                @if ($localUserAdministration)
+                    @can('user.read')
+                        <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                            {{ __('Users') }}
+                        </x-responsive-nav-link>
+                    @endcan
+                @endif
 
                 @can('role.read')
                     <x-responsive-nav-link :href="route('roles.index')" :active="request()->routeIs('roles.*')">
