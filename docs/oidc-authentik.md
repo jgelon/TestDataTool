@@ -4,6 +4,12 @@ TestDataTool can let an identity provider handle the sign-in. This guide uses
 [authentik](https://goauthentik.io), but any OpenID Connect provider that reports
 group names works the same way.
 
+The sign-in itself is done by Laravel Socialite with the
+[`socialiteproviders/openidconnect`](https://packagist.org/packages/socialiteproviders/openidconnect)
+driver: it reads the provider's discovery document, uses PKCE and a nonce, and validates
+the ID token (signature, issuer, audience, expiry). TestDataTool adds the group to role
+translation and the account handling on top.
+
 With single sign-on **accounts and group membership live in the identity provider**,
 and **the permissions of a role stay managed in TestDataTool**
 (Administration → Roles).
@@ -73,7 +79,8 @@ Without AD, create the groups in authentik directly.
 
 ## 3. Configure TestDataTool
 
-Add this to the `.env` (or the environment of the container):
+Add this to the `.env` (or the environment of the container). The connection settings end
+up in the `openidconnect` entry of `config/services.php`, the rest in `config/oidc.php`:
 
 ```dotenv
 AUTH_USER_SOURCE=oidc
@@ -95,10 +102,14 @@ OIDC_LABEL=authentik
 # OIDC_LOCAL_LOGIN=false
 ```
 
+The issuer has to be an `https://` address. The driver also supports presets for
+Keycloak, Entra ID, Auth0, Okta and Google and more settings than listed here; add them to
+the `openidconnect` entry in `config/services.php` as described in the package's README.
+
 Make sure `APP_URL` is the public `https://` address, so the callback URL matches the
 one registered in authentik, then run `php artisan config:clear` if the configuration
-was cached. The identity provider's discovery document is cached for an hour
-(`php artisan cache:clear` to refresh it earlier).
+was cached. The provider's discovery document and keys are cached by the driver
+(`php artisan cache:clear` refreshes them).
 
 The login page now shows a **Sign in with authentik** button. With
 `AUTH_USER_SOURCE=oidc`:
@@ -127,15 +138,12 @@ The login page now shows a **Sign in with authentik** button. With
 | authentik: _redirect URI mismatch_            | The registered URI must equal `<APP_URL>/auth/oidc/callback` exactly (scheme, host, no slash). |
 | "Your account has no access to this application" | The user has no `TDT_` group that matches an existing role. Check the token Preview.        |
 | "The identity provider could not be reached"  | `OIDC_ISSUER` (with trailing slash) must be reachable from the TestDataTool server.            |
-| "…returned an invalid sign-in"                | Wrong client ID, issuer differing from the discovery document, or a clock that is off.         |
+| "The identity provider did not accept the sign-in" | Wrong client secret or redirect URI, an expired login attempt, or a clock that is off. The cause is in `storage/logs`. |
 | "Another account already uses your email"     | A local account has this email; see _Moving from local accounts_.                              |
 | Groups arrive as ids, not names               | Other providers (for example Entra ID) report group object ids by default; configure the provider to send names. |
 
 ## What is not included
 
 - Single logout: signing out of TestDataTool does not sign the user out of the provider.
-- Token signature validation: the ID token is received directly from the provider's
-  token endpoint over TLS, which OpenID Connect allows without checking the signature.
-  This is why an `https://` issuer is required in production.
 - Provisioning or removing accounts ahead of sign-in (SCIM); an account is created at the
   first sign-in, and a user removed from the directory simply can no longer sign in.

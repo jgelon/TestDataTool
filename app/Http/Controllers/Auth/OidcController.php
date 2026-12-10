@@ -4,25 +4,29 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Oidc\CompleteOidcLogin;
 use App\Actions\Oidc\OidcLoginException;
-use App\Actions\Oidc\StartOidcLogin;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Client\HttpClientException;
+use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Socialite\Facades\Socialite;
 
 class OidcController extends Controller
 {
+    private const DRIVER = 'openidconnect';
+
     /**
      * Send the user to the identity provider.
      */
-    public function redirect(Request $request, StartOidcLogin $startOidcLogin): RedirectResponse
+    public function redirect(): RedirectResponse
     {
         try {
-            return redirect()->away($startOidcLogin->handle($request->session()));
+            $this->ensureConfigured();
+
+            return Socialite::driver(self::DRIVER)->redirect();
         } catch (OidcLoginException $exception) {
             return $this->failed($exception->getMessage());
-        } catch (HttpClientException $exception) {
+        } catch (Exception $exception) {
             report($exception);
 
             return $this->failed(__('The identity provider could not be reached.'));
@@ -34,14 +38,20 @@ class OidcController extends Controller
      */
     public function callback(Request $request, CompleteOidcLogin $completeOidcLogin): RedirectResponse
     {
+        if ($request->query->has('error')) {
+            return $this->failed(__('The identity provider refused the sign-in.'));
+        }
+
         try {
-            $user = $completeOidcLogin->handle($request->session(), $request->query());
+            $this->ensureConfigured();
+
+            $user = $completeOidcLogin->handle(Socialite::driver(self::DRIVER)->user());
         } catch (OidcLoginException $exception) {
             return $this->failed($exception->getMessage());
-        } catch (HttpClientException $exception) {
+        } catch (Exception $exception) {
             report($exception);
 
-            return $this->failed(__('The identity provider could not be reached.'));
+            return $this->failed(__('The identity provider did not accept the sign-in.'));
         }
 
         Auth::login($user);
@@ -49,6 +59,18 @@ class OidcController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    /**
+     * @throws OidcLoginException
+     */
+    private function ensureConfigured(): void
+    {
+        foreach (['base_url', 'client_id', 'client_secret'] as $key) {
+            if (blank(config('services.'.self::DRIVER.'.'.$key))) {
+                throw new OidcLoginException(__('Single sign-on is not configured.'));
+            }
+        }
     }
 
     private function failed(string $message): RedirectResponse

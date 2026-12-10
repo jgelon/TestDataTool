@@ -3,143 +3,69 @@
 use App\Actions\Oidc\MapGroupsToRoles;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
-
-const OIDC_ISSUER = 'https://idp.example.test/application/o/tdt/';
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User as SocialiteUser;
 
 /**
- * Switch the application to OpenID, with the roles seeded and a fake identity provider.
+ * Switch the application to OpenID, with the roles seeded and the connection configured.
  *
- * The returned flow holds the state and nonce of the login attempt once oidcBegin() ran,
- * and the token endpoint puts that nonce into the ID token it hands out.
- *
- * @param  array<string, mixed>  $claims  claims for the ID token, overriding the defaults
  * @param  array<string, mixed>  $settings  oidc.* configuration overrides
  */
-function oidcFlow(array $claims = [], array $settings = [], bool $withUserInfo = false, int $tokenStatus = 200, int $discoveryStatus = 200): ArrayObject
+function oidcConfigured(array $settings = []): void
 {
     (new RolesSeeder)->run();
 
     config([
         'auth.user_source' => 'oidc',
-        'oidc.issuer' => OIDC_ISSUER,
-        'oidc.client_id' => 'tdt',
-        'oidc.client_secret' => 'secret',
+        'services.openidconnect.base_url' => 'https://idp.example.test/application/o/tdt/',
+        'services.openidconnect.client_id' => 'tdt',
+        'services.openidconnect.client_secret' => 'secret',
         ...collect($settings)->mapWithKeys(fn ($value, $key) => ['oidc.'.$key => $value])->all(),
     ]);
-
-    $flow = new ArrayObject(['state' => null, 'nonce' => null, 'pending' => null]);
-
-    $discovery = [
-        'issuer' => OIDC_ISSUER,
-        'authorization_endpoint' => 'https://idp.example.test/application/o/authorize/',
-        'token_endpoint' => 'https://idp.example.test/application/o/token/',
-    ];
-
-    if ($withUserInfo) {
-        $discovery['userinfo_endpoint'] = 'https://idp.example.test/application/o/userinfo/';
-    }
-
-    Http::fake([
-        'idp.example.test/application/o/tdt/.well-known/openid-configuration' => Http::response($discovery, $discoveryStatus),
-        'idp.example.test/application/o/token/' => function () use ($flow, $claims, $withUserInfo, $tokenStatus) {
-            if ($tokenStatus !== 200) {
-                return Http::response(['error' => 'invalid_grant'], $tokenStatus);
-            }
-
-            $payload = array_merge([
-                'iss' => OIDC_ISSUER,
-                'aud' => 'tdt',
-                'exp' => time() + 300,
-                'nonce' => $flow['nonce'],
-                'sub' => 'subject-1',
-                'email' => 'ada@example.test',
-                'name' => 'Ada Lovelace',
-            ], $withUserInfo ? Arr::except($claims, 'groups') : $claims);
-
-            $encode = fn (array $part) => rtrim(strtr(base64_encode(json_encode($part)), '+/', '-_'), '=');
-
-            return Http::response([
-                'access_token' => 'access-token',
-                'id_token' => $encode(['alg' => 'RS256']).'.'.$encode($payload).'.signature',
-            ]);
-        },
-        'idp.example.test/application/o/userinfo/' => Http::response([
-            'sub' => $claims['sub'] ?? 'subject-1',
-            'groups' => $claims['groups'] ?? [],
-        ]),
-    ]);
-
-    return $flow;
 }
 
 /**
- * Start a login at the application, like clicking the single sign-on button.
- */
-function oidcBegin($test, ArrayObject $flow)
-{
-    $response = $test->get(route('oidc.redirect'));
-
-    $flow['pending'] = session('oidc.pending');
-    $flow['state'] = $flow['pending']['state'] ?? null;
-    $flow['nonce'] = $flow['pending']['nonce'] ?? null;
-
-    return $response;
-}
-
-/**
- * Come back from the identity provider.
+ * The identity the provider vouches for, with its claims.
  *
- * @param  array<string, string>  $query  overrides for the callback query string
+ * @param  array<string, mixed>  $claims
  */
-function oidcCallback($test, ArrayObject $flow, array $query = [])
+function oidcIdentity(array $claims = []): SocialiteUser
 {
-    return $test->withSession(['oidc.pending' => $flow['pending']])
-        ->get(route('oidc.callback', array_merge(['state' => $flow['state'], 'code' => 'auth-code'], $query)));
+    $claims = array_merge([
+        'sub' => 'subject-1',
+        'email' => 'ada@example.test',
+        'name' => 'Ada Lovelace',
+    ], $claims);
+
+    return (new SocialiteUser)
+        ->setRaw($claims)
+        ->map(['id' => $claims['sub'], 'name' => $claims['name'], 'email' => $claims['email']]);
+}
+
+/**
+ * Make the provider hand over this identity, and come back from it.
+ *
+ * @param  array<string, mixed>  $claims
+ */
+function oidcSignIn($test, array $claims = [])
+{
+    Socialite::fake('openidconnect', oidcIdentity($claims));
+
+    return $test->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'state']));
 }
 
 describe('starting a login', function () {
-    it('sends the user to the provider with a state, nonce and PKCE challenge', function () {
-        $flow = oidcFlow();
+    it('sends the user to the identity provider', function () {
+        oidcConfigured();
+        Socialite::fake('openidconnect');
 
-        $response = oidcBegin($this, $flow);
-
-        $location = $response->headers->get('Location');
-        parse_str(parse_url($location, PHP_URL_QUERY), $query);
-
-        $response->assertRedirectContains('https://idp.example.test/application/o/authorize/?');
-
-        expect($query)
-            ->toMatchArray([
-                'response_type' => 'code',
-                'client_id' => 'tdt',
-                'redirect_uri' => route('oidc.callback'),
-                'scope' => 'openid profile email',
-                'code_challenge_method' => 'S256',
-                'state' => $flow['state'],
-                'nonce' => $flow['nonce'],
-            ])
-            ->and($query['code_challenge'])->not->toBeEmpty();
-    });
-
-    it('uses the configured redirect uri and scopes', function () {
-        $flow = oidcFlow(settings: [
-            'redirect_uri' => 'https://tdt.example.test/auth/oidc/callback',
-            'scopes' => 'openid profile email groups',
-        ]);
-
-        $response = oidcBegin($this, $flow);
-
-        parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
-
-        expect($query['redirect_uri'])->toBe('https://tdt.example.test/auth/oidc/callback')
-            ->and($query['scope'])->toBe('openid profile email groups');
+        $this->get(route('oidc.redirect'))->assertRedirect();
     });
 
     it('returns to the login page with an error when single sign-on is not configured', function () {
-        oidcFlow(settings: ['client_secret' => null]);
+        oidcConfigured();
+        config(['services.openidconnect.client_secret' => null]);
 
         $this->get(route('oidc.redirect'))
             ->assertRedirect(route('login'))
@@ -147,7 +73,10 @@ describe('starting a login', function () {
     });
 
     it('returns to the login page with an error when the provider cannot be reached', function () {
-        oidcFlow(discoveryStatus: 503);
+        oidcConfigured();
+        $driver = Mockery::mock();
+        $driver->shouldReceive('redirect')->andThrow(new RuntimeException('connection refused'));
+        Socialite::shouldReceive('driver')->with('openidconnect')->andReturn($driver);
 
         $this->get(route('oidc.redirect'))
             ->assertRedirect(route('login'))
@@ -157,7 +86,7 @@ describe('starting a login', function () {
 
 describe('the login page', function () {
     it('offers single sign-on instead of the password form', function () {
-        oidcFlow(settings: ['label' => 'authentik']);
+        oidcConfigured(['label' => 'authentik']);
 
         $this->get(route('login'))
             ->assertOk()
@@ -167,7 +96,7 @@ describe('the login page', function () {
     });
 
     it('keeps the password form as a fallback when local login is enabled', function () {
-        oidcFlow(settings: ['local_login' => true]);
+        oidcConfigured(['local_login' => true]);
 
         $this->get(route('login'))
             ->assertOk()
@@ -176,7 +105,8 @@ describe('the login page', function () {
     });
 
     it('shows why a single sign-on failed', function () {
-        oidcFlow(settings: ['client_secret' => null]);
+        oidcConfigured();
+        config(['services.openidconnect.client_secret' => null]);
 
         $this->followingRedirects()
             ->get(route('oidc.redirect'))
@@ -197,7 +127,7 @@ describe('the login page', function () {
 
 describe('local credentials under single sign-on', function () {
     it('disables registration, password login and password reset', function () {
-        oidcFlow();
+        oidcConfigured();
         $user = User::factory()->create();
 
         $this->get(route('register'))->assertNotFound();
@@ -208,7 +138,7 @@ describe('local credentials under single sign-on', function () {
     });
 
     it('keeps password login and reset when local login is enabled, but not registration', function () {
-        oidcFlow(settings: ['local_login' => true]);
+        oidcConfigured(['local_login' => true]);
         $user = User::factory()->create();
 
         $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])
@@ -221,7 +151,7 @@ describe('local credentials under single sign-on', function () {
     });
 
     it('hides the register links', function () {
-        oidcFlow();
+        oidcConfigured();
 
         $this->get('/')
             ->assertOk()
@@ -231,12 +161,10 @@ describe('local credentials under single sign-on', function () {
 
 describe('completing a login', function () {
     it('creates the user, gives the roles of their groups and signs them in', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin', 'Domain Users', 'TDT_Unknown']]);
-        oidcBegin($this, $flow);
+        oidcConfigured();
 
-        $response = oidcCallback($this, $flow);
-
-        $response->assertRedirect(route('dashboard', absolute: false));
+        oidcSignIn($this, ['groups' => ['TDT_Admin', 'Domain Users', 'TDT_Unknown']])
+            ->assertRedirect(route('dashboard', absolute: false));
 
         $user = User::where('email', 'ada@example.test')->firstOrFail();
 
@@ -247,36 +175,13 @@ describe('completing a login', function () {
             ->and($user->roles->pluck('name')->all())->toBe(['Admin']);
     });
 
-    it('exchanges the code with the client secret and the PKCE verifier', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']]);
-        $response = oidcBegin($this, $flow);
-        parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
-
-        oidcCallback($this, $flow);
-
-        Http::assertSent(function (Request $request) use ($query) {
-            if ($request->url() !== 'https://idp.example.test/application/o/token/') {
-                return false;
-            }
-
-            $challenge = rtrim(strtr(base64_encode(hash('sha256', $request['code_verifier'], true)), '+/', '-_'), '=');
-
-            return $request['grant_type'] === 'authorization_code'
-                && $request['code'] === 'auth-code'
-                && $request['client_id'] === 'tdt'
-                && $request['client_secret'] === 'secret'
-                && $request['redirect_uri'] === route('oidc.callback')
-                && $challenge === $query['code_challenge'];
-        });
-    });
-
     it('replaces the roles of a returning user with those of their current groups', function () {
-        $flow = oidcFlow(['groups' => ['TDT_ReadOnly'], 'name' => 'Ada King']);
+        oidcConfigured();
         $user = User::factory()->create(['oidc_subject' => 'subject-1', 'email' => 'ada@example.test']);
         $user->assignRole(['Admin', 'User']);
-        oidcBegin($this, $flow);
 
-        oidcCallback($this, $flow)->assertRedirect(route('dashboard', absolute: false));
+        oidcSignIn($this, ['groups' => ['TDT_ReadOnly'], 'name' => 'Ada King'])
+            ->assertRedirect(route('dashboard', absolute: false));
 
         $user->refresh();
 
@@ -286,20 +191,10 @@ describe('completing a login', function () {
             ->and(User::count())->toBe(1);
     });
 
-    it('takes the groups from the user info endpoint when the token has none', function () {
-        $flow = oidcFlow(['groups' => ['TDT_User']], withUserInfo: true);
-        oidcBegin($this, $flow);
-
-        oidcCallback($this, $flow);
-
-        expect(User::where('email', 'ada@example.test')->firstOrFail()->roles->pluck('name')->all())->toBe(['User']);
-    });
-
     it('refuses users without a matching group and does not create an account', function () {
-        $flow = oidcFlow(['groups' => ['Domain Users']]);
-        oidcBegin($this, $flow);
+        oidcConfigured();
 
-        oidcCallback($this, $flow)
+        oidcSignIn($this, ['groups' => ['Domain Users']])
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('oidc');
 
@@ -308,28 +203,25 @@ describe('completing a login', function () {
     });
 
     it('gives users without a matching group the default role', function () {
-        $flow = oidcFlow(['groups' => []], ['default_role' => 'ReadOnly']);
-        oidcBegin($this, $flow);
+        oidcConfigured(['default_role' => 'ReadOnly']);
 
-        oidcCallback($this, $flow)->assertRedirect(route('dashboard', absolute: false));
+        oidcSignIn($this, ['groups' => []])->assertRedirect(route('dashboard', absolute: false));
 
         expect(User::where('email', 'ada@example.test')->firstOrFail()->roles->pluck('name')->all())->toBe(['ReadOnly']);
     });
 
     it('lets users without a role in when roles are not required', function () {
-        $flow = oidcFlow(['groups' => []], ['require_role' => false]);
-        oidcBegin($this, $flow);
+        oidcConfigured(['require_role' => false]);
 
-        oidcCallback($this, $flow)->assertRedirect(route('dashboard', absolute: false));
+        oidcSignIn($this, ['groups' => []])->assertRedirect(route('dashboard', absolute: false));
 
         expect(User::where('email', 'ada@example.test')->firstOrFail()->roles)->toBeEmpty();
     });
 
     it('does not create accounts when automatic creation is off', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']], ['auto_create_users' => false]);
-        oidcBegin($this, $flow);
+        oidcConfigured(['auto_create_users' => false]);
 
-        oidcCallback($this, $flow)
+        oidcSignIn($this, ['groups' => ['TDT_Admin']])
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('oidc');
 
@@ -337,23 +229,57 @@ describe('completing a login', function () {
     });
 
     it('still signs in already linked users when automatic creation is off', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']], ['auto_create_users' => false]);
+        oidcConfigured(['auto_create_users' => false]);
         $user = User::factory()->create(['oidc_subject' => 'subject-1', 'email' => 'ada@example.test']);
-        oidcBegin($this, $flow);
 
-        oidcCallback($this, $flow)->assertRedirect(route('dashboard', absolute: false));
+        oidcSignIn($this, ['groups' => ['TDT_Admin']])->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertAuthenticatedAs($user);
+    });
+
+    it('rejects a sign-in without an email address', function () {
+        oidcConfigured();
+
+        oidcSignIn($this, ['groups' => ['TDT_Admin'], 'email' => ''])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('oidc');
+
+        $this->assertGuest();
+    });
+});
+
+describe('failed callbacks', function () {
+    it('returns to the login page when the provider reports an error', function () {
+        oidcConfigured();
+
+        $this->get(route('oidc.callback', ['error' => 'access_denied']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['oidc' => 'The identity provider refused the sign-in.']);
+
+        $this->assertGuest();
+    });
+
+    it('returns to the login page when the sign-in cannot be validated', function () {
+        oidcConfigured();
+        $driver = Mockery::mock();
+        $driver->shouldReceive('user')->andThrow(new InvalidStateException);
+        Socialite::shouldReceive('driver')->with('openidconnect')->andReturn($driver);
+
+        $this->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'forged']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['oidc' => 'The identity provider did not accept the sign-in.']);
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'ada@example.test']);
     });
 });
 
 describe('existing local accounts', function () {
     it('refuses a sign-in that matches the email address of an unlinked local account', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']]);
+        oidcConfigured();
         $local = User::factory()->create(['email' => 'ada@example.test']);
-        oidcBegin($this, $flow);
 
-        oidcCallback($this, $flow)
+        oidcSignIn($this, ['groups' => ['TDT_Admin']])
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('oidc');
 
@@ -363,11 +289,10 @@ describe('existing local accounts', function () {
     });
 
     it('links the local account with the same email address when linking is enabled', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']], ['link_by_email' => true]);
+        oidcConfigured(['link_by_email' => true]);
         $local = User::factory()->create(['email' => 'ada@example.test']);
-        oidcBegin($this, $flow);
 
-        oidcCallback($this, $flow)->assertRedirect(route('dashboard', absolute: false));
+        oidcSignIn($this, ['groups' => ['TDT_Admin']])->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertAuthenticatedAs($local);
         expect($local->refresh()->oidc_subject)->toBe('subject-1')
@@ -376,100 +301,13 @@ describe('existing local accounts', function () {
     });
 
     it('never takes over an account that is linked to another identity', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']], ['link_by_email' => true]);
+        oidcConfigured(['link_by_email' => true]);
         $other = User::factory()->create(['email' => 'ada@example.test', 'oidc_subject' => 'someone-else']);
-        oidcBegin($this, $flow);
 
-        oidcCallback($this, $flow)->assertSessionHasErrors('oidc');
+        oidcSignIn($this, ['groups' => ['TDT_Admin']])->assertSessionHasErrors('oidc');
 
         $this->assertGuest();
         expect($other->refresh()->oidc_subject)->toBe('someone-else');
-    });
-});
-
-describe('rejected callbacks', function () {
-    it('rejects a state that does not match the login attempt', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']]);
-        oidcBegin($this, $flow);
-
-        oidcCallback($this, $flow, ['state' => 'forged'])
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('oidc');
-
-        $this->assertGuest();
-        $this->assertDatabaseMissing('users', ['email' => 'ada@example.test']);
-    });
-
-    it('rejects a callback without a started login attempt', function () {
-        oidcFlow(['groups' => ['TDT_Admin']]);
-
-        $this->get(route('oidc.callback', ['state' => 'abc', 'code' => 'auth-code']))
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('oidc');
-
-        $this->assertGuest();
-    });
-
-    it('rejects a login attempt that is used twice', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']]);
-        oidcBegin($this, $flow);
-        oidcCallback($this, $flow)->assertRedirect(route('dashboard', absolute: false));
-        $this->post(route('logout'));
-
-        $this->get(route('oidc.callback', ['state' => $flow['state'], 'code' => 'auth-code']))
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('oidc');
-
-        $this->assertGuest();
-    });
-
-    it('rejects a callback in which the provider reports an error', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']]);
-        oidcBegin($this, $flow);
-
-        oidcCallback($this, $flow, ['error' => 'access_denied'])
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors(['oidc' => 'The identity provider refused the sign-in.']);
-
-        $this->assertGuest();
-    });
-
-    it('rejects a code the provider does not accept', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin']], tokenStatus: 400);
-        oidcBegin($this, $flow);
-
-        oidcCallback($this, $flow)
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors(['oidc' => 'The identity provider did not accept the sign-in.']);
-
-        $this->assertGuest();
-    });
-
-    it('rejects an ID token that is not meant for this sign-in', function (array $claims) {
-        $flow = oidcFlow(['groups' => ['TDT_Admin'], ...$claims]);
-        oidcBegin($this, $flow);
-
-        oidcCallback($this, $flow)
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors(['oidc' => 'The identity provider returned an invalid sign-in.']);
-
-        $this->assertGuest();
-        $this->assertDatabaseMissing('users', ['email' => 'ada@example.test']);
-    })->with([
-        'another nonce' => [['nonce' => 'replayed']],
-        'another audience' => [['aud' => 'another-client']],
-        'another issuer' => [['iss' => 'https://evil.example.test/']],
-        'expired' => [['exp' => 1000]],
-        'without subject' => [['sub' => '']],
-    ]);
-
-    it('rejects a sign-in without an email address', function () {
-        $flow = oidcFlow(['groups' => ['TDT_Admin'], 'email' => '']);
-        oidcBegin($this, $flow);
-
-        oidcCallback($this, $flow)->assertSessionHasErrors('oidc');
-
-        $this->assertGuest();
     });
 });
 
@@ -494,19 +332,17 @@ describe('translating groups to roles', function () {
     ]);
 
     it('reads the groups from the configured claim', function () {
-        $flow = oidcFlow(['memberOf' => ['TDT_Admin']], ['groups_claim' => 'memberOf']);
-        oidcBegin($this, $flow);
+        oidcConfigured(['groups_claim' => 'memberOf']);
 
-        oidcCallback($this, $flow);
+        oidcSignIn($this, ['memberOf' => ['TDT_Admin']]);
 
         expect(User::where('email', 'ada@example.test')->firstOrFail()->roles->pluck('name')->all())->toBe(['Admin']);
     });
 
     it('accepts a single group given as a string', function () {
-        $flow = oidcFlow(['groups' => 'TDT_Admin']);
-        oidcBegin($this, $flow);
+        oidcConfigured();
 
-        oidcCallback($this, $flow);
+        oidcSignIn($this, ['groups' => 'TDT_Admin']);
 
         expect(User::where('email', 'ada@example.test')->firstOrFail()->roles->pluck('name')->all())->toBe(['Admin']);
     });
