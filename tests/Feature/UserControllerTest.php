@@ -1,0 +1,487 @@
+<?php
+
+use App\Models\User;
+use Database\Seeders\RolesSeeder;
+use Illuminate\Support\Facades\Hash;
+
+/**
+ * Create a signed-in-capable user that holds no roles, with the roles and permissions seeded.
+ */
+function userWithoutRoles(): User
+{
+    (new RolesSeeder)->run();
+
+    return User::factory()->create();
+}
+
+describe('user overview', function () {
+    it('lists users with their roles', function () {
+        $admin = adminUser();
+        $user = User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.test']);
+        $user->assignRole('ReadOnly');
+
+        $response = $this->actingAs($admin)->get(route('users.index'));
+
+        $response->assertOk()
+            ->assertViewIs('admin.user.index')
+            ->assertSee('Ada Lovelace')
+            ->assertSee('ada@example.test')
+            ->assertSee('ReadOnly');
+    });
+
+    it('redirects guests to the login page', function () {
+        $this->get(route('users.index'))->assertRedirect(route('login'));
+    });
+
+    it('forbids users without user read permission from the overview and details', function () {
+        $user = userWithoutRoles();
+        $other = User::factory()->create();
+
+        $this->actingAs($user)->get(route('users.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('users.show', $other))->assertForbidden();
+    });
+
+    it('shows the details and roles of a user', function () {
+        $admin = adminUser();
+        $user = User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.test']);
+        $user->assignRole('ReadOnly');
+
+        $response = $this->actingAs($admin)->get(route('users.show', $user));
+
+        $response->assertOk()
+            ->assertViewIs('admin.user.show')
+            ->assertSee('Ada Lovelace')
+            ->assertSee('ada@example.test')
+            ->assertSee('ReadOnly');
+    });
+});
+
+describe('user creation', function () {
+    it('renders the create form with the roles an Admin may assign', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->get(route('users.create'));
+
+        $response->assertOk()
+            ->assertViewIs('admin.user.create')
+            ->assertSee('name="roles[]"', false)
+            ->assertSee('value="ReadOnly"', false)
+            ->assertDontSee('value="Super-Admin"', false);
+    });
+
+    it('offers the Super-Admin role to a Super-Admin', function () {
+        $superAdmin = userWithRole('Super-Admin');
+
+        $this->actingAs($superAdmin)->get(route('users.create'))
+            ->assertOk()
+            ->assertSee('value="Super-Admin"', false);
+    });
+
+    it('creates a verified user with a hashed password and the selected roles', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+            'roles' => ['User', 'ReadOnly'],
+        ]);
+
+        $user = User::where('email', 'grace@example.test')->firstOrFail();
+
+        $response->assertRedirect(route('users.show', $user))
+            ->assertSessionHas('status', 'User created successfully.');
+
+        expect($user->name)->toBe('Grace Hopper')
+            ->and(Hash::check('Str0ng!Passw0rd', $user->password))->toBeTrue()
+            ->and($user->email_verified_at)->not->toBeNull()
+            ->and($user->roles->pluck('name')->sort()->values()->all())->toBe(['ReadOnly', 'User']);
+    });
+
+    it('creates a user without roles when none are selected', function () {
+        $admin = adminUser();
+
+        $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+        ])->assertRedirect();
+
+        expect(User::where('email', 'grace@example.test')->firstOrFail()->roles)->toBeEmpty();
+    });
+
+    it('requires a name, an email address and a password', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->post(route('users.store'), []);
+
+        $response->assertSessionHasErrors(['name', 'email', 'password']);
+    });
+
+    it('rejects an email address that is already in use', function () {
+        $admin = adminUser();
+        User::factory()->create(['email' => 'taken@example.test']);
+
+        $response = $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'taken@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        expect(User::where('email', 'taken@example.test')->count())->toBe(1);
+    });
+
+    it('rejects a password that is not confirmed', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'something else',
+        ]);
+
+        $response->assertSessionHasErrors('password');
+        $this->assertDatabaseMissing('users', ['email' => 'grace@example.test']);
+    });
+
+    it('rejects roles that do not exist', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+            'roles' => ['Unknown role'],
+        ]);
+
+        $response->assertSessionHasErrors('roles.0');
+        $this->assertDatabaseMissing('users', ['email' => 'grace@example.test']);
+    });
+
+    it('rejects granting the Super-Admin role unless the creator is a Super-Admin', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+            'roles' => ['Super-Admin'],
+        ]);
+
+        $response->assertSessionHasErrors('roles.0');
+        $this->assertDatabaseMissing('users', ['email' => 'grace@example.test']);
+    });
+
+    it('lets a Super-Admin grant the Super-Admin role', function () {
+        $superAdmin = userWithRole('Super-Admin');
+
+        $this->actingAs($superAdmin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+            'roles' => ['Super-Admin'],
+        ])->assertRedirect();
+
+        expect(User::where('email', 'grace@example.test')->firstOrFail()->hasRole('Super-Admin'))->toBeTrue();
+    });
+
+    it('forbids users without user create permission from creating users', function () {
+        $user = userWithoutRoles();
+
+        $this->actingAs($user)->get(route('users.create'))->assertForbidden();
+
+        $response = $this->actingAs($user)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+        ]);
+
+        $response->assertForbidden();
+        $this->assertDatabaseMissing('users', ['email' => 'grace@example.test']);
+    });
+});
+
+describe('user editing', function () {
+    it('renders the edit form with the assigned roles checked', function () {
+        $admin = adminUser();
+        $user = User::factory()->create();
+        $user->assignRole('User');
+
+        $response = $this->actingAs($admin)->get(route('users.edit', $user));
+
+        $response->assertOk()
+            ->assertViewIs('admin.user.edit')
+            ->assertSee('name="roles[]"', false);
+
+        expect($response->getContent())
+            ->toMatch('/value="User"\s+checked/')
+            ->not->toMatch('/value="Admin"\s+checked/');
+    });
+
+    it('updates the name, email address and roles of a user', function () {
+        $admin = adminUser();
+        $user = User::factory()->create();
+        $user->assignRole('User');
+
+        $response = $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'roles' => ['ReadOnly'],
+        ]);
+
+        $response->assertRedirect(route('users.show', $user))
+            ->assertSessionHas('status', 'User updated successfully.');
+
+        $user->refresh();
+
+        expect($user->name)->toBe('Grace Hopper')
+            ->and($user->email)->toBe('grace@example.test')
+            ->and($user->roles->pluck('name')->all())->toBe(['ReadOnly']);
+    });
+
+    it('removes all roles when every role is unchecked', function () {
+        $admin = adminUser();
+        $user = User::factory()->create();
+        $user->assignRole('User');
+
+        $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+        ])->assertRedirect(route('users.show', $user));
+
+        expect($user->refresh()->roles)->toBeEmpty();
+    });
+
+    it('keeps the current password when the password field is left blank', function () {
+        $admin = adminUser();
+        $user = User::factory()->create(['password' => 'Current!Passw0rd']);
+
+        $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => 'Grace Hopper',
+            'email' => $user->email,
+            'password' => '',
+            'password_confirmation' => '',
+        ])->assertRedirect(route('users.show', $user));
+
+        expect(Hash::check('Current!Passw0rd', $user->refresh()->password))->toBeTrue();
+    });
+
+    it('changes the password when a new one is provided', function () {
+        $admin = adminUser();
+        $user = User::factory()->create(['password' => 'Current!Passw0rd']);
+
+        $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'password' => 'Br4nd!NewPassw0rd',
+            'password_confirmation' => 'Br4nd!NewPassw0rd',
+        ])->assertRedirect(route('users.show', $user));
+
+        expect(Hash::check('Br4nd!NewPassw0rd', $user->refresh()->password))->toBeTrue();
+    });
+
+    it('accepts the unchanged email address of the user being edited', function () {
+        $admin = adminUser();
+        $user = User::factory()->create(['email' => 'ada@example.test']);
+
+        $response = $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.test',
+        ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirect(route('users.show', $user));
+    });
+
+    it('rejects an email address used by another user', function () {
+        $admin = adminUser();
+        User::factory()->create(['email' => 'taken@example.test']);
+        $user = User::factory()->create(['email' => 'ada@example.test']);
+
+        $response = $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => 'Ada Lovelace',
+            'email' => 'taken@example.test',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        expect($user->refresh()->email)->toBe('ada@example.test');
+    });
+
+    it('rejects granting the Super-Admin role unless the editor is a Super-Admin', function () {
+        $admin = adminUser();
+        $user = User::factory()->create();
+        $user->assignRole('User');
+
+        $response = $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'roles' => ['Super-Admin'],
+        ]);
+
+        $response->assertSessionHasErrors('roles.0');
+        expect($user->refresh()->hasRole('Super-Admin'))->toBeFalse();
+    });
+
+    it('lets a Super-Admin grant the Super-Admin role', function () {
+        $superAdmin = userWithRole('Super-Admin');
+        $user = User::factory()->create();
+
+        $this->actingAs($superAdmin)->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'roles' => ['Super-Admin'],
+        ])->assertRedirect(route('users.show', $user));
+
+        expect($user->refresh()->hasRole('Super-Admin'))->toBeTrue();
+    });
+
+    it('does not change the roles of the signed-in user', function () {
+        $admin = adminUser();
+
+        $response = $this->actingAs($admin)->get(route('users.edit', $admin));
+
+        expect($response->getContent())->toMatch('/value="Admin"\s+checked\s+disabled/');
+
+        $this->actingAs($admin)->put(route('users.update', $admin), [
+            'name' => 'New name',
+            'email' => $admin->email,
+            'roles' => ['ReadOnly'],
+        ])->assertRedirect(route('users.show', $admin));
+
+        $admin->refresh();
+
+        expect($admin->name)->toBe('New name')
+            ->and($admin->roles->pluck('name')->all())->toBe(['Admin']);
+    });
+
+    it('forbids users without user update permission from editing users', function () {
+        $user = userWithoutRoles();
+        $other = User::factory()->create();
+
+        $this->actingAs($user)->get(route('users.edit', $other))->assertForbidden();
+
+        $response = $this->actingAs($user)->put(route('users.update', $other), [
+            'name' => 'Unauthorized change',
+            'email' => $other->email,
+        ]);
+
+        $response->assertForbidden();
+        expect($other->refresh()->name)->not->toBe('Unauthorized change');
+    });
+
+    it('forbids an Admin from editing a Super-Admin', function () {
+        $admin = adminUser();
+        $superAdmin = userWithRole('Super-Admin');
+
+        $this->actingAs($admin)->get(route('users.edit', $superAdmin))->assertForbidden();
+
+        $response = $this->actingAs($admin)->put(route('users.update', $superAdmin), [
+            'name' => 'Hijacked',
+            'email' => $superAdmin->email,
+            'password' => 'Hijack3d!Passw0rd',
+            'password_confirmation' => 'Hijack3d!Passw0rd',
+        ]);
+
+        $response->assertForbidden();
+        expect($superAdmin->refresh()->name)->not->toBe('Hijacked');
+    });
+});
+
+describe('user deletion', function () {
+    it('renders the delete modal and removes the user together with their roles', function () {
+        $admin = adminUser();
+        $user = User::factory()->create(['name' => 'Ada Lovelace']);
+        $user->assignRole('User');
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('confirm-user-deletion-'.$user->id)
+            ->assertSee('Delete Ada Lovelace?');
+
+        $response = $this->actingAs($admin)->delete(route('users.destroy', $user));
+
+        $response->assertRedirect(route('users.index'))
+            ->assertSessionHas('status', 'User deleted successfully.');
+
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertDatabaseMissing('model_has_roles', [
+            'model_id' => $user->id,
+            'model_type' => User::class,
+        ]);
+    });
+
+    it('forbids users without user delete permission from deleting users', function () {
+        $user = userWithoutRoles();
+        $user->givePermissionTo('user.read');
+        $other = User::factory()->create();
+
+        $this->actingAs($user)->get(route('users.index'))
+            ->assertOk()
+            ->assertDontSee('confirm-user-deletion-'.$other->id);
+
+        $this->actingAs($user)->delete(route('users.destroy', $other))->assertForbidden();
+        $this->assertDatabaseHas('users', ['id' => $other->id]);
+    });
+
+    it('prevents deleting your own account', function () {
+        $admin = adminUser();
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertOk()
+            ->assertDontSee('confirm-user-deletion-'.$admin->id);
+
+        $this->actingAs($admin)->delete(route('users.destroy', $admin))->assertForbidden();
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+    });
+
+    it('prevents an Admin from deleting a Super-Admin', function () {
+        $admin = adminUser();
+        $superAdmin = userWithRole('Super-Admin');
+
+        $this->actingAs($admin)->delete(route('users.destroy', $superAdmin))->assertForbidden();
+        $this->assertDatabaseHas('users', ['id' => $superAdmin->id]);
+    });
+
+    it('lets a Super-Admin delete another Super-Admin', function () {
+        $superAdmin = userWithRole('Super-Admin');
+        $other = userWithRole('Super-Admin');
+
+        $this->actingAs($superAdmin)->delete(route('users.destroy', $other))
+            ->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $other->id]);
+    });
+});
+
+describe('user source setting', function () {
+    it('returns 404 for user administration when accounts are managed elsewhere', function () {
+        config(['auth.user_source' => 'oidc']);
+        $admin = adminUser();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->get(route('users.index'))->assertNotFound();
+        $this->actingAs($admin)->get(route('users.create'))->assertNotFound();
+        $this->actingAs($admin)->get(route('users.edit', $user))->assertNotFound();
+        $this->actingAs($admin)->delete(route('users.destroy', $user))->assertNotFound();
+
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+    });
+
+    it('hides the users link when accounts are managed elsewhere', function () {
+        config(['auth.user_source' => 'oidc']);
+        $admin = adminUser();
+
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('roles.index'), false)
+            ->assertDontSee(route('users.index'), false);
+    });
+});
