@@ -27,7 +27,7 @@
 
             @php
                 $actions = [
-                    'view' => __('View'),
+                    'read' => __('Read'),
                     'update' => __('Update'),
                     'create' => __('Create'),
                     'delete' => __('Delete'),
