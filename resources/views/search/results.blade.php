@@ -10,7 +10,7 @@
                 </p>
             </div>
             <a href="{{ $modifyUrl }}"
-                class="inline-flex shrink-0 items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
+                class="inline-flex shrink-0 items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
                 {{ __('Modify search') }}
             </a>
         </div>
@@ -20,7 +20,7 @@
         <div class="mx-auto flex max-w-5xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
 
             <section aria-labelledby="criteria-heading"
-                class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                 <h3 id="criteria-heading"
                     class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {{ __('Your search') }}
@@ -47,7 +47,7 @@
             <section aria-label="{{ __('Search results') }}" class="flex flex-col gap-4">
                 @forelse ($results as $result)
                     <article
-                        class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:items-start sm:justify-between">
+                        class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:items-start sm:justify-between">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-base font-semibold text-gray-900 dark:text-white">
                                 {{ $result['display_name'] }}
@@ -79,7 +79,7 @@
                     </article>
                 @empty
                     <div
-                        class="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                        class="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-xs dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                         {{ __('No objects match your search.') }}
                         <a href="{{ $modifyUrl }}"
                             class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">

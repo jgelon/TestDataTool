@@ -13,7 +13,7 @@
     <div class="py-8 sm:py-10">
         <div class="mx-auto flex max-w-5xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('datatypes.index') }}"
-                class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
+                class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
                 <span aria-hidden="true">&larr;</span>
                 {{ __('Back to data types') }}
             </a>
@@ -40,7 +40,7 @@
                 @endif
 
                 <section
-                    class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                    class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
@@ -64,7 +64,7 @@
                                     {{ old('is_active', $dataType?->is_active ?? true) ? 'checked' : '' }}
                                     class="peer sr-only">
                                 <span aria-hidden="true"
-                                    class="relative h-6 w-11 rounded-full bg-gray-300 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:bg-blue-700 peer-checked:after:translate-x-5 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2 dark:bg-gray-600 dark:peer-focus-visible:ring-offset-gray-800">
+                                    class="relative h-6 w-11 rounded-full bg-gray-300 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:bg-blue-700 peer-checked:after:translate-x-5 peer-focus-visible:outline-hidden peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2 dark:bg-gray-600 dark:peer-focus-visible:ring-offset-gray-800">
                                 </span>
                             </label>
                             <p id="is_active-hint" class="text-xs text-gray-500 dark:text-gray-400">
@@ -80,7 +80,7 @@
                             </label>
                             <input id="name" name="name" type="text" value="{{ old('name', $dataType?->name) }}"
                                 placeholder="customer_account" maxlength="255" required
-                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                                 aria-describedby="name-hint">
                             <p id="name-hint" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('Use letters, numbers, dashes, or underscores.') }}
@@ -94,7 +94,7 @@
                             <input id="display_name" name="display_name" type="text"
                                 value="{{ old('display_name', $dataType?->display_name) }}"
                                 placeholder="{{ __('Customer account') }}" maxlength="255" required
-                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                         </div>
 
                         <div class="sm:col-span-2">
@@ -104,13 +104,13 @@
                             </label>
                             <textarea id="description" name="description" rows="3" maxlength="2000"
                                 placeholder="{{ __('Describe what this data type is used for.') }}"
-                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ old('description', $dataType?->description) }}</textarea>
+                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ old('description', $dataType?->description) }}</textarea>
                         </div>
                     </div>
                 </section>
 
                 <section
-                    class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                    class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
@@ -127,7 +127,7 @@
                         </div>
 
                         <button type="button" @click="addProperty"
-                            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
+                            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
                             <span aria-hidden="true" class="text-lg leading-none">+</span>
                             {{ __('Add property') }}
                         </button>
@@ -162,7 +162,7 @@
                                         <input :id="`property-${property.key}-name`"
                                             :name="`properties[${index}][name]`" x-model="property.name" type="text"
                                             placeholder="account_status" maxlength="255" required
-                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                     </div>
 
                                     <div>
@@ -173,7 +173,7 @@
                                         <input :id="`property-${property.key}-display-name`"
                                             :name="`properties[${index}][display_name]`" x-model="property.display_name"
                                             type="text" placeholder="{{ __('Account status') }}" maxlength="255" required
-                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                     </div>
 
                                     <div>
@@ -184,7 +184,7 @@
                                         <select :id="`property-${property.key}-storage-type`"
                                             :name="`properties[${index}][storage_type]`" x-model="property.storage_type"
                                             required
-                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                             @foreach ($storageTypes as $storageType)
                                                 <option value="{{ $storageType->value }}">{{ $storageType->label() }}</option>
                                             @endforeach
@@ -199,7 +199,7 @@
                                         <select :id="`property-${property.key}-control-type`"
                                             :name="`properties[${index}][control_type]`" x-model="property.control_type"
                                             required
-                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                             @foreach ($controlTypes as $controlType)
                                                 <option value="{{ $controlType->value }}">
                                                     {{ ucfirst(str_replace('_', ' ', $controlType->value)) }}
@@ -222,7 +222,7 @@
                                             <input type="checkbox" :name="`properties[${index}][{{ $flag }}]`"
                                                 value="1" :checked="property.{{ $flag }}"
                                                 @change="property.{{ $flag }} = $event.target.checked"
-                                                class="h-4 w-4 rounded border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
+                                                class="h-4 w-4 rounded-sm border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
                                             <span>{{ $label }}</span>
                                         </label>
                                     @endforeach
@@ -237,7 +237,7 @@
                                     <textarea :id="`property-${property.key}-options`"
                                         :name="`properties[${index}][options]`" x-model="property.options" rows="3"
                                         placeholder="active&#10;pending&#10;closed"
-                                        class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white"></textarea>
+                                        class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white"></textarea>
                                     <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                                         {{ __('Enter one option per line, or separate options with commas.') }}
                                     </p>
@@ -250,11 +250,11 @@
                 <div
                     class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                     <a href="{{ route('datatypes.index') }}"
-                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-900">
+                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-900">
                         {{ __('Cancel') }}
                     </a>
                     <button type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900">
+                        class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900">
                         {{ $dataType ? __('Save changes') : __('Create data type') }}
                     </button>
                 </div>

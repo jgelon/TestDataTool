@@ -32,9 +32,9 @@
                     <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                         <input type="text" readonly x-ref="token" value="{{ session('new_token') }}"
                             aria-label="{{ __('New token') }}" @focus="$el.select()"
-                            class="block w-full rounded-md border-gray-300 bg-white font-mono text-sm text-gray-900 shadow-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            class="block w-full rounded-md border-gray-300 bg-white font-mono text-sm text-gray-900 shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
                         <button type="button" @click="copy()"
-                            class="inline-flex shrink-0 items-center justify-center rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                            class="inline-flex shrink-0 items-center justify-center rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                             <span x-show="! copied">{{ __('Copy') }}</span>
                             <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
                         </button>
@@ -42,7 +42,7 @@
                 </div>
             @endif
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
+            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg">
                 <section class="max-w-xl">
                     <header>
                         <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
@@ -73,7 +73,7 @@
                                     <label class="flex items-start gap-3">
                                         <input type="radio" name="scope" value="{{ $scope->value }}"
                                             @checked(old('scope', 'read') === $scope->value)
-                                            class="mt-1 border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900">
+                                            class="mt-1 border-gray-300 text-indigo-600 shadow-xs focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900">
                                         <span>
                                             <span class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ $scope->label() }}</span>
                                             <span class="block text-sm text-gray-600 dark:text-gray-400">{{ $scope->description() }}</span>
@@ -87,7 +87,7 @@
                         <div>
                             <x-input-label for="token_expires_in" :value="__('Expires after')" />
                             <select id="token_expires_in" name="expires_in"
-                                class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 dark:focus:border-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-600 rounded-md shadow-sm">
+                                class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 dark:focus:border-indigo-600 focus:ring-indigo-500 dark:focus:ring-indigo-600 rounded-md shadow-xs">
                                 @foreach ($expiryOptions as $days)
                                     <option value="{{ $days }}" @selected((int) old('expires_in', $defaultExpiry) === $days)>
                                         {{ trans_choice('{1} :count day|[2,*] :count days', $days) }}
@@ -104,7 +104,7 @@
                 </section>
             </div>
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
+            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg">
                 <section>
                     <header>
                         <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
@@ -159,7 +159,7 @@
                 </section>
             </div>
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
+            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg">
                 <section class="max-w-3xl">
                     <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
                         {{ __('Using a token') }}
