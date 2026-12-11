@@ -9,7 +9,7 @@
             @can('update', $role)
                 <div class="flex flex-wrap gap-2">
                     <a href="{{ route('roles.edit', $role) }}"
-                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                         {{ __('Edit role') }}
                     </a>
                 </div>
@@ -20,14 +20,14 @@
     <div class="py-8 sm:py-10">
         <div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('roles.index') }}"
-                class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
+                class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
                 <span aria-hidden="true">&larr;</span>
                 {{ __('Back to overview') }}
             </a>
 
             @php
                 $actions = [
-                    'view' => __('View'),
+                    'read' => __('Read'),
                     'update' => __('Update'),
                     'create' => __('Create'),
                     'delete' => __('Delete'),
@@ -53,7 +53,7 @@
             @endphp
 
             @if (count($permissionMatrix) > 0)
-                <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800">
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-900/50">
                             <tr>
@@ -90,7 +90,7 @@
             @endif
 
             @if (count($otherPermissions) > 0)
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
                         {{ __('Other permissions') }}
                     </h3>
@@ -105,7 +105,7 @@
             @endif
 
             @if (count($permissionMatrix) === 0 && count($otherPermissions) === 0)
-                <div class="rounded-2xl border border-gray-200 bg-white px-6 py-8 text-sm text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                <div class="rounded-2xl border border-gray-200 bg-white px-6 py-8 text-sm text-gray-600 shadow-xs dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                     {{ __('This role has no permissions.') }}
                 </div>
             @endif

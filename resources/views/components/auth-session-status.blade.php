@@ -43,7 +43,7 @@
         <p class="grow pt-0.5 text-sm font-medium">{{ $message }}</p>
 
         <button type="button" @click="visible = false" aria-label="{{ __('Dismiss notification') }}"
-            class="-mr-1 -mt-1 rounded-md p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-current dark:hover:bg-white/10">
+            class="-mr-1 -mt-1 rounded-md p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-current dark:hover:bg-white/10">
             <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" d="m18 6-12 12M6 6l12 12" />
