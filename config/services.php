@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    /*
+    | OpenID Connect sign-in, used when AUTH_USER_SOURCE=oidc (see config/oidc.php).
+    | Driver of the socialiteproviders/openidconnect package; it supports more keys,
+    | for example a "provider" preset such as keycloak or entra.
+    */
+    'openidconnect' => [
+        'base_url' => env('OIDC_ISSUER'),
+        'client_id' => env('OIDC_CLIENT_ID'),
+        'client_secret' => env('OIDC_CLIENT_SECRET'),
+        'redirect' => env('OIDC_REDIRECT_URI', '/auth/oidc/callback'),
+        'scopes' => env('OIDC_SCOPES', 'openid profile email'),
+    ],
+
 ];

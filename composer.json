@@ -12,7 +12,9 @@
         "php": "^8.3",
         "dedoc/scramble": "^0.13.55",
         "laravel/framework": "^13.17",
+        "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
+        "socialiteproviders/openidconnect": "*",
         "spatie/laravel-permission": "^8.6"
     },
     "require-dev": {

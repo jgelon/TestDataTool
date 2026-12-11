@@ -119,4 +119,18 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | User Source
+    |--------------------------------------------------------------------------
+    |
+    | Determines where user accounts are managed. "local" enables the built-in
+    | user administration. Any other value (for example "oidc" once OpenID is
+    | integrated) switches the local user administration off, because accounts
+    | are then managed by the external identity provider.
+    |
+    */
+
+    'user_source' => env('AUTH_USER_SOURCE', 'local'),
+
 ];
