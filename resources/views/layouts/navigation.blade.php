@@ -57,7 +57,7 @@
                                         <button type="button"
                                                 aria-haspopup="true"
                                                 :aria-expanded="open"
-                                                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition ease-in-out duration-150">
+                                                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-hidden transition ease-in-out duration-150">
                                             {{ __('Administration') }}
                                             <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
@@ -113,8 +113,8 @@
                             :aria-expanded="isOpen"
                             aria-haspopup="true"
                             aria-label="{{ __('Language') }}: {{ $currentLanguageLabel }}"
-                            class="inline-flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
-                        <x-icons.flag :locale="$currentLocale" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" />
+                            class="inline-flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                        <x-icons.flag :locale="$currentLocale" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-xs" />
                         <span class="text-xs font-semibold uppercase">{{ $currentLocale }}</span>
                     </button>
 
@@ -131,8 +131,8 @@
                             <input type="hidden" name="locale" value="en">
                             <button type="submit"
                                     aria-pressed="{{ $currentLocale === 'en' ? 'true' : 'false' }}"
-                                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <x-icons.flag locale="en" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" />
+                                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                <x-icons.flag locale="en" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-xs" />
                                 <span>English</span>
                                 @if ($currentLocale === 'en')
                                     <svg aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -147,8 +147,8 @@
                             <input type="hidden" name="locale" value="nl">
                             <button type="submit"
                                     aria-pressed="{{ $currentLocale === 'nl' ? 'true' : 'false' }}"
-                                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <x-icons.flag locale="nl" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" />
+                                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                <x-icons.flag locale="nl" aria-hidden="true" class="h-3.5 w-5 shrink-0 rounded-sm shadow-xs" />
                                 <span>Nederlands</span>
                                 @if ($currentLocale === 'nl')
                                     <svg aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -167,7 +167,7 @@
                             :aria-expanded="isOpen"
                             :aria-label="'Appearance: ' + currentThemeLabel()"
                             aria-haspopup="true"
-                            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
                         <x-icons.sun x-cloak x-show="theme === 'light'" aria-hidden="true" class="h-4 w-4" />
                         <x-icons.moon x-cloak x-show="theme === 'dark'" aria-hidden="true" class="h-4 w-4" />
                         <x-icons.monitor x-cloak x-show="theme === 'system'" aria-hidden="true" class="h-4 w-4" />
@@ -185,7 +185,7 @@
                         <button type="button"
                                 @click="setTheme('light')"
                                 :aria-pressed="theme === 'light'"
-                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             <x-icons.sun aria-hidden="true" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
                             <span>Light</span>
                             <svg x-show="theme === 'light'" aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -196,7 +196,7 @@
                         <button type="button"
                                 @click="setTheme('dark')"
                                 :aria-pressed="theme === 'dark'"
-                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             <x-icons.moon aria-hidden="true" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
                             <span>Dark</span>
                             <svg x-show="theme === 'dark'" aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -207,7 +207,7 @@
                         <button type="button"
                                 @click="setTheme('system')"
                                 :aria-pressed="theme === 'system'"
-                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             <x-icons.monitor aria-hidden="true" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
                             <span>System</span>
                             <svg x-show="theme === 'system'" aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -222,7 +222,7 @@
                     <div class="hidden sm:flex sm:items-center sm:ms-2">
                         <x-dropdown align="right" width="48">
                             <x-slot name="trigger">
-                                <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition ease-in-out duration-150">
+                                <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-hidden transition ease-in-out duration-150">
                                     <div>{{ Auth::user()->name }}</div>
 
                                     <div class="ms-1">
@@ -257,7 +257,7 @@
                     <div class="hidden items-center gap-3 sm:flex">
                         @foreach ($accountLinks as $link)
                             <a href="{{ $link['url'] }}"
-                               class="{{ $link['primary'] ? 'rounded-md bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800' : 'rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white' }}">
+                               class="{{ $link['primary'] ? 'rounded-md bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800' : 'rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white' }}">
                                 {{ $link['label'] }}
                             </a>
                         @endforeach
@@ -266,7 +266,7 @@
 
                 <!-- Hamburger -->
                 <div class="-me-2 flex items-center sm:hidden">
-                    <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-900 focus:text-gray-500 dark:focus:text-gray-400 transition duration-150 ease-in-out">
+                    <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900 focus:outline-hidden focus:bg-gray-100 dark:focus:bg-gray-900 focus:text-gray-500 dark:focus:text-gray-400 transition duration-150 ease-in-out">
                         <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                             <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                             <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />

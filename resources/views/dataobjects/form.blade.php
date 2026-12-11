@@ -13,7 +13,7 @@
     <div class="py-8 sm:py-10">
         <div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('dataobjects.index', $selectedDataType ? ['data_type' => $selectedDataType->id] : []) }}"
-                class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
+                class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
                 <span aria-hidden="true">&larr;</span>
                 {{ __('Back to data objects') }}
             </a>
@@ -32,7 +32,7 @@
 
             @if (! $selectedDataType)
                 <form method="GET" action="{{ route('dataobjects.create') }}"
-                    class="flex flex-col gap-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                    class="flex flex-col gap-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     @if ($dataTypes->isEmpty())
                         <p class="text-sm text-gray-600 dark:text-gray-300">
                             {{ __('Create a data type before adding an object.') }}
@@ -47,7 +47,7 @@
                                 {{ __('Data type') }}
                             </label>
                             <select id="data_type" name="data_type" required
-                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                 <option value="">{{ __('Choose a data type') }}</option>
                                 @foreach ($dataTypes as $dataType)
                                     <option value="{{ $dataType->id }}">{{ $dataType->display_name }}</option>
@@ -55,7 +55,7 @@
                             </select>
                         </div>
                         <button type="submit"
-                            class="inline-flex w-fit items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                            class="inline-flex w-fit items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                             {{ __('Continue') }}
                         </button>
                     @endif
@@ -63,7 +63,7 @@
             @else
                 <form method="POST"
                     action="{{ $dataObject ? route('dataobjects.update', $dataObject) : route('dataobjects.store') }}"
-                    class="flex flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+                    class="flex flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:p-8">
                     @csrf
                     @if ($dataObject)
                         @method('PUT')
@@ -86,7 +86,7 @@
                         </label>
                         <input id="display_name" name="display_name" type="text"
                             value="{{ old('display_name', $dataObject?->display_name) }}" maxlength="255" required
-                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                            class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                         @error('display_name')
                             <p class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
                         @enderror
@@ -120,13 +120,13 @@
                                         @case('textarea')
                                             <textarea id="{{ $fieldId }}" name="{{ $fieldName }}" rows="4"
                                                 @required($isRequired)
-                                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ $fieldValue }}</textarea>
+                                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ $fieldValue }}</textarea>
                                         @break
 
                                         @case('dropdown')
                                             <select id="{{ $fieldId }}" name="{{ $fieldName }}"
                                                 @required($isRequired)
-                                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                                 <option value="">{{ __('Choose an option') }}</option>
                                                 @foreach ($property->options ?? [] as $option)
                                                     <option value="{{ $option }}" @selected((string) $fieldValue === (string) $option)>
@@ -156,7 +156,7 @@
                                                 <input id="{{ $fieldId }}" type="checkbox" name="{{ $fieldName }}" value="1"
                                                     @checked((bool) $fieldValue)
                                                     @required($isRequired)
-                                                    class="h-4 w-4 rounded border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
+                                                    class="h-4 w-4 rounded-sm border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
                                                 <span>{{ __('Yes') }}</span>
                                             </label>
                                         @break
@@ -172,7 +172,7 @@
                                                 @if ($property->control_type->value === 'number' && $property->storage_type->value === 'decimal') step="any" @endif
                                                 value="{{ $fieldValue }}"
                                                 @required($isRequired)
-                                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                                class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                     @endswitch
 
                                     @error($fieldName)
@@ -189,7 +189,7 @@
                             {{ __('Cancel') }}
                         </a>
                         <button type="submit"
-                            class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                            class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                             {{ $dataObject ? __('Save changes') : __('Save object') }}
                         </button>
                     </div>
