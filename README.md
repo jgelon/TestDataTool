@@ -68,21 +68,67 @@ This generates or updates lang/nl.json with all translation strings found in the
 
 When adding new user-facing text, always use translation helpers instead of hardcoded strings to ensure future language support.
 
-## API documentation
+## Users, roles and authentication
 
-The REST API (`/api/v1`) is documented with Swagger UI at `/admin/api-docs`,
-linked from the **Administration** menu for signed-in users. Create a personal
-access token on the API tokens page and enter it under **Authorize** to try
-requests from the page.
+### User and role administration
 
-The OpenAPI document behind it is generated at request time by
-[Scramble](https://scramble.dedoc.co) from the API routes, form requests and
-API resources, so it follows the code and needs no manual upkeep. To improve
-what is generated, type your controller return values and describe endpoints
-with PHPDoc. The test suite fails when an `api/v1` route is missing from the
-document. The document is served to signed-in users only, at
-`/admin/api-docs/openapi.json`, and Swagger UI is bundled with the frontend
-build, so the page needs no external CDN.
+Users with the right permissions manage accounts under **Administration → Users**
+and roles under **Administration → Roles**. Access is controlled by these
+permissions, which are granted to roles:
+
+| Permission                                                  | Allows                                   |
+| ----------------------------------------------------------- | ---------------------------------------- |
+| `user.read` / `user.create` / `user.update` / `user.delete` | viewing, creating, editing, deleting users |
+| `role.read` / `role.create` / `role.update` / `role.delete` | the same for roles and their permissions |
+
+A user can hold one or more roles; they are assigned on the user's create and edit
+pages. A user's permissions are the combined permissions of their roles. Safeguards:
+
+- Only a Super-Admin can grant the Super-Admin role, or edit or delete another Super-Admin.
+- Nobody can delete their own account or change their own roles.
+- Deleting a user keeps the data types and data objects they created.
+
+Run `php artisan migrate` after updating; the seeded roles (`php artisan db:seed`) are
+Super-Admin, Admin, User and ReadOnly.
+
+### Where accounts come from
+
+`AUTH_USER_SOURCE` in `.env` decides how people sign in:
+
+| Value             | Behaviour                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `local` (default) | Accounts live in the application: registration, password login and the Users pages are available. |
+| `oidc`            | People sign in through an OpenID Connect provider. Registration, password reset and the Users pages are switched off; the Roles pages stay. |
+
+### OpenID Connect (`AUTH_USER_SOURCE=oidc`)
+
+Sign-in uses Laravel Socialite with the `socialiteproviders/openidconnect` driver (discovery,
+PKCE, nonce and ID token validation). Set these in `.env`:
+
+| Variable                 | Default            | Purpose                                                                                   |
+| ------------------------ | ------------------ | ----------------------------------------------------------------------------------------- |
+| `OIDC_ISSUER`            |                    | Issuer URL of the provider (https). **Required.**                                         |
+| `OIDC_CLIENT_ID`         |                    | Client id. **Required.**                                                                  |
+| `OIDC_CLIENT_SECRET`     |                    | Client secret. **Required.**                                                              |
+| `OIDC_REDIRECT_URI`      | `/auth/oidc/callback` | Callback URL registered at the provider.                                               |
+| `OIDC_SCOPES`            | `openid profile email` | Requested scopes (add `groups` if your provider needs it).                            |
+| `OIDC_LABEL`             | `Single sign-on`   | Text of the sign-in button.                                                               |
+| `OIDC_GROUPS_CLAIM`      | `groups`           | Claim that holds the user's groups.                                                       |
+| `OIDC_GROUP_PREFIX`      | `TDT_`             | Only groups with this prefix count; the rest is the role name.                            |
+| `OIDC_DEFAULT_ROLE`      |                    | Role for users without a matching group.                                                  |
+| `OIDC_REQUIRE_ROLE`      | `true`             | Refuse sign-in when the user ends up without a role.                                      |
+| `OIDC_AUTO_CREATE_USERS` | `true`             | Create an account at the first sign-in.                                                   |
+| `OIDC_LINK_BY_EMAIL`     | `false`            | Link a first sign-in to an existing local account with the same email. Only enable when the provider verifies email addresses. |
+| `OIDC_LOCAL_LOGIN`       | `false`            | Keep the password form as a fallback next to single sign-on.                              |
+
+**Groups become roles.** On every sign-in the groups from the provider are translated to
+existing roles: `TDT_Admin` gives the role `Admin` (prefix removed; case and punctuation are
+ignored, so `TDT_Super-Admin` gives `Super-Admin`, and `CN=TDT_Admin,OU=...` is reduced to
+`TDT_Admin`). Roles are synchronised at each sign-in, never created from groups, and their
+permissions stay managed in the application.
+
+A step-by-step setup for authentik, with troubleshooting, is in
+[docs/oidc-authentik.md](docs/oidc-authentik.md).
 
 ## Tests
 
