@@ -130,6 +130,22 @@ permissions stay managed in the application.
 A step-by-step setup for authentik, with troubleshooting, is in
 [docs/oidc-authentik.md](docs/oidc-authentik.md).
 
+## API documentation
+
+The REST API (`/api/v1`) is documented with Swagger UI at `/admin/api-docs`,
+linked from the **Administration** menu for signed-in users. Create a personal
+access token on the API tokens page and enter it under **Authorize** to try
+requests from the page.
+
+The OpenAPI document behind it is generated at request time by
+[Scramble](https://scramble.dedoc.co) from the API routes, form requests and
+API resources, so it follows the code and needs no manual upkeep. To improve
+what is generated, type your controller return values and describe endpoints
+with PHPDoc. The test suite fails when an `api/v1` route is missing from the
+document. The document is served to signed-in users only, at
+`/admin/api-docs/openapi.json`, and Swagger UI is bundled with the frontend
+build, so the page needs no external CDN.
+
 ## Tests
 
 Run the PHP test suite with:
