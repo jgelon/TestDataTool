@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -111,6 +112,28 @@ return [
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
             'processors' => [PsrLogMessageProcessor::class],
+        ],
+
+        // Channels for the audit trail, one JSON object per line. Select one with AUDIT_LOG_CHANNEL.
+        'audit_stdout' => [
+            'driver' => 'monolog',
+            'level' => 'info',
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stdout',
+            ],
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => ['appendNewline' => true],
+        ],
+
+        'audit_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => 'info',
+            'days' => (int) env('AUDIT_LOG_DAYS', 30),
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => ['appendNewline' => true],
+            'replace_placeholders' => true,
         ],
 
         'syslog' => [
