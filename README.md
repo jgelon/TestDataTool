@@ -112,6 +112,27 @@ Recorded events:
 Passwords and token values are never written to the log. Data object values are, when they change (masked ones too), so the log can contain sensitive test data. IP addresses are stored with every
 line, so keep that in mind for privacy rules. Lines are not pruned automatically.
 
+#### Sending the audit log to Graylog, Datadog and the like
+
+Besides the database, audit lines can be copied to a log channel as JSON, one object
+per line. Log platforms collect that with an agent, without credentials in the application.
+
+| `.env` setting         | Meaning |
+| ---------------------- | ------- |
+| `AUDIT_LOG_CHANNEL`    | Channel from `config/logging.php`. Empty (default) = off. Ready to use: `audit_stdout` (container output) and `audit_file` (`storage/logs/audit-<date>.log`, `AUDIT_LOG_DAYS` days kept, default 30). |
+| `AUDIT_LOG_VALUES`     | `true` (default) also sends the old and new values of changes. `false` sends only which fields changed, so data object values, masked ones too, stay in the application. |
+
+Example line:
+
+```json
+{"message":"audit","context":{"audit_id":42,"event":"dataobject.updated","time":"2026-12-13T21:14:40+00:00","actor":{"id":1,"label":"Ada (ada@example.test)"},"subject":{"type":"App\\Models\\DataObject","id":7,"label":"Avery"},"ip":"10.0.0.5","properties":{"changes":{"city":"Utrecht → Leiden"}}},"level":200,"level_name":"INFO","channel":"production","datetime":"2026-12-13T21:14:40+00:00"}
+```
+
+- **Datadog**: use `AUDIT_LOG_CHANNEL=audit_stdout` in a container (the Datadog Agent collects container output and parses JSON) or `audit_file` with a file `logs:` entry of `type: file`, `service: testdatatool`, `source: laravel`.
+- **Graylog**: have a Filebeat or Graylog Sidecar tail `audit_file` and send it to a Beats input, or collect the container output. Parse the JSON; `context.event`, `context.actor.label` and `context.subject.label` are good fields to index.
+- A failing log channel never blocks the action that is recorded; the error is only reported. The copy is made at the moment of the action, so lines from before you switch it on are not sent.
+- Retention of the shipped copy is up to the log platform; the database keeps its own lines.
+
 ### Where accounts come from
 
 `AUTH_USER_SOURCE` in `.env` decides how people sign in:

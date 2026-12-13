@@ -210,3 +210,59 @@ describe('recent activity on the user page', function () {
             ->assertOk()->assertDontSee('Recent activity');
     });
 });
+
+describe('copying to a log channel', function () {
+    function shippedAuditLines(): array
+    {
+        return collect(Illuminate\Support\Facades\Log::channel('audit_test')->getLogger()->getHandlers()[0]->getRecords())
+            ->map(fn ($record) => $record->context)
+            ->all();
+    }
+
+    beforeEach(function () {
+        config([
+            'logging.channels.audit_test' => ['driver' => 'monolog', 'handler' => Monolog\Handler\TestHandler::class],
+            'audit.log_channel' => 'audit_test',
+        ]);
+    });
+
+    it('sends each audit line as structured data', function () {
+        $this->actingAs(adminUser());
+        $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
+        $type->objects()->create(['display_name' => 'Avery', 'data' => ['city' => 'Utrecht']])
+            ->update(['data' => ['city' => 'Leiden']]);
+
+        $line = collect(shippedAuditLines())->firstWhere('event', 'dataobject.updated');
+
+        expect($line['properties']['changes'])->toBe(['city' => 'Utrecht → Leiden'])
+            ->and($line['actor']['label'])->not->toBeNull()
+            ->and($line['subject']['label'])->toBe('Avery')
+            ->and($line['audit_id'])->toBe(AuditLog::where('event', 'dataobject.updated')->value('id'));
+    });
+
+    it('can leave the values out of the copy', function () {
+        config(['audit.log_values' => false]);
+        $this->actingAs(adminUser());
+        $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
+        $type->objects()->create(['display_name' => 'Avery', 'data' => ['city' => 'Utrecht']])
+            ->update(['data' => ['city' => 'Leiden']]);
+
+        $line = collect(shippedAuditLines())->firstWhere('event', 'dataobject.updated');
+
+        expect($line['properties']['changes'])->toBe(['city'])
+            ->and(json_encode($line))->not->toContain('Utrecht');
+        // The database keeps the values.
+        expect(AuditLog::where('event', 'dataobject.updated')->value('properties'))->toBe(['changes' => ['city' => 'Utrecht → Leiden']]);
+    });
+
+    it('sends nothing without a channel, and survives a broken one', function () {
+        config(['audit.log_channel' => null]);
+        $this->actingAs(adminUser());
+        DataType::query()->create(['name' => 'a', 'display_name' => 'A']);
+        expect(shippedAuditLines())->toBe([]);
+
+        config(['audit.log_channel' => 'does_not_exist']);
+        DataType::query()->create(['name' => 'b', 'display_name' => 'B']);
+        expect(AuditLog::where('subject_label', 'B')->exists())->toBeTrue();
+    });
+});

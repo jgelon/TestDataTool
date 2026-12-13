@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class RecordAudit
 {
@@ -31,7 +33,7 @@ class RecordAudit
             $properties['via'] = 'api';
         }
 
-        return AuditLog::create([
+        $line = AuditLog::create([
             'user_id' => $actor?->getAuthIdentifier(),
             'actor_label' => $actor instanceof User ? $actor->name.' ('.$actor->email.')' : null,
             'event' => $event,
@@ -41,6 +43,59 @@ class RecordAudit
             'properties' => $properties === [] ? null : $properties,
             'ip_address' => $request->ip(),
         ]);
+
+        $this->ship($line);
+
+        return $line;
+    }
+
+    /**
+     * Copy the line to the configured log channel. A broken log channel must never get
+     * in the way of the action that is being recorded, so failures are only reported.
+     */
+    private function ship(AuditLog $line): void
+    {
+        $channel = config('audit.log_channel');
+
+        if (blank($channel)) {
+            return;
+        }
+
+        try {
+            Log::channel($channel)->info('audit', [
+                'audit_id' => $line->id,
+                'event' => $line->event,
+                'time' => $line->created_at?->toIso8601String(),
+                'actor' => ['id' => $line->user_id, 'label' => $line->actor_label],
+                'subject' => ['type' => $line->subject_type, 'id' => $line->subject_id, 'label' => $line->subject_label],
+                'ip' => $line->ip_address,
+                'properties' => $this->shippedProperties((array) $line->properties),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
+    private function shippedProperties(array $properties): array
+    {
+        if (config('audit.log_values')) {
+            return $properties;
+        }
+
+        // Keep which fields changed, drop what they were and became.
+        if (isset($properties['changes']) && is_array($properties['changes'])) {
+            $properties['changes'] = array_keys($properties['changes']);
+        }
+
+        if (isset($properties['changed']) && is_array($properties['changed'])) {
+            $properties['changed'] = array_map(fn (mixed $fields): mixed => is_array($fields) ? array_keys($fields) : $fields, $properties['changed']);
+        }
+
+        return $properties;
     }
 
     private function labelFor(Model $subject): string
