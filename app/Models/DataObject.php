@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class DataObject extends Model
 {
-    use RecordsAudit;
+    use RecordsAudit {
+        auditChanges as private auditChangesWithoutData;
+    }
 
     protected $fillable = [
         'data_type_id',
@@ -35,6 +37,11 @@ class DataObject extends Model
         return 'dataobject';
     }
 
+    protected function auditIgnoredFields(): array
+    {
+        return ['updated_at', 'data'];
+    }
+
     /**
      * Values of the object are not copied into the audit trail, only which properties changed.
      *
@@ -42,7 +49,7 @@ class DataObject extends Model
      */
     public function auditChanges(): array
     {
-        $changes = collect(parent::auditChanges())->except('data')->all();
+        $changes = $this->auditChangesWithoutData();
 
         if ($this->wasChanged('data')) {
             $before = (array) $this->getOriginal('data');
