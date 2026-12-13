@@ -21,7 +21,10 @@ class RecordAudit
      */
     public function handle(string $event, ?Model $subject = null, array $properties = [], ?string $subjectLabel = null, ?Authenticatable $actor = null): AuditLog
     {
-        $actor ??= Auth::user();
+        // Only look at a user the request has already signed in: asking the guard to find
+        // one itself would make it remember a user too early.
+        $guard = Auth::guard();
+        $actor ??= method_exists($guard, 'hasUser') && $guard->hasUser() ? $guard->user() : null;
         $request = request();
 
         if ($request->is('api/*')) {
