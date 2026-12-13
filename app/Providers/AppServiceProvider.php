@@ -43,9 +43,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureApiDocumentation();
 
         // Both password login and single sign-on end in a session login, so one listener covers them.
-        // A direct query leaves updated_at alone: signing in does not change the account itself.
+        // The base query builder leaves updated_at alone: signing in does not change the account itself.
         Event::listen(Login::class, function (Login $event): void {
-            User::query()->whereKey($event->user->getAuthIdentifier())->update(['last_login_at' => now()]);
+            User::query()->whereKey($event->user->getAuthIdentifier())->toBase()->update(['last_login_at' => now()]);
         });
 
         // API tokens are only accepted as a bearer token, never in the URL, where they would end up in logs.
