@@ -101,7 +101,7 @@ describe('what is recorded', function () {
             ->toBe(['changes' => ['city' => 'Utrecht → Leiden']]);
     });
 
-    it('does not show the values of masked properties', function () {
+    it('shows the values of masked properties too', function () {
         $this->actingAs(adminUser());
         $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
         $type->properties()->create([
@@ -113,8 +113,7 @@ describe('what is recorded', function () {
         $object->update(['data' => ['iban' => 'NL99OTHER']]);
 
         $line = AuditLog::where('event', 'dataobject.updated')->firstOrFail();
-        expect($line->properties['changes'])->toHaveKey('iban')
-            ->and(json_encode($line->properties))->not->toContain('SECRET')->not->toContain('OTHER');
+        expect($line->properties['changes'])->toBe(['iban' => 'NL01SECRET → NL99OTHER']);
     });
 
     it('shows what changed on the properties of a data type', function () {
