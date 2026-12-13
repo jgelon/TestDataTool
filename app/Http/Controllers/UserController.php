@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Audit\RecordAudit;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -16,6 +18,8 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     use AuthorizesRequests;
+
+    public function __construct(private readonly RecordAudit $recordAudit) {}
 
     /**
      * Display a listing of the resource.
@@ -78,6 +82,8 @@ class UserController extends Controller
             $user->save();
             $user->syncRoles($validated['roles'] ?? []);
 
+            $this->recordAudit->handle('user.created', $user, ['roles' => $validated['roles'] ?? []]);
+
             return $user;
         });
 
@@ -88,13 +94,16 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(User $user): View
+    public function show(Request $request, User $user): View
     {
         $this->authorize('user.read');
 
         return view('admin.user.show', [
             'user' => $user->load('roles'),
             'permissions' => $user->getAllPermissions()->pluck('name')->sort()->values(),
+            'activity' => $request->user()->can('audit.read')
+                ? AuditLog::query()->involving($user)->latest('created_at')->latest('id')->limit(10)->get()
+                : null,
         ]);
     }
 
@@ -143,15 +152,38 @@ class UserController extends Controller
                 'email' => $validated['email'],
             ]);
 
-            if (filled($validated['password'] ?? null)) {
+            $passwordChanged = filled($validated['password'] ?? null);
+
+            if ($passwordChanged) {
                 $user->password = $validated['password'];
             }
 
+            $changes = collect($user->getDirty())
+                ->except(['password', 'updated_at'])
+                ->map(fn (mixed $new, string $field): string => $user->getOriginal($field).' → '.$new)
+                ->all();
+
             $user->save();
+
+            if ($changes !== [] || $passwordChanged) {
+                $this->recordAudit->handle('user.updated', $user, array_filter([
+                    'changes' => $changes,
+                    'password_changed' => $passwordChanged,
+                ]));
+            }
 
             // Changing your own roles could lock you out of the administration.
             if (! $user->is($request->user())) {
+                $before = $user->roles()->pluck('name')->all();
                 $user->syncRoles($validated['roles'] ?? []);
+                $after = $user->roles()->pluck('name')->all();
+
+                $added = array_values(array_diff($after, $before));
+                $removed = array_values(array_diff($before, $after));
+
+                if ($added !== [] || $removed !== []) {
+                    $this->recordAudit->handle('user.roles_changed', $user, ['added' => $added, 'removed' => $removed]);
+                }
             }
         });
 
@@ -165,6 +197,8 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         $this->authorize('delete', $user);
+
+        $this->recordAudit->handle('user.deleted', $user, ['roles' => $user->roles()->pluck('name')->all()]);
 
         $user->delete();
 

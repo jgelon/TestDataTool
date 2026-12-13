@@ -2,12 +2,15 @@
 
 namespace App\Actions\DataTypes;
 
+use App\Actions\Audit\RecordAudit;
 use App\Enums\ControlType;
 use App\Models\DataType;
 use Illuminate\Support\Str;
 
 class SyncDataTypeProperties
 {
+    public function __construct(private readonly RecordAudit $recordAudit) {}
+
     /**
      * Makes the properties of the data type match the submitted list: properties
      * without an id are created, properties with an id are updated and
@@ -17,6 +20,8 @@ class SyncDataTypeProperties
      */
     public function handle(DataType $dataType, array $properties): void
     {
+        $namesBefore = $dataType->properties()->pluck('name')->all();
+
         $properties = array_values($properties);
         $propertyIds = array_filter(array_column($properties, 'id'));
 
@@ -41,6 +46,17 @@ class SyncDataTypeProperties
             }
 
             $dataType->properties()->create($attributes);
+        }
+
+        $namesAfter = $dataType->properties()->pluck('name')->all();
+        $added = array_values(array_diff($namesAfter, $namesBefore));
+        $removed = array_values(array_diff($namesBefore, $namesAfter));
+
+        if ($added !== [] || $removed !== []) {
+            $this->recordAudit->handle('datatype.properties_changed', $dataType, [
+                'added' => $added,
+                'removed' => $removed,
+            ]);
         }
     }
 

@@ -80,6 +80,7 @@ permissions, which are granted to roles:
 | ----------------------------------------------------------- | ---------------------------------------- |
 | `user.read` / `user.create` / `user.update` / `user.delete` | viewing, creating, editing, deleting users |
 | `role.read` / `role.create` / `role.update` / `role.delete` | the same for roles and their permissions |
+| `audit.read`                                                | viewing the audit log (Admin and Super-Admin by default) |
 
 A user can hold one or more roles; they are assigned on the user's create and edit
 pages. A user's permissions are the combined permissions of their roles. Safeguards:
@@ -91,6 +92,25 @@ pages. A user's permissions are the combined permissions of their roles. Safegua
 
 Run `php artisan migrate` after updating; the seeded roles (`php artisan db:seed`) are
 Super-Admin, Admin, User and ReadOnly.
+
+### Audit log
+
+Under **Administration → Audit log** (permission `audit.read`) you can see who did what
+and when. The same lines about one account show as *Recent activity* on that user's
+details page. Lines can only be added, never edited or removed from the application.
+Each line keeps the name of the actor and of what was touched as text, so it stays
+readable after a user or record has been deleted. The page can be filtered by type,
+user and period.
+
+Recorded events:
+
+- **Sign-ins**: successful sign-ins (also updating the *Last login* of the user), failed password sign-ins (with the email address that was tried) and failed single sign-on attempts (with the reason).
+- **Users and roles**: created (also by registration or single sign-on), changed, roles changed (added and removed), deleted.
+- **Data types and objects**: created, changed (which fields), properties added or removed, deleted. Values of data objects are never stored in the log, only which fields changed.
+- **API tokens**: created and revoked. Token values are never stored.
+
+Passwords and secrets are never written to the log. IP addresses are stored with every
+line, so keep that in mind for privacy rules. Lines are not pruned automatically.
 
 ### Where accounts come from
 

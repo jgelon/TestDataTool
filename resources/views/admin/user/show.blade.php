@@ -18,7 +18,7 @@
     </x-slot>
 
     <div class="py-8 sm:py-10">
-        <div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('users.index') }}"
                 class="inline-flex w-fit items-center gap-2 text-sm font-medium text-blue-700 transition hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
                 <span aria-hidden="true">&larr;</span>
@@ -118,6 +118,21 @@
                     </p>
                 @endif
             </div>
+
+            @if ($activity !== null)
+                <div class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+                            {{ __('Recent activity') }}
+                        </h3>
+                        <a href="{{ route('audit.index', ['user' => $user->id]) }}"
+                           class="text-sm font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
+                            {{ __('View all') }}
+                        </a>
+                    </div>
+                    @include('admin.audit.entries', ['entries' => $activity])
+                </div>
+            @endif
         </div>
     </div>
 </x-app-layout>
