@@ -85,6 +85,7 @@ trait RecordsAudit
     {
         return match (true) {
             is_bool($value) => $value ? 'yes' : 'no',
+            is_array($value) => Str::limit(json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 100),
             $value === null || $value === '' => '—',
             default => Str::limit((string) $value, 100),
         };

@@ -106,10 +106,10 @@ Recorded events:
 
 - **Sign-ins**: successful sign-ins (also updating the *Last login* of the user), failed password sign-ins (with the email address that was tried) and failed single sign-on attempts (with the reason).
 - **Users and roles**: created (also by registration or single sign-on), changed, roles changed (added and removed), deleted.
-- **Data types and objects**: created, changed (which fields), properties added or removed, deleted. Values of data objects are never stored in the log, only which fields changed.
+- **Data types and objects**: created, changed, deleted. A change lists what it was and became, for example `city: Utrecht → Leiden` for a data object value or `display_name: City → Town` for a property of a data type; properties that are added or removed are listed too. The values of properties marked as masked are never copied: the log only says they changed.
 - **API tokens**: created and revoked. Token values are never stored.
 
-Passwords and secrets are never written to the log. IP addresses are stored with every
+Passwords, token values and masked values are never written to the log. Other data object values are, when they change, so the log can contain test data. IP addresses are stored with every
 line, so keep that in mind for privacy rules. Lines are not pruned automatically.
 
 ### Where accounts come from
