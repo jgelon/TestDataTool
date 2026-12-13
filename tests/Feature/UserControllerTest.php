@@ -462,26 +462,142 @@ describe('user deletion', function () {
 });
 
 describe('user source setting', function () {
-    it('returns 404 for user administration when accounts are managed elsewhere', function () {
+    it('lets administrators look at and delete accounts that an identity provider manages', function () {
         config(['auth.user_source' => 'oidc']);
         $admin = adminUser();
-        $user = User::factory()->create();
+        $user = User::factory()->create(['name' => 'Ada Lovelace', 'oidc_subject' => 'subject-1']);
+        $user->assignRole('ReadOnly');
 
-        $this->actingAs($admin)->get(route('users.index'))->assertNotFound();
-        $this->actingAs($admin)->get(route('users.create'))->assertNotFound();
-        $this->actingAs($admin)->get(route('users.edit', $user))->assertNotFound();
-        $this->actingAs($admin)->delete(route('users.destroy', $user))->assertNotFound();
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('Ada Lovelace')
+            ->assertSee('Accounts are managed by your identity provider')
+            ->assertSee('confirm-user-deletion-'.$user->id)
+            ->assertDontSee(route('users.create'), false)
+            ->assertDontSee(route('users.edit', $user), false);
 
-        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->actingAs($admin)->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee('Ada Lovelace')
+            ->assertSee('Identity provider')
+            ->assertSee('ReadOnly')
+            ->assertDontSee(route('users.edit', $user), false);
+
+        $this->actingAs($admin)->delete(route('users.destroy', $user))
+            ->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
     });
 
-    it('hides the users link when accounts are managed elsewhere', function () {
+    it('does not allow creating or editing accounts that an identity provider manages', function () {
+        config(['auth.user_source' => 'oidc']);
+        $admin = adminUser();
+        $user = User::factory()->create(['name' => 'Ada Lovelace']);
+
+        $this->actingAs($admin)->get(route('users.create'))->assertNotFound();
+        $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.test',
+            'password' => 'Str0ng!Passw0rd',
+            'password_confirmation' => 'Str0ng!Passw0rd',
+        ])->assertNotFound();
+        $this->actingAs($admin)->get(route('users.edit', $user))->assertNotFound();
+        $this->actingAs($admin)->put(route('users.update', $user), [
+            'name' => 'Changed',
+            'email' => $user->email,
+        ])->assertNotFound();
+
+        $this->assertDatabaseMissing('users', ['email' => 'grace@example.test']);
+        expect($user->refresh()->name)->toBe('Ada Lovelace');
+    });
+
+    it('shows the users link in the menu when an identity provider manages the accounts', function () {
         config(['auth.user_source' => 'oidc']);
         $admin = adminUser();
 
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(route('roles.index'), false)
-            ->assertDontSee(route('users.index'), false);
+            ->assertSee(route('users.index'), false)
+            ->assertSee(route('roles.index'), false);
+    });
+
+    it('keeps the protection of the delete action when an identity provider manages the accounts', function () {
+        config(['auth.user_source' => 'oidc']);
+        $admin = adminUser();
+        $superAdmin = userWithRole('Super-Admin');
+        $reader = userWithoutRoles();
+        $reader->givePermissionTo('user.read');
+        $other = User::factory()->create();
+
+        $this->actingAs($admin)->delete(route('users.destroy', $superAdmin))->assertForbidden();
+        $this->actingAs($admin)->delete(route('users.destroy', $admin))->assertForbidden();
+        $this->actingAs($reader)->delete(route('users.destroy', $other))->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $other->id]);
+    });
+});
+
+describe('looking at a user', function () {
+    it('shows the effective permissions that the roles of a user give', function () {
+        $admin = adminUser();
+        $user = User::factory()->create();
+        $user->assignRole('ReadOnly');
+
+        $this->actingAs($admin)->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee('Effective permissions')
+            ->assertSee('dataobject.read')
+            ->assertDontSee('dataobject.delete');
+    });
+
+    it('says when a user has no permissions', function () {
+        $admin = adminUser();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee('This user has no permissions.');
+    });
+});
+
+describe('last login', function () {
+    it('shows when a user last signed in, or that they never did', function () {
+        $admin = adminUser();
+        $never = User::factory()->create(['name' => 'Never Signed In']);
+        $recent = User::factory()->create(['name' => 'Recently Signed In', 'last_login_at' => '2026-12-01 09:30:00']);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('Dec 1, 2026 09:30')
+            ->assertSee('Never');
+
+        $this->actingAs($admin)->get(route('users.show', $recent))->assertSee('Dec 1, 2026 09:30');
+        $this->actingAs($admin)->get(route('users.show', $never))->assertSee('Never');
+    });
+
+    it('records the time of a password login', function () {
+        $this->freezeTime();
+        $user = User::factory()->create(['last_login_at' => null]);
+
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        expect($user->refresh()->last_login_at->toDateTimeString())->toBe(now()->toDateTimeString());
+    });
+
+    it('does not record a login when the password is wrong', function () {
+        $user = User::factory()->create(['last_login_at' => null]);
+
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'wrong']);
+
+        expect($user->refresh()->last_login_at)->toBeNull();
+    });
+
+    it('leaves the updated time of the account alone', function () {
+        $user = User::factory()->create(['updated_at' => '2026-01-01 00:00:00']);
+
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password']);
+
+        expect($user->refresh()->updated_at->toDateTimeString())->toBe('2026-01-01 00:00:00');
     });
 });

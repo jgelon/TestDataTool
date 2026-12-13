@@ -80,6 +80,7 @@ permissions, which are granted to roles:
 | ----------------------------------------------------------- | ---------------------------------------- |
 | `user.read` / `user.create` / `user.update` / `user.delete` | viewing, creating, editing, deleting users |
 | `role.read` / `role.create` / `role.update` / `role.delete` | the same for roles and their permissions |
+| `audit.read`                                                | viewing the audit log (Admin and Super-Admin by default) |
 
 A user can hold one or more roles; they are assigned on the user's create and edit
 pages. A user's permissions are the combined permissions of their roles. Safeguards:
@@ -87,9 +88,50 @@ pages. A user's permissions are the combined permissions of their roles. Safegua
 - Only a Super-Admin can grant the Super-Admin role, or edit or delete another Super-Admin.
 - Nobody can delete their own account or change their own roles.
 - Deleting a user keeps the data types and data objects they created.
+- The Users pages show when each user last signed in and the permissions their roles give.
 
 Run `php artisan migrate` after updating; the seeded roles (`php artisan db:seed`) are
 Super-Admin, Admin, User and ReadOnly.
+
+### Audit log
+
+Under **Administration → Audit log** (permission `audit.read`) you can see who did what
+and when. The same lines about one account show as *Recent activity* on that user's
+details page. Lines can only be added, never edited or removed from the application.
+Each line keeps the name of the actor and of what was touched as text, so it stays
+readable after a user or record has been deleted. The page can be filtered by type,
+user and period.
+
+Recorded events:
+
+- **Sign-ins**: successful sign-ins (also updating the *Last login* of the user), failed password sign-ins (with the email address that was tried) and failed single sign-on attempts (with the reason).
+- **Users and roles**: created (also by registration or single sign-on), changed, roles changed (added and removed), deleted.
+- **Data types and objects**: created, changed, deleted. A change lists what it was and became, for example `city: Utrecht → Leiden` for a data object value or `display_name: City → Town` for a property of a data type; properties that are added or removed are listed too. Values of masked properties are logged as well, so only people with `audit.read` should be trusted with them.
+- **API tokens**: created and revoked. Token values are never stored.
+
+Passwords and token values are never written to the log. Data object values are, when they change (masked ones too), so the log can contain sensitive test data. IP addresses are stored with every
+line, so keep that in mind for privacy rules. Lines are not pruned automatically.
+
+#### Sending the audit log to Graylog, Datadog and the like
+
+Besides the database, audit lines can be copied to a log channel as JSON, one object
+per line. Log platforms collect that with an agent, without credentials in the application.
+
+| `.env` setting         | Meaning |
+| ---------------------- | ------- |
+| `AUDIT_LOG_CHANNEL`    | Channel from `config/logging.php`. Empty (default) = off. Ready to use: `audit_stdout` (container output) and `audit_file` (`storage/logs/audit-<date>.log`, `AUDIT_LOG_DAYS` days kept, default 30). |
+| `AUDIT_LOG_VALUES`     | `true` (default) also sends the old and new values of changes. `false` sends only which fields changed, so data object values, masked ones too, stay in the application. |
+
+Example line:
+
+```json
+{"message":"audit","context":{"audit_id":42,"event":"dataobject.updated","time":"2026-12-13T21:14:40+00:00","actor":{"id":1,"label":"Ada (ada@example.test)"},"subject":{"type":"App\\Models\\DataObject","id":7,"label":"Avery"},"ip":"10.0.0.5","properties":{"changes":{"city":"Utrecht → Leiden"}}},"level":200,"level_name":"INFO","channel":"production","datetime":"2026-12-13T21:14:40+00:00"}
+```
+
+- **Datadog**: use `AUDIT_LOG_CHANNEL=audit_stdout` in a container (the Datadog Agent collects container output and parses JSON) or `audit_file` with a file `logs:` entry of `type: file`, `service: testdatatool`, `source: laravel`.
+- **Graylog**: have a Filebeat or Graylog Sidecar tail `audit_file` and send it to a Beats input, or collect the container output. Parse the JSON; `context.event`, `context.actor.label` and `context.subject.label` are good fields to index.
+- A failing log channel never blocks the action that is recorded; the error is only reported. The copy is made at the moment of the action, so lines from before you switch it on are not sent.
+- Retention of the shipped copy is up to the log platform; the database keeps its own lines.
 
 ### Where accounts come from
 
@@ -98,7 +140,7 @@ Super-Admin, Admin, User and ReadOnly.
 | Value             | Behaviour                                                                                           |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | `local` (default) | Accounts live in the application: registration, password login and the Users pages are available. |
-| `oidc`            | People sign in through an OpenID Connect provider. Registration, password reset and the Users pages are switched off; the Roles pages stay. |
+| `oidc`            | People sign in through an OpenID Connect provider. Registration, password reset and creating or editing users are switched off. The Users pages stay, to look at accounts and their effective rights and to remove old accounts; the Roles pages stay too. |
 
 ### OpenID Connect (`AUTH_USER_SOURCE=oidc`)
 

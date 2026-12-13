@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Audit\RecordAudit;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,8 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        app(RecordAudit::class)->handle('user.deleted', $user, ['via' => 'own account']);
 
         Auth::logout();
 

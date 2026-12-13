@@ -124,10 +124,10 @@ return [
     | User Source
     |--------------------------------------------------------------------------
     |
-    | Determines where user accounts are managed. "local" enables the built-in
-    | user administration. Any other value (for example "oidc" once OpenID is
-    | integrated) switches the local user administration off, because accounts
-    | are then managed by the external identity provider.
+    | Determines where user accounts are managed. "local" enables creating and
+    | editing users in the built-in user administration. Any other value (for example
+    | "oidc") leaves that to the external identity provider; the user pages then only
+    | show accounts and allow deleting them.
     |
     */
 
