@@ -53,7 +53,7 @@ trait RecordsAudit
         $changes = [];
 
         foreach (array_keys($this->getChanges()) as $field) {
-            if ($field === 'updated_at') {
+            if (in_array($field, $this->auditIgnoredFields(), true)) {
                 continue;
             }
 
@@ -61,6 +61,16 @@ trait RecordsAudit
         }
 
         return $changes;
+    }
+
+    /**
+     * Fields whose values are not listed in the audit trail.
+     *
+     * @return list<string>
+     */
+    protected function auditIgnoredFields(): array
+    {
+        return ['updated_at'];
     }
 
     /**
