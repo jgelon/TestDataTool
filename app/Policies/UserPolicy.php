@@ -6,9 +6,15 @@ use App\Models\User;
 
 class UserPolicy
 {
+    /**
+     * Accounts can only be edited here while they are managed by this application;
+     * with an identity provider they are changed there.
+     */
     public function update(User $user, User $target): bool
     {
-        return $user->can('user.update') && $this->mayManage($user, $target);
+        return config('auth.user_source') === 'local'
+            && $user->can('user.update')
+            && $this->mayManage($user, $target);
     }
 
     public function delete(User $user, User $target): bool

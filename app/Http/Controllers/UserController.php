@@ -94,6 +94,7 @@ class UserController extends Controller
 
         return view('admin.user.show', [
             'user' => $user->load('roles'),
+            'permissions' => $user->getAllPermissions()->pluck('name')->sort()->values(),
         ]);
     }
 

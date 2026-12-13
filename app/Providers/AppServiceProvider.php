@@ -5,7 +5,9 @@ namespace App\Providers;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Role;
 use App\Policies\RolePolicy;
@@ -39,6 +41,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
 
         $this->configureApiDocumentation();
+
+        // Both password login and single sign-on end in a session login, so one listener covers them.
+        // A direct query leaves updated_at alone: signing in does not change the account itself.
+        Event::listen(Login::class, function (Login $event): void {
+            User::query()->whereKey($event->user->getAuthIdentifier())->update(['last_login_at' => now()]);
+        });
 
         // API tokens are only accepted as a bearer token, never in the URL, where they would end up in logs.
         Auth::viaRequest('api-token', function (Request $request): ?User {

@@ -52,6 +52,22 @@
                     </div>
                     <div>
                         <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                            {{ __('Last login') }}
+                        </dt>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">
+                            {{ $user->last_login_at?->format('M j, Y H:i') ?? __('Never') }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                            {{ __('Signs in with') }}
+                        </dt>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">
+                            {{ $user->oidc_subject ? __('Identity provider') : __('Local password') }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             {{ __('Created') }}
                         </dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">
@@ -80,6 +96,25 @@
                 @else
                     <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
                         {{ __('This user has no roles.') }}
+                    </p>
+                @endif
+            </div>
+
+            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+                    {{ __('Effective permissions') }}
+                </h3>
+                @if ($permissions->isNotEmpty())
+                    <ul class="mt-4 flex flex-wrap gap-2">
+                        @foreach ($permissions as $permission)
+                            <li class="rounded-lg bg-gray-100 px-3 py-1.5 text-sm text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                                {{ $permission }}
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
+                        {{ __('This user has no permissions.') }}
                     </p>
                 @endif
             </div>

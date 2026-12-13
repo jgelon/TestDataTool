@@ -87,6 +87,7 @@ pages. A user's permissions are the combined permissions of their roles. Safegua
 - Only a Super-Admin can grant the Super-Admin role, or edit or delete another Super-Admin.
 - Nobody can delete their own account or change their own roles.
 - Deleting a user keeps the data types and data objects they created.
+- The Users pages show when each user last signed in and the permissions their roles give.
 
 Run `php artisan migrate` after updating; the seeded roles (`php artisan db:seed`) are
 Super-Admin, Admin, User and ReadOnly.
@@ -98,7 +99,7 @@ Super-Admin, Admin, User and ReadOnly.
 | Value             | Behaviour                                                                                           |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | `local` (default) | Accounts live in the application: registration, password login and the Users pages are available. |
-| `oidc`            | People sign in through an OpenID Connect provider. Registration, password reset and the Users pages are switched off; the Roles pages stay. |
+| `oidc`            | People sign in through an OpenID Connect provider. Registration, password reset and creating or editing users are switched off. The Users pages stay, to look at accounts and their effective rights and to remove old accounts; the Roles pages stay too. |
 
 ### OpenID Connect (`AUTH_USER_SOURCE=oidc`)
 

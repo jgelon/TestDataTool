@@ -221,5 +221,13 @@
   "Another account already uses your email address.": "Een ander account gebruikt al uw e-mailadres.",
   "The identity provider could not be reached.": "De identiteitsprovider kon niet worden bereikt.",
   "Sign in with :provider": "Aanmelden met :provider",
-  "or sign in with a local account": "of meld u aan met een lokaal account"
+  "or sign in with a local account": "of meld u aan met een lokaal account",
+  "Last login": "Laatste login",
+  "Never": "Nooit",
+  "Signs in with": "Meldt zich aan met",
+  "Identity provider": "Identiteitsprovider",
+  "Local password": "Lokaal wachtwoord",
+  "Effective permissions": "Effectieve rechten",
+  "This user has no permissions.": "Deze gebruiker heeft geen rechten.",
+  "Accounts are managed by your identity provider, so they cannot be created or edited here. Removing an account here does not remove it from the identity provider: the person gets a new account at the next sign-in as long as they belong to a group that gives a role.": "Accounts worden beheerd door uw identiteitsprovider en kunnen hier niet worden aangemaakt of bewerkt. Een account hier verwijderen verwijdert het niet bij de identiteitsprovider: de persoon krijgt bij de volgende aanmelding een nieuw account, zolang hij of zij in een groep zit die een rol geeft."
 }

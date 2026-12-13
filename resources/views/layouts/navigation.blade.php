@@ -24,7 +24,6 @@
                     : null,
             ]);
 
-        $localUserAdministration = config('auth.user_source') === 'local';
         $logoutUrl = route('logout');
         $currentLocale = app()->getLocale();
         $currentLanguageLabel = $currentLocale === 'nl' ? 'Nederlands' : 'English';
@@ -66,13 +65,11 @@
                                     </x-slot>
 
                                     <x-slot name="content">
-                                        @if ($localUserAdministration)
-                                            @can('user.read')
-                                                <x-dropdown-link :href="route('users.index')">
-                                                    {{ __('Users') }}
-                                                </x-dropdown-link>
-                                            @endcan
-                                        @endif
+                                        @can('user.read')
+                                            <x-dropdown-link :href="route('users.index')">
+                                                {{ __('Users') }}
+                                            </x-dropdown-link>
+                                        @endcan
 
                                         @can('role.read')
                                             <x-dropdown-link :href="route('roles.index')">
@@ -295,13 +292,11 @@
                     {{ __('Administration') }}
                 </p>
 
-                @if ($localUserAdministration)
-                    @can('user.read')
-                        <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
-                            {{ __('Users') }}
-                        </x-responsive-nav-link>
-                    @endcan
-                @endif
+                @can('user.read')
+                    <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                        {{ __('Users') }}
+                    </x-responsive-nav-link>
+                @endcan
 
                 @can('role.read')
                     <x-responsive-nav-link :href="route('roles.index')" :active="request()->routeIs('roles.*')">
