@@ -115,6 +115,9 @@ describe('the audit log page', function () {
 
     it('is forbidden without the audit.read permission', function () {
         $this->actingAs(userWithRole('User'))->get(route('audit.index'))->assertForbidden();
+    });
+
+    it('redirects guests to the login page', function () {
         $this->get(route('audit.index'))->assertRedirect(route('login'));
     });
 

@@ -100,7 +100,7 @@ class AppServiceProvider extends ServiceProvider
             User::query()->whereKey($event->user->getAuthIdentifier())->toBase()->update(['last_login_at' => now()]);
 
             // Only real sign-ins are audited, not a session that is restored from the "remember me" cookie.
-            if (request()->routeIs('login', 'oidc.callback')) {
+            if (request()->routeIs('oidc.callback') || (request()->isMethod('post') && request()->is('login'))) {
                 // The session does not know the user yet while this event runs, so the actor is passed along.
                 app(RecordAudit::class)->handle('auth.login', $event->user, [
                     'method' => request()->routeIs('oidc.callback') ? 'single sign-on' : 'password',
