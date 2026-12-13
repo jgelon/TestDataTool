@@ -2,6 +2,7 @@
 
 namespace App\Actions\Oidc;
 
+use App\Actions\Audit\RecordAudit;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,10 @@ use Spatie\Permission\Models\Role;
 
 class CompleteOidcLogin
 {
-    public function __construct(private readonly MapGroupsToRoles $mapGroupsToRoles) {}
+    public function __construct(
+        private readonly MapGroupsToRoles $mapGroupsToRoles,
+        private readonly RecordAudit $recordAudit,
+    ) {}
 
     /**
      * Bring the local account and its roles in line with the identity the provider vouched for.
@@ -30,7 +34,10 @@ class CompleteOidcLogin
 
         return DB::transaction(function () use ($identity, $claims, $roles): User {
             $user = $this->resolveUser($identity, $claims);
+            $before = $user->roles()->pluck('name')->all();
             $user->syncRoles($roles);
+
+            $this->recordRoleChange($user, $before, $roles);
 
             return $user;
         });
@@ -100,13 +107,37 @@ class CompleteOidcLogin
             throw new OidcLoginException(__('Another account already uses your email address.'));
         }
 
+        $created = ! $user->exists;
+
         $user->forceFill([
             'oidc_subject' => $subject,
             'name' => $name !== '' ? $name : $email,
             'email' => $email,
         ])->save();
 
+        if ($created) {
+            $this->recordAudit->handle('user.created', $user, ['via' => 'single sign-on']);
+        }
+
         return $user;
+    }
+
+    /**
+     * @param  list<string>  $before
+     * @param  list<string>  $after
+     */
+    private function recordRoleChange(User $user, array $before, array $after): void
+    {
+        $added = array_values(array_diff($after, $before));
+        $removed = array_values(array_diff($before, $after));
+
+        if ($added !== [] || $removed !== []) {
+            $this->recordAudit->handle('user.roles_changed', $user, [
+                'added' => $added,
+                'removed' => $removed,
+                'via' => 'single sign-on',
+            ]);
+        }
     }
 
     /**

@@ -175,6 +175,16 @@ describe('completing a login', function () {
             ->and($user->roles->pluck('name')->all())->toBe(['Admin']);
     });
 
+    it('records the time of the sign-in', function () {
+        oidcConfigured();
+        $this->freezeTime();
+
+        oidcSignIn($this, ['groups' => ['TDT_Admin']]);
+
+        expect(User::where('email', 'ada@example.test')->firstOrFail()->last_login_at->toDateTimeString())
+            ->toBe(now()->toDateTimeString());
+    });
+
     it('replaces the roles of a returning user with those of their current groups', function () {
         oidcConfigured();
         $user = User::factory()->create(['oidc_subject' => 'subject-1', 'email' => 'ada@example.test']);

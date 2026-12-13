@@ -2,12 +2,15 @@
 
 namespace App\Actions\DataTypes;
 
+use App\Actions\Audit\RecordAudit;
 use App\Enums\ControlType;
 use App\Models\DataType;
 use Illuminate\Support\Str;
 
 class SyncDataTypeProperties
 {
+    public function __construct(private readonly RecordAudit $recordAudit) {}
+
     /**
      * Makes the properties of the data type match the submitted list: properties
      * without an id are created, properties with an id are updated and
@@ -17,6 +20,9 @@ class SyncDataTypeProperties
      */
     public function handle(DataType $dataType, array $properties): void
     {
+        $before = $dataType->properties()->get()->keyBy('id');
+        $namesBefore = $before->pluck('name')->all();
+
         $properties = array_values($properties);
         $propertyIds = array_filter(array_column($properties, 'id'));
 
@@ -41,6 +47,20 @@ class SyncDataTypeProperties
             }
 
             $dataType->properties()->create($attributes);
+        }
+
+        $namesAfter = $dataType->properties()->pluck('name')->all();
+        $added = array_values(array_diff($namesAfter, $namesBefore));
+        $removed = array_values(array_diff($namesBefore, $namesAfter));
+
+        $changed = $this->changedProperties($before, $dataType);
+
+        if ($added !== [] || $removed !== [] || $changed !== []) {
+            $this->recordAudit->handle('datatype.properties_changed', $dataType, array_filter([
+                'added' => $added,
+                'removed' => $removed,
+                'changed' => $changed,
+            ]));
         }
     }
 
@@ -70,5 +90,52 @@ class SyncDataTypeProperties
                 : null,
             'sort_order' => $sortOrder,
         ];
+    }
+
+    /**
+     * What changed on the properties that existed before, as `property => [field => "old → new"]`.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\DataTypeProperty>  $before
+     * @return array<string, array<string, string>>
+     */
+    private function changedProperties($before, DataType $dataType): array
+    {
+        $changed = [];
+
+        foreach ($dataType->properties()->get() as $property) {
+            $old = $before->get($property->id);
+
+            if ($old === null) {
+                continue;
+            }
+
+            $fields = [];
+
+            foreach (['name', 'display_name', 'storage_type', 'control_type', 'required', 'searchable', 'sortable', 'unique_value', 'masked', 'options'] as $field) {
+                $from = $old->getAttribute($field);
+                $to = $property->getAttribute($field);
+
+                if ($from !== $to) {
+                    $fields[$field] = $this->show($from).' → '.$this->show($to);
+                }
+            }
+
+            if ($fields !== []) {
+                $changed[$old->name] = $fields;
+            }
+        }
+
+        return $changed;
+    }
+
+    private function show(mixed $value): string
+    {
+        return match (true) {
+            $value instanceof \BackedEnum => (string) $value->value,
+            is_bool($value) => $value ? 'yes' : 'no',
+            is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $value === null || $value === '' => '—',
+            default => (string) $value,
+        };
     }
 }

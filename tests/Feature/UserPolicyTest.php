@@ -37,3 +37,12 @@ it('lets a user with permission update their own account', function () {
 
     expect($admin->can('update', $admin))->toBeTrue();
 });
+
+it('does not let anybody edit an account that an identity provider manages', function () {
+    config(['auth.user_source' => 'oidc']);
+    $superAdmin = userWithRole('Super-Admin');
+    $target = userWithRole('User');
+
+    expect($superAdmin->can('update', $target))->toBeFalse()
+        ->and($superAdmin->can('delete', $target))->toBeTrue();
+});

@@ -114,8 +114,12 @@ was cached. The provider's discovery document and keys are cached by the driver
 The login page now shows a **Sign in with authentik** button. With
 `AUTH_USER_SOURCE=oidc`:
 
-- Registration, password reset and the user administration pages are switched off;
-  users are managed in the identity provider. The Roles pages remain.
+- Registration, password reset and creating or editing users are switched off; users are
+  managed in the identity provider. The Users pages stay, so administrators can look at
+  an account (roles, effective permissions, last login) and delete accounts of people who
+  have left. Deleting here does not remove the person from the provider: if they still
+  belong to a `TDT_` group they get a new account at their next sign-in. The Roles pages
+  remain.
 - The password form is hidden unless `OIDC_LOCAL_LOGIN=true`.
 
 ### Moving from local accounts

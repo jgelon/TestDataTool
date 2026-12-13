@@ -30,6 +30,8 @@ class RolesSeeder extends Seeder
             'role.create',
             'role.update',
             'role.delete',
+
+            'audit.read',
         ];
 
         foreach ($permissions as $permission) {
