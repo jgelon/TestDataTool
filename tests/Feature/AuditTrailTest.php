@@ -71,14 +71,14 @@ describe('what is recorded', function () {
             ->and(AuditLog::where('event', 'role.deleted')->exists())->toBeTrue();
     });
 
-    it('records changes to data types and objects without storing the values', function () {
+    it('records changes to data types and objects', function () {
         $admin = adminUser();
         $this->actingAs($admin);
 
         $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
         $type->update(['display_name' => 'Client']);
-        $object = $type->objects()->create(['display_name' => 'Avery', 'data' => ['secret' => 'hunter2']]);
-        $object->update(['data' => ['secret' => 'changed-value']]);
+        $object = $type->objects()->create(['display_name' => 'Avery', 'data' => ['city' => 'Utrecht']]);
+        $object->update(['data' => ['city' => 'Leiden']]);
         $object->delete();
         $type->delete();
 
@@ -86,8 +86,51 @@ describe('what is recorded', function () {
             expect(AuditLog::where('event', $event)->exists())->toBeTrue("missing {$event}");
         }
 
-        $all = json_encode(AuditLog::all()->pluck('properties'));
-        expect($all)->not->toContain('hunter2')->and($all)->not->toContain('changed-value');
+        expect(AuditLog::where('event', 'datatype.updated')->value('properties'))
+            ->toBe(['changes' => ['display_name' => 'Customer → Client']]);
+    });
+
+    it('shows which value of a data object changed, from what to what', function () {
+        $this->actingAs(adminUser());
+        $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
+        $object = $type->objects()->create(['display_name' => 'Avery', 'data' => ['city' => 'Utrecht', 'phone' => '1']]);
+
+        $object->update(['data' => ['city' => 'Leiden', 'phone' => '1']]);
+
+        expect(AuditLog::where('event', 'dataobject.updated')->latest('id')->value('properties'))
+            ->toBe(['changes' => ['city' => 'Utrecht → Leiden']]);
+    });
+
+    it('does not show the values of masked properties', function () {
+        $this->actingAs(adminUser());
+        $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
+        $type->properties()->create([
+            'name' => 'iban', 'display_name' => 'IBAN', 'storage_type' => 'string',
+            'control_type' => 'textbox', 'masked' => true,
+        ]);
+        $object = $type->objects()->create(['display_name' => 'Avery', 'data' => ['iban' => 'NL01SECRET']]);
+
+        $object->update(['data' => ['iban' => 'NL99OTHER']]);
+
+        $line = AuditLog::where('event', 'dataobject.updated')->firstOrFail();
+        expect($line->properties['changes'])->toHaveKey('iban')
+            ->and(json_encode($line->properties))->not->toContain('SECRET')->not->toContain('OTHER');
+    });
+
+    it('shows what changed on the properties of a data type', function () {
+        $this->actingAs(adminUser());
+        $type = DataType::query()->create(['name' => 'customer', 'display_name' => 'Customer']);
+        $property = $type->properties()->create([
+            'name' => 'city', 'display_name' => 'City', 'storage_type' => 'string', 'control_type' => 'textbox',
+        ]);
+
+        app(App\Actions\DataTypes\SyncDataTypeProperties::class)->handle($type, [[
+            'id' => $property->id, 'name' => 'city', 'display_name' => 'Town', 'storage_type' => 'string',
+            'control_type' => 'textbox', 'required' => true,
+        ]]);
+
+        $line = AuditLog::where('event', 'datatype.properties_changed')->firstOrFail();
+        expect($line->properties['changed']['city'])->toMatchArray(['display_name' => 'City → Town', 'required' => 'no → yes']);
     });
 
     it('keeps the name of a deleted user on their lines', function () {
