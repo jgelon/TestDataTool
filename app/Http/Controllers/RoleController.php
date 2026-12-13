@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Audit\RecordAudit;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Spatie\Permission\Models\Role;
 class RoleController extends Controller
 {
     use AuthorizesRequests;
+
+    public function __construct(private readonly RecordAudit $recordAudit) {}
 
     /**
      * Display a listing of the resource.
@@ -71,6 +74,8 @@ class RoleController extends Controller
                 'guard_name' => $guardName,
             ]);
             $role->syncPermissions($validated['permissions'] ?? []);
+
+            $this->recordAudit->handle('role.created', $role, ['permissions' => $validated['permissions'] ?? []]);
 
             return $role;
         });
@@ -132,8 +137,22 @@ class RoleController extends Controller
         $validated['permissions'] = $this->normalizePermissions($validated['permissions'] ?? []);
 
         DB::transaction(function () use ($role, $validated): void {
+            $oldName = $role->name;
+            $before = $role->permissions()->pluck('name')->all();
+
             $role->update(['name' => $validated['name']]);
             $role->syncPermissions($validated['permissions'] ?? []);
+
+            $added = array_values(array_diff($validated['permissions'], $before));
+            $removed = array_values(array_diff($before, $validated['permissions']));
+
+            if ($oldName !== $role->name || $added !== [] || $removed !== []) {
+                $this->recordAudit->handle('role.updated', $role, array_filter([
+                    'renamed' => $oldName !== $role->name ? $oldName.' → '.$role->name : null,
+                    'permissions_added' => $added,
+                    'permissions_removed' => $removed,
+                ]));
+            }
         });
 
         return to_route('roles.show', $role)
@@ -146,6 +165,8 @@ class RoleController extends Controller
     public function destroy(Role $role): RedirectResponse
     {
         $this->authorize('delete', $role);
+
+        $this->recordAudit->handle('role.deleted', $role, ['users_with_role' => $role->users()->count()]);
 
         $role->delete();
 

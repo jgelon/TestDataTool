@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\ProfileController;
@@ -85,5 +86,9 @@ Route::resource('users', UserController::class)
 Route::get('/admin/api-docs', fn () => view('admin.api-docs'))
     ->middleware(['auth', 'verified'])
     ->name('api-docs.index');
+
+Route::get('/admin/audit', [AuditLogController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('audit.index');
 
 require __DIR__.'/auth.php';

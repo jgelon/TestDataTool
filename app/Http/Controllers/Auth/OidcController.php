@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Audit\RecordAudit;
 use App\Actions\Oidc\CompleteOidcLogin;
 use App\Actions\Oidc\OidcLoginException;
 use App\Http\Controllers\Controller;
@@ -75,6 +76,8 @@ class OidcController extends Controller
 
     private function failed(string $message): RedirectResponse
     {
+        app(RecordAudit::class)->handle('auth.oidc_failed', properties: ['reason' => $message]);
+
         return to_route('login')->withErrors(['oidc' => $message]);
     }
 }
