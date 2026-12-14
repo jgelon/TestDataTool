@@ -22,6 +22,8 @@ class OidcController extends Controller
 
     private const AUTH_TIME_CLOCK_SKEW = 60;
 
+    private const AUTH_TIME_MAX_AGE = 300;
+
     /**
      * Send the user to the identity provider.
      */
@@ -99,7 +101,7 @@ class OidcController extends Controller
 
             $request->session()->put(self::REAUTHENTICATION_SESSION_KEY, [
                 'user_id' => (string) $user->getAuthIdentifier(),
-                'started_at' => time(),
+                'started_at' => now()->getTimestamp(),
             ]);
 
             return Socialite::driver(self::DRIVER)
@@ -133,7 +135,6 @@ class OidcController extends Controller
         $startedAt = $reauthentication['started_at'] ?? null;
         $claims = (array) $identity->getRaw();
         $authTime = filter_var($claims['auth_time'] ?? null, FILTER_VALIDATE_INT);
-        $now = time();
 
         if (! $user instanceof User
             || ! is_string($reauthenticationUserId)
@@ -141,9 +142,17 @@ class OidcController extends Controller
             || ! is_string($user->oidc_subject)
             || $user->oidc_subject !== $identity->getId()
             || ! is_int($startedAt)
-            || ! is_int($authTime)
-            || $authTime < $startedAt - self::AUTH_TIME_CLOCK_SKEW
-            || $authTime > $now + self::AUTH_TIME_CLOCK_SKEW) {
+            || ! is_int($authTime)) {
+            throw new OidcLoginException(__('The identity provider did not confirm a recent sign-in.'));
+        }
+
+        $now = now()->getTimestamp();
+        $earliestValidAuthTime = max(
+            $startedAt - self::AUTH_TIME_CLOCK_SKEW,
+            $now - self::AUTH_TIME_MAX_AGE,
+        );
+
+        if ($authTime < $earliestValidAuthTime || $authTime > $now + self::AUTH_TIME_CLOCK_SKEW) {
             throw new OidcLoginException(__('The identity provider did not confirm a recent sign-in.'));
         }
 
