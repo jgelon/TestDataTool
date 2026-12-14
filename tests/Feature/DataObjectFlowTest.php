@@ -99,7 +99,7 @@ it('creates an object using its type properties and shows its saved values', fun
         ->get(route('dataobjects.create', ['data_type' => $dataType->id]))
         ->assertOk()
         ->assertViewIs('dataobjects.form')
-        ->assertSee('name="data.email"', false);
+        ->assertSee('name="data[email]"', false);
 
     $response = $this->actingAs($user)->post(route('dataobjects.store'), [
         'data_type_id' => $dataType->id,
@@ -161,8 +161,8 @@ it('edits an object using its existing type and saves updated values', function 
         ->assertSee('Edit data object')
         ->assertSee('value="Avery Customer"', false)
         ->assertSee('value="old@example.test"', false)
-        ->assertSee('name="data.enabled"', false)
-        ->assertSee('type="hidden" name="data.enabled" value="0"', false)
+        ->assertSee('name="data[enabled]"', false)
+        ->assertSee('type="hidden" name="data[enabled]" value="0"', false)
         ->assertSee('type="hidden" name="_method" value="PUT"', false);
 
     $response = $this->actingAs($user)->put(route('dataobjects.update', $dataObject), [
