@@ -19,6 +19,7 @@ function oidcConfigured(array $settings = []): void
 
     config([
         'auth.user_source' => 'oidc',
+        'oidc.local_login' => false,
         'services.openidconnect.base_url' => 'https://idp.example.test/application/o/tdt/',
         'services.openidconnect.client_id' => 'tdt',
         'services.openidconnect.client_secret' => 'secret',
@@ -121,7 +122,7 @@ describe('reauthenticating for sensitive actions', function () {
     it('confirms the original user after a recent SSO authentication', function () {
         oidcConfigured();
         $user = User::factory()->create(['oidc_subject' => 'subject-1']);
-        Socialite::fake('openidconnect', oidcIdentity(['auth_time' => time()]));
+        Socialite::fake('openidconnect', oidcIdentity(['auth_time' => now()->getTimestamp()]));
 
         $this->actingAs($user)
             ->get(route('api-tokens.index'))
@@ -156,10 +157,25 @@ describe('reauthenticating for sensitive actions', function () {
         $user = User::factory()->create(['oidc_subject' => 'subject-1']);
         Socialite::fake('openidconnect', oidcIdentity([
             'sub' => 'subject-2',
-            'auth_time' => time(),
+            'auth_time' => now()->getTimestamp(),
         ]));
 
         $this->actingAs($user)->get(route('oidc.reauthenticate'));
+
+        $this->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'state']))
+            ->assertRedirect(route('password.confirm'))
+            ->assertSessionHasErrors('oidc');
+
+        $this->get(route('api-tokens.index'))->assertRedirect(route('password.confirm'));
+    });
+
+    it('rejects SSO reauthentication when its authentication time is too old', function () {
+        oidcConfigured();
+        $user = User::factory()->create(['oidc_subject' => 'subject-1']);
+        Socialite::fake('openidconnect', oidcIdentity(['auth_time' => now()->getTimestamp()]));
+
+        $this->actingAs($user)->get(route('oidc.reauthenticate'));
+        $this->travel(6)->minutes();
 
         $this->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'state']))
             ->assertRedirect(route('password.confirm'))
@@ -200,6 +216,8 @@ describe('the login page', function () {
     });
 
     it('does not offer single sign-on while accounts are local', function () {
+        config(['auth.user_source' => 'local']);
+
         $this->get(route('login'))
             ->assertOk()
             ->assertDontSee(route('oidc.redirect'), false)
