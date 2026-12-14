@@ -3,6 +3,7 @@
 use App\Actions\Oidc\MapGroupsToRoles;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Http\RedirectResponse;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -81,6 +82,90 @@ describe('starting a login', function () {
         $this->get(route('oidc.redirect'))
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors(['oidc' => 'The identity provider could not be reached.']);
+    });
+});
+
+describe('reauthenticating for sensitive actions', function () {
+    it('offers SSO reauthentication instead of a password form to linked users', function () {
+        oidcConfigured();
+        $user = User::factory()->create(['oidc_subject' => 'subject-1']);
+
+        $this->actingAs($user)
+            ->get(route('api-tokens.index'))
+            ->assertRedirect(route('password.confirm'));
+
+        $this->get(route('password.confirm'))
+            ->assertOk()
+            ->assertSee(route('oidc.reauthenticate'), false)
+            ->assertDontSee('name="password"', false);
+    });
+
+    it('requests a fresh authentication from the identity provider', function () {
+        oidcConfigured();
+        $user = User::factory()->create(['oidc_subject' => 'subject-1']);
+        $driver = Mockery::mock();
+        $driver->shouldReceive('with')
+            ->once()
+            ->with(['max_age' => 0, 'prompt' => 'login'])
+            ->andReturnSelf();
+        $driver->shouldReceive('redirect')
+            ->once()
+            ->andReturn(new RedirectResponse('https://idp.example.test/authorize'));
+        Socialite::shouldReceive('driver')->with('openidconnect')->andReturn($driver);
+
+        $this->actingAs($user)
+            ->get(route('oidc.reauthenticate'))
+            ->assertRedirect('https://idp.example.test/authorize');
+    });
+
+    it('confirms the original user after a recent SSO authentication', function () {
+        oidcConfigured();
+        $user = User::factory()->create(['oidc_subject' => 'subject-1']);
+        Socialite::fake('openidconnect', oidcIdentity(['auth_time' => time()]));
+
+        $this->actingAs($user)
+            ->get(route('api-tokens.index'))
+            ->assertRedirect(route('password.confirm'));
+
+        $this->get(route('oidc.reauthenticate'))
+            ->assertRedirect('https://socialite.fake/openidconnect/authorize');
+
+        $this->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'state']))
+            ->assertRedirect(route('api-tokens.index'))
+            ->assertSessionHas('auth.password_confirmed_at');
+
+        $this->get(route('api-tokens.index'))->assertOk();
+    });
+
+    it('rejects SSO reauthentication without a recent authentication time', function () {
+        oidcConfigured();
+        $user = User::factory()->create(['oidc_subject' => 'subject-1']);
+        Socialite::fake('openidconnect', oidcIdentity());
+
+        $this->actingAs($user)->get(route('oidc.reauthenticate'));
+
+        $this->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'state']))
+            ->assertRedirect(route('password.confirm'))
+            ->assertSessionHasErrors('oidc');
+
+        $this->get(route('api-tokens.index'))->assertRedirect(route('password.confirm'));
+    });
+
+    it('rejects SSO reauthentication when the provider authenticates a different user', function () {
+        oidcConfigured();
+        $user = User::factory()->create(['oidc_subject' => 'subject-1']);
+        Socialite::fake('openidconnect', oidcIdentity([
+            'sub' => 'subject-2',
+            'auth_time' => time(),
+        ]));
+
+        $this->actingAs($user)->get(route('oidc.reauthenticate'));
+
+        $this->get(route('oidc.callback', ['code' => 'auth-code', 'state' => 'state']))
+            ->assertRedirect(route('password.confirm'))
+            ->assertSessionHasErrors('oidc');
+
+        $this->get(route('api-tokens.index'))->assertRedirect(route('password.confirm'));
     });
 });
 
