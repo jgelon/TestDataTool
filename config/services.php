@@ -46,6 +46,7 @@ return [
         'client_secret' => env('OIDC_CLIENT_SECRET'),
         'redirect' => env('OIDC_REDIRECT_URI', '/auth/oidc/callback'),
         'scopes' => env('OIDC_SCOPES', 'openid profile email'),
+        'verify_jwt' => true,
     ],
 
 ];
