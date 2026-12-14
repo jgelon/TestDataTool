@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,8 +15,14 @@ class ConfirmablePasswordController extends Controller
     /**
      * Show the confirm password view.
      */
-    public function show(): View
+    public function show(Request $request): View
     {
+        $user = $request->user();
+
+        if (config('auth.user_source') === 'oidc' && $user instanceof User && $user->oidc_subject !== null) {
+            return view('auth.confirm-oidc');
+        }
+
         return view('auth.confirm-password');
     }
 

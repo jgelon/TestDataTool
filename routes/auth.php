@@ -22,16 +22,6 @@ Route::middleware('guest')->group(function () {
         Route::post('register', [RegisteredUserController::class, 'store']);
     });
 
-    Route::middleware(EnsureUserSource::class.':oidc')->prefix('auth/oidc')->group(function () {
-        Route::get('redirect', [OidcController::class, 'redirect'])
-            ->middleware('throttle:20,1')
-            ->name('oidc.redirect');
-
-        Route::get('callback', [OidcController::class, 'callback'])
-            ->middleware('throttle:20,1')
-            ->name('oidc.callback');
-    });
-
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
@@ -51,6 +41,20 @@ Route::middleware('guest')->group(function () {
         Route::post('reset-password', [NewPasswordController::class, 'store'])
             ->name('password.store');
     });
+});
+
+Route::middleware(EnsureUserSource::class.':oidc')->prefix('auth/oidc')->group(function () {
+    Route::get('redirect', [OidcController::class, 'redirect'])
+        ->middleware(['guest', 'throttle:20,1'])
+        ->name('oidc.redirect');
+
+    Route::get('callback', [OidcController::class, 'callback'])
+        ->middleware('throttle:20,1')
+        ->name('oidc.callback');
+
+    Route::get('reauthenticate', [OidcController::class, 'reauthenticate'])
+        ->middleware(['auth', 'throttle:20,1'])
+        ->name('oidc.reauthenticate');
 });
 
 Route::middleware('auth')->group(function () {
