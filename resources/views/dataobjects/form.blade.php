@@ -101,6 +101,7 @@
                             @foreach ($selectedDataType->properties as $property)
                                 @php
                                     $fieldName = 'data.'.$property->name;
+                                    $fieldInputName = 'data['.$property->name.']';
                                     $fieldId = 'data-'.$property->name;
                                     $fieldValue = old($fieldName, data_get($dataObject?->data, $property->name));
                                     $isRequired = $property->required;
@@ -118,13 +119,13 @@
 
                                     @switch($property->control_type->value)
                                         @case('textarea')
-                                            <textarea id="{{ $fieldId }}" name="{{ $fieldName }}" rows="4"
+                                            <textarea id="{{ $fieldId }}" name="{{ $fieldInputName }}" rows="4"
                                                 @required($isRequired)
                                                 class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ $fieldValue }}</textarea>
                                         @break
 
                                         @case('dropdown')
-                                            <select id="{{ $fieldId }}" name="{{ $fieldName }}"
+                                            <select id="{{ $fieldId }}" name="{{ $fieldInputName }}"
                                                 @required($isRequired)
                                                 class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                                 <option value="">{{ __('Choose an option') }}</option>
@@ -140,7 +141,7 @@
                                             <div class="mt-2 flex flex-col gap-2">
                                                 @foreach ($property->options ?? [] as $option)
                                                     <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                                        <input type="radio" name="{{ $fieldName }}" value="{{ $option }}"
+                                                        <input type="radio" name="{{ $fieldInputName }}" value="{{ $option }}"
                                                             @checked((string) $fieldValue === (string) $option)
                                                             @required($isRequired)
                                                             class="border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
@@ -152,8 +153,8 @@
 
                                         @case('checkbox')
                                             <label class="mt-2 inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                                <input type="hidden" name="{{ $fieldName }}" value="0">
-                                                <input id="{{ $fieldId }}" type="checkbox" name="{{ $fieldName }}" value="1"
+                                                <input type="hidden" name="{{ $fieldInputName }}" value="0">
+                                                <input id="{{ $fieldId }}" type="checkbox" name="{{ $fieldInputName }}" value="1"
                                                     @checked((bool) $fieldValue)
                                                     @required($isRequired)
                                                     class="h-4 w-4 rounded-sm border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
@@ -162,7 +163,7 @@
                                         @break
 
                                         @default
-                                            <input id="{{ $fieldId }}" name="{{ $fieldName }}"
+                                            <input id="{{ $fieldId }}" name="{{ $fieldInputName }}"
                                                 type="{{ match ($property->control_type->value) {
                                                     'number' => 'number',
                                                     'date' => 'date',
