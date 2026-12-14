@@ -45,7 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Creating API access is a sensitive step, so the password is confirmed first.
+// Creating API access is a sensitive step, so recent authentication is required.
 Route::middleware(['auth', 'verified', 'password.confirm'])
     ->prefix('/profile/api-tokens')
     ->name('api-tokens.')
