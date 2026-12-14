@@ -272,5 +272,7 @@
   "API token created": "API-token aangemaakt",
   "API token revoked": "API-token ingetrokken",
   "Sign-ins": "Aanmeldingen",
-  "Data objects": "Data-objecten"
+  "Data objects": "Data-objecten",
+  "Source": "Bron",
+  "Sort by :column": "Sorteren op :column"
 }
