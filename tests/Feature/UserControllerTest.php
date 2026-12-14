@@ -601,3 +601,63 @@ describe('last login', function () {
         expect($user->refresh()->updated_at->toDateTimeString())->toBe('2026-01-01 00:00:00');
     });
 });
+
+describe('sorting and source of the user overview', function () {
+    it('shows whether an account signs in locally or through the identity provider', function () {
+        $admin = adminUser();
+        User::factory()->create(['name' => 'Sso Person', 'oidc_subject' => 'sub-123']);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('Identity provider')
+            ->assertSee('Local password');
+    });
+
+    it('sorts by name by default', function () {
+        $admin = adminUser();
+        User::factory()->create(['name' => 'Zed Last']);
+        User::factory()->create(['name' => 'Aaron First']);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertSeeInOrder(['Aaron First', 'Zed Last']);
+
+        $this->actingAs($admin)->get(route('users.index', ['sort' => 'name', 'direction' => 'desc']))
+            ->assertSeeInOrder(['Zed Last', 'Aaron First']);
+    });
+
+    it('sorts by last login and keeps people who never signed in at the end', function () {
+        $admin = adminUser();
+        User::factory()->create(['name' => 'Recent Rita', 'last_login_at' => now()->subHour()]);
+        User::factory()->create(['name' => 'Old Oscar', 'last_login_at' => now()->subYear()]);
+        User::factory()->create(['name' => 'Never Nina', 'last_login_at' => null]);
+
+        $this->actingAs($admin)->get(route('users.index', ['sort' => 'last_login', 'direction' => 'desc']))
+            ->assertSeeInOrder(['Recent Rita', 'Old Oscar', 'Never Nina']);
+
+        $this->actingAs($admin)->get(route('users.index', ['sort' => 'last_login', 'direction' => 'asc']))
+            ->assertSeeInOrder(['Old Oscar', 'Recent Rita', 'Never Nina']);
+    });
+
+    it('sorts by created date', function () {
+        $admin = adminUser();
+        User::factory()->create(['name' => 'Newer Nick', 'created_at' => now()->subDay()]);
+        User::factory()->create(['name' => 'Older Olga', 'created_at' => now()->subYear()]);
+
+        $this->actingAs($admin)->get(route('users.index', ['sort' => 'created', 'direction' => 'asc']))
+            ->assertSeeInOrder(['Older Olga', 'Newer Nick']);
+    });
+
+    it('rejects an unknown sort column', function () {
+        $this->actingAs(adminUser())->get(route('users.index', ['sort' => 'password']))
+            ->assertSessionHasErrors('sort');
+    });
+
+    it('keeps the sorting when moving to another page', function () {
+        $admin = adminUser();
+        User::factory()->count(12)->create();
+
+        $this->actingAs($admin)->get(route('users.index', ['sort' => 'created', 'direction' => 'desc']))
+            ->assertSee('sort=created', false)
+            ->assertSee('direction=desc', false);
+    });
+});

@@ -24,12 +24,36 @@ class UserController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('user.read');
 
+        $sorts = ['name' => 'name', 'last_login' => 'last_login_at', 'created' => 'created_at'];
+
+        $validated = $request->validate([
+            'sort' => ['nullable', Rule::in(array_keys($sorts))],
+            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+        ]);
+
+        $sort = $validated['sort'] ?? 'name';
+        $direction = $validated['direction'] ?? 'asc';
+
+        $query = User::query()->with('roles');
+
+        if ($sort === 'last_login') {
+            // People who never signed in go last, whichever way the list is sorted.
+            $query->orderByRaw('last_login_at is null');
+        }
+
         return view('admin.user.index', [
-            'users' => User::query()->with('roles')->orderBy('name')->paginate(10),
+            'users' => $query
+                ->orderBy($sorts[$sort], $direction)
+                ->orderBy('name')
+                ->orderBy('id')
+                ->paginate(10)
+                ->withQueryString(),
+            'sort' => $sort,
+            'direction' => $direction,
         ]);
     }
 
