@@ -24,10 +24,10 @@
     </x-slot>
 
     <div class="py-8 sm:py-10">
-        <div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-4 lg:items-start lg:px-8">
 
             <section aria-label="{{ __('Values') }}"
-                class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
+                class="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800 lg:col-span-3">
                 <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     @foreach ($object['values'] as $value)
                         <div class="min-w-0">
@@ -50,7 +50,7 @@
             </section>
 
             <section aria-labelledby="claim-heading"
-                class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
+                class="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800 lg:col-span-1">
                 <h3 id="claim-heading" class="text-base font-semibold text-gray-900 dark:text-white">
                     {{ __('Claim') }}
                 </h3>
@@ -88,7 +88,7 @@
                 @else
                     @php($mine = $claim->user_id === auth()->id())
 
-                    <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                    <dl class="mt-3 grid gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
                         <div>
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Claimed by') }}</dt>
                             <dd class="mt-0.5 text-gray-900 dark:text-gray-100">{{ $mine ? __('You') : ($claim->user?->name ?? __('Unknown')) }}</dd>
