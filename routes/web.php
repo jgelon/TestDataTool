@@ -4,6 +4,7 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataTypeController;
+use App\Http\Controllers\GeneratorController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
@@ -66,6 +67,18 @@ Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 've
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified']);
 Route::get('/search/suggestions', [SearchController::class, 'suggestions'])->name('search.suggestions')->middleware(['auth', 'verified', 'throttle:120,1']);
 Route::get('/search/results', [SearchController::class, 'results'])->name('search.results')->middleware(['auth', 'verified']);
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('/generators')
+    ->name('generators.')
+    ->group(function () {
+        Route::get('/', [GeneratorController::class, 'index'])->name('index');
+        Route::get('/{generator}', [GeneratorController::class, 'show'])->name('show');
+        Route::post('/{generator}', [GeneratorController::class, 'generate'])->name('generate');
+        Route::delete('/history/{history}', [GeneratorController::class, 'destroy'])
+            ->whereNumber('history')
+            ->name('history.destroy');
+    });
 
 Route::resource('roles', RoleController::class)
     ->middleware(['auth', 'verified']);
