@@ -32,6 +32,10 @@ class RolesSeeder extends Seeder
             'role.delete',
 
             'audit.read',
+
+            'generators.read',
+            'generators.create',
+            'generators.delete',
         ];
 
         foreach ($permissions as $permission) {
@@ -63,10 +67,13 @@ class RolesSeeder extends Seeder
         $user->givePermissionTo([
             'datatype.read',
             'dataobject.read',
+            'generators.read',
+            'generators.create',
         ]);
 
         $readonly->givePermissionTo([
             'dataobject.read',
+            'generators.read',
         ]);
     }
 }

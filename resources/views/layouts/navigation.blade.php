@@ -1,5 +1,9 @@
 <nav x-data="{ open: false }" class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
     @php
+        $generatorMenuItems = Auth::check() && Auth::user()->canAny(['generators.read', 'generators.create'])
+            ? app(\App\Support\GeneratorRegistry::class)->all()
+            : [];
+
         $navigationLinks = Auth::check()
             ? [
                 ['label' => __('Dashboard'), 'url' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
@@ -48,6 +52,38 @@
                                 {{ $link['label'] }}
                             </x-nav-link>
                         @endforeach
+
+                        @canany(['generators.read', 'generators.create'])
+                            <div class="flex items-center">
+                                <x-dropdown align="left" width="48">
+                                    <x-slot name="trigger">
+                                        <button type="button"
+                                                aria-haspopup="true"
+                                                :aria-expanded="open"
+                                                class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-hidden transition ease-in-out duration-150">
+                                            {{ __('Generators') }}
+                                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                            </svg>
+                                        </button>
+                                    </x-slot>
+
+                                    <x-slot name="content">
+                                        @can('generators.read')
+                                            <x-dropdown-link :href="route('generators.index')">
+                                                {{ __('All generators') }}
+                                            </x-dropdown-link>
+                                        @endcan
+
+                                        @foreach ($generatorMenuItems as $generator)
+                                            <x-dropdown-link :href="route('generators.show', ['generator' => $generator->key()])">
+                                                {{ $generator->name() }}
+                                            </x-dropdown-link>
+                                        @endforeach
+                                    </x-slot>
+                                </x-dropdown>
+                            </div>
+                        @endcanany
 
                         @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read'])
                             <div class="flex items-center">
@@ -291,6 +327,27 @@
                 @endforeach
             </div>
         @endif
+
+        @canany(['generators.read', 'generators.create'])
+            <div class="pt-2 pb-3 space-y-1">
+                <p class="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    {{ __('Generators') }}
+                </p>
+
+                @can('generators.read')
+                    <x-responsive-nav-link :href="route('generators.index')" :active="request()->routeIs('generators.index')">
+                        {{ __('All generators') }}
+                    </x-responsive-nav-link>
+                @endcan
+
+                @foreach ($generatorMenuItems as $generator)
+                    <x-responsive-nav-link :href="route('generators.show', ['generator' => $generator->key()])"
+                                           :active="request()->routeIs('generators.show') && request()->route('generator') === $generator->key()">
+                        {{ $generator->name() }}
+                    </x-responsive-nav-link>
+                @endforeach
+            </div>
+        @endcanany
 
         @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read'])
             <div class="pt-2 pb-3 space-y-1">
