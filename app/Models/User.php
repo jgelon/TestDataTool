@@ -17,7 +17,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * Roles and permissions belong to the web guard. Without this, requests
@@ -41,6 +41,14 @@ class User extends Authenticatable
     public function dataObjectClaims(): HasMany
     {
         return $this->hasMany(DataObjectClaim::class);
+    }
+
+    /**
+     * @return HasMany<GeneratorHistory, $this>
+     */
+    public function generatorHistories(): HasMany
+    {
+        return $this->hasMany(GeneratorHistory::class);
     }
 
     public function withAccessToken(PersonalAccessToken $token): static

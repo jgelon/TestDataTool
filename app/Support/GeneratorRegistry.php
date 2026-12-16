@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Support;
+
+use App\Contracts\DataGenerator;
+use Illuminate\Support\Facades\File;
+use LogicException;
+
+class GeneratorRegistry
+{
+    /**
+     * @return array<string, DataGenerator>
+     */
+    public function all(): array
+    {
+        $generators = [];
+
+        foreach (File::files(app_path('Generators')) as $file) {
+            $class = 'App\\Generators\\'.$file->getFilenameWithoutExtension();
+
+            if (! class_exists($class) || ! is_subclass_of($class, DataGenerator::class)) {
+                throw new LogicException("Generator class [$class] must implement ".DataGenerator::class.'.');
+            }
+
+            $generator = app($class);
+            $key = $generator->key();
+
+            if (isset($generators[$key])) {
+                throw new LogicException("Generator key [$key] is registered more than once.");
+            }
+
+            $generators[$key] = $generator;
+        }
+
+        uasort($generators, fn (DataGenerator $left, DataGenerator $right): int => strcasecmp($left->name(), $right->name()));
+
+        return $generators;
+    }
+
+    public function find(string $key): ?DataGenerator
+    {
+        return $this->all()[$key] ?? null;
+    }
+}
