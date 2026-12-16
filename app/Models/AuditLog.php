@@ -37,6 +37,9 @@ class AuditLog extends Model
         'datatype.deleted' => 'Data type deleted',
         'dataobject.created' => 'Data object created',
         'dataobject.updated' => 'Data object updated',
+        'claim.created' => 'Data object claimed',
+        'claim.released' => 'Object unclaimed',
+        'claim.release_requested' => 'Unclaim requested',
         'token.created' => 'API token created',
         'token.revoked' => 'API token revoked',
     ];
@@ -52,6 +55,7 @@ class AuditLog extends Model
         'role' => 'Roles',
         'datatype' => 'Data types',
         'dataobject' => 'Data objects',
+        'claim' => 'Claims',
         'token' => 'API tokens',
     ];
 

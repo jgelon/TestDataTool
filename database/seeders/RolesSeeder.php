@@ -32,6 +32,8 @@ class RolesSeeder extends Seeder
             'role.delete',
 
             'audit.read',
+
+            'admin.claim.delete',
         ];
 
         foreach ($permissions as $permission) {
