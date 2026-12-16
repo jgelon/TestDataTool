@@ -224,7 +224,7 @@ it('masks the object and only the properties that are marked as masked', functio
         ->assertSee('Av••••••n')
         ->assertSee('hi••••••1')
         ->assertSee('Netherlands')
-        ->assertSee('Claim to reveal');
+        ->assertSee('View details');
 
     // Masked values and the object name may not be in the page, not even hidden.
     $response

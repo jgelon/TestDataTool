@@ -38,6 +38,11 @@ class User extends Authenticatable
         return $this->hasMany(PersonalAccessToken::class);
     }
 
+    public function dataObjectClaims(): HasMany
+    {
+        return $this->hasMany(DataObjectClaim::class);
+    }
+
     public function withAccessToken(PersonalAccessToken $token): static
     {
         $this->accessToken = $token;

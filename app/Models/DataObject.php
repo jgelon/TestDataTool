@@ -27,6 +27,11 @@ class DataObject extends Model
         return $this->belongsTo(DataType::class);
     }
 
+    public function claim()
+    {
+        return $this->hasOne(DataObjectClaim::class);
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

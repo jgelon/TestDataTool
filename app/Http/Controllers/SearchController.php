@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Actions\Search\SearchDataObjects;
 use App\Http\Requests\SearchRequest;
+use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
 use App\Support\DataObjectSearch;
+use App\Support\MaskedDataObject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,6 +51,7 @@ class SearchController extends Controller
             'term' => is_string($term) ? $term : '',
             'filters' => $filters,
             'ranges' => $ranges,
+            'includeClaimed' => (bool) old('include_claimed', $request->query('include_claimed', false)),
         ]);
     }
 
@@ -99,7 +102,7 @@ class SearchController extends Controller
                 ->withErrors(['q' => __('Enter a search value or choose at least one filter.')]);
         }
 
-        $results = $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges)->withQueryString();
+        $results = $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges, $request->includeClaimed())->withQueryString();
 
         $criteria = $dataType->properties
             ->filter(fn (DataTypeProperty $property): bool => isset($filters[$property->name]))
@@ -118,7 +121,10 @@ class SearchController extends Controller
                 ]),
         )->values();
 
+        $includeClaimed = $request->includeClaimed();
+
         return view('search.results', [
+            'includeClaimed' => $includeClaimed,
             'dataType' => $dataType,
             'term' => $term,
             'criteria' => $criteria,
@@ -128,7 +134,24 @@ class SearchController extends Controller
                 'q' => $term,
                 'filters' => $filters,
                 'ranges' => $ranges,
+                'include_claimed' => $includeClaimed ? 1 : null,
             ])),
+        ]);
+    }
+
+    /**
+     * The details of one object, masked exactly as in the search results, with what is
+     * known about its claim and the actions that belong to it.
+     */
+    public function show(DataObject $dataObject): View
+    {
+        $dataObject->load(['dataType.properties', 'claim.user']);
+
+        return view('search.show', [
+            'dataType' => $dataObject->dataType,
+            'object' => MaskedDataObject::present($dataObject, $dataObject->dataType),
+            'claim' => $dataObject->claim,
+            'dataObject' => $dataObject,
         ]);
     }
     /**

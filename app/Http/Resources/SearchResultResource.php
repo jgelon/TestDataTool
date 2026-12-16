@@ -19,6 +19,7 @@ class SearchResultResource extends JsonResource
         return [
             'id' => $this->resource['id'],
             'display_name' => $this->resource['display_name'],
+            'claimed' => $this->resource['claimed'],
             'values' => $this->resource['values'],
         ];
     }

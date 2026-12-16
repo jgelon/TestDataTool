@@ -4,9 +4,8 @@ namespace App\Actions\Search;
 
 use App\Models\DataObject;
 use App\Models\DataType;
-use App\Models\DataTypeProperty;
 use App\Support\DataObjectSearch;
-use App\Support\ValueMasker;
+use App\Support\MaskedDataObject;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class SearchDataObjects
@@ -19,51 +18,29 @@ class SearchDataObjects
      *
      * @param  array<string, list<string>>  $filters  selected values keyed by property name
      * @param  array<string, array{from: string|null, to: string|null}>  $ranges  date ranges keyed by property name
-     * @return LengthAwarePaginator<int, array{id: int, display_name: string, values: list<array{name: string, label: string, value: string|null}>}>
+     * @param  bool  $includeClaimed  claimed objects are left out unless this is set
+     * @return LengthAwarePaginator<int, array{id: int, display_name: string, claimed: bool, claimed_by: string|null, values: list<array{name: string, label: string, value: string|null}>}>
      */
-    public function handle(DataType $dataType, ?string $term, array $filters, int $perPage = 15, array $ranges = []): LengthAwarePaginator
+    public function handle(DataType $dataType, ?string $term, array $filters, int $perPage = 15, array $ranges = [], bool $includeClaimed = false): LengthAwarePaginator
     {
         $dataType->loadMissing('properties');
 
-        return DataObjectSearch::query($dataType, $term, $filters, $ranges)
+        $query = DataObjectSearch::query($dataType, $term, $filters, $ranges);
+
+        if ($includeClaimed) {
+            $query->with('claim.user');
+        } else {
+            $query->whereDoesntHave('claim');
+        }
+
+        return $query
             ->orderBy('display_name')
             ->orderBy('id')
             ->paginate($perPage)
             ->through(fn (DataObject $dataObject): array => [
-                'id' => $dataObject->id,
-                // The object itself is always masked; its properties only when they are marked as masked.
-                'display_name' => ValueMasker::mask($dataObject->display_name) ?? '',
-                'values' => $this->maskedValues($dataType, $dataObject),
+                ...MaskedDataObject::present($dataObject, $dataType),
+                'claimed' => $includeClaimed && $dataObject->claim !== null,
+                'claimed_by' => $includeClaimed ? $dataObject->claim?->user?->name : null,
             ]);
-    }
-
-    private function plainValue(mixed $value): ?string
-    {
-        return match (true) {
-            $value === null => null,
-            is_bool($value) => $value ? __('Yes') : __('No'),
-            is_array($value) => implode(', ', array_map('strval', array_filter($value, 'is_scalar'))),
-            default => trim((string) $value) === '' ? null : trim((string) $value),
-        };
-    }
-
-    /**
-     * Properties marked as masked leave this method masked, so their stored
-     * values are never handed to the caller. Other properties are shown as stored.
-     *
-     * @return list<array{name: string, label: string, value: string|null}>
-     */
-    private function maskedValues(DataType $dataType, DataObject $dataObject): array
-    {
-        return $dataType->properties
-            ->map(fn (DataTypeProperty $property): array => [
-                'name' => $property->name,
-                'label' => $property->display_name,
-                'value' => $property->masked
-                    ? ValueMasker::mask(data_get($dataObject->data, $property->name), $property->storage_type)
-                    : $this->plainValue(data_get($dataObject->data, $property->name)),
-            ])
-            ->values()
-            ->all();
     }
 }
