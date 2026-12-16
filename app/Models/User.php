@@ -38,6 +38,11 @@ class User extends Authenticatable
         return $this->hasMany(PersonalAccessToken::class);
     }
 
+    public function dataObjectClaims(): HasMany
+    {
+        return $this->hasMany(DataObjectClaim::class);
+    }
+
     /**
      * @return HasMany<GeneratorHistory, $this>
      */

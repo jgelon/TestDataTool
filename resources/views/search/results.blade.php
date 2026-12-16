@@ -31,6 +31,11 @@
                             <span class="font-semibold">{{ __('Search value') }}:</span> {{ $term }}
                         </li>
                     @endif
+                    @if ($includeClaimed)
+                        <li class="rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
+                            {{ __('Including claimed objects') }}
+                        </li>
+                    @endif
                     @foreach ($criteria as $criterion)
                         <li class="rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-900 dark:bg-blue-900/50 dark:text-blue-100">
                             <span class="font-semibold">{{ $criterion['label'] }}:</span>
@@ -70,12 +75,17 @@
                             </dl>
                         </div>
 
-                        {{-- The claim flow is not built yet; the object and its masked properties stay hidden until it is. --}}
-                        <button type="button" disabled aria-disabled="true"
-                            title="{{ __('Claiming is not available yet') }}"
-                            class="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-400 dark:border-gray-600 dark:text-gray-500">
-                            {{ __('Claim to reveal') }}
-                        </button>
+                        <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                            @if ($result['claimed'])
+                                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
+                                    {{ __('Claimed by :name', ['name' => $result['claimed_by'] ?? __('Unknown')]) }}
+                                </span>
+                            @endif
+                            <a href="{{ route('search.show', $result['id']) }}"
+                                class="inline-flex items-center justify-center rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-blue-300 dark:text-blue-300 dark:hover:bg-gray-700">
+                                {{ __('View details') }}
+                            </a>
+                        </div>
                     </article>
                 @empty
                     <div

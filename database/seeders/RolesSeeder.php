@@ -33,6 +33,9 @@ class RolesSeeder extends Seeder
 
             'audit.read',
 
+            'admin.claim.read',
+            'admin.claim.delete',
+
             'generators.read',
             'generators.create',
             'generators.delete',
