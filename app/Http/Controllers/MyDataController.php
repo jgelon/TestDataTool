@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Claims\ReleaseDataObjectClaim;
 use App\Models\DataObjectClaim;
-use App\Support\ValueMasker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -12,7 +11,7 @@ use Illuminate\View\View;
 class MyDataController extends Controller
 {
     /**
-     * Everything the signed-in user has claimed. Names stay masked here as well.
+     * Everything the signed-in user has claimed, with the real names: the claim gives access to the values.
      */
     public function index(Request $request): View
     {
@@ -23,7 +22,7 @@ class MyDataController extends Controller
             ->paginate(25)
             ->through(fn (DataObjectClaim $claim): array => [
                 'claim' => $claim,
-                'masked_name' => ValueMasker::mask($claim->dataObject->display_name) ?? '',
+                'name' => $claim->dataObject->display_name,
             ]);
 
         return view('my-data.index', ['claims' => $claims]);
