@@ -7,6 +7,7 @@ use App\Http\Controllers\DataObjectClaimController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\MyDataController;
 use App\Http\Controllers\DataTypeController;
+use App\Http\Controllers\GeneratorController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
@@ -85,6 +86,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/my-data/unclaim', [MyDataController::class, 'release'])->name('my-data.unclaim');
     Route::post('/my-data/unclaim-all', [MyDataController::class, 'releaseAll'])->name('my-data.unclaim-all');
 });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('/generators')
+    ->name('generators.')
+    ->group(function () {
+        Route::get('/', [GeneratorController::class, 'index'])->name('index');
+        Route::get('/{generator}', [GeneratorController::class, 'show'])->name('show');
+        Route::post('/{generator}', [GeneratorController::class, 'generate'])->name('generate');
+        Route::delete('/history/{history}', [GeneratorController::class, 'destroy'])
+            ->whereNumber('history')
+            ->name('history.destroy');
+    });
 
 Route::resource('roles', RoleController::class)
     ->middleware(['auth', 'verified']);
