@@ -40,6 +40,7 @@ class AuditLog extends Model
         'claim.created' => 'Data object claimed',
         'claim.released' => 'Object unclaimed',
         'claim.release_requested' => 'Unclaim requested',
+        'claim.bulk_released' => 'Claims removed in bulk',
         'token.created' => 'API token created',
         'token.revoked' => 'API token revoked',
     ];

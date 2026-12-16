@@ -373,3 +373,111 @@ it('removes claims with their object and their user', function () {
 
     expect(DataObjectClaim::count())->toBe(0);
 });
+
+describe('administering all claims', function () {
+    it('lists every claim for administrators', function () {
+        claim(claimableObject('Customer One'), User::factory()->create(['name' => 'Olivia Owner']), ['test_ids' => 'T-ONE']);
+        claim(claimableObject('Customer Two'), User::factory()->create(['name' => 'Peter Pan']), ['test_ids' => 'T-TWO']);
+
+        $this->actingAs(adminUser())->get(route('admin.claims.index'))
+            ->assertOk()
+            ->assertSee('Olivia Owner')->assertSee('Peter Pan')->assertSee('T-ONE')->assertSee('T-TWO')
+            ->assertSee('Cu••••••e')
+            ->assertDontSee('Customer One');
+    });
+
+    it('is forbidden without admin.claim.read and hidden from the menu', function () {
+        $this->actingAs(userWithRole('User'))->get(route('admin.claims.index'))->assertForbidden();
+        $this->get(route('dashboard'))->assertDontSee(route('admin.claims.index'), false);
+    });
+
+    it('shows the menu link to administrators', function () {
+        $this->actingAs(adminUser())->get(route('dashboard'))->assertSee(route('admin.claims.index'), false);
+    });
+
+    it('removes one claim', function () {
+        $admin = adminUser();
+        $object = claimableObject();
+        $claim = claim($object, User::factory()->create());
+        $other = claim(claimableObject('Customer Other'), User::factory()->create());
+
+        $this->actingAs($admin)->delete(route('admin.claims.destroy', $claim))->assertRedirect(route('admin.claims.index'));
+
+        expect($object->fresh()->claim)->toBeNull()->and($other->fresh())->not->toBeNull();
+    });
+
+    it('may only remove claims with admin.claim.delete', function () {
+        $claim = claim(claimableObject(), User::factory()->create());
+        $reader = userWithRole('User');
+        $reader->givePermissionTo('admin.claim.read');
+
+        $this->actingAs($reader)->get(route('admin.claims.index'))->assertOk()->assertDontSee('Remove claims…');
+        $this->actingAs($reader)->delete(route('admin.claims.destroy', $claim))->assertForbidden();
+        $this->actingAs($reader)->delete(route('admin.claims.destroy-many'), ['scope' => 'all'])->assertForbidden();
+
+        expect(DataObjectClaim::count())->toBe(1);
+    });
+
+    it('removes all claims made before a moment', function () {
+        $admin = adminUser();
+        $old = claim(claimableObject('Customer Old'), User::factory()->create());
+        $old->forceFill(['created_at' => now()->subDays(3)])->save();
+        $recent = claim(claimableObject('Customer Recent'), User::factory()->create());
+
+        $this->actingAs($admin)->delete(route('admin.claims.destroy-many'), [
+            'scope' => 'before',
+            'before' => now()->subDay()->format('Y-m-d\TH:i'),
+        ])->assertRedirect(route('admin.claims.index'))->assertSessionHas('status');
+
+        expect(DataObjectClaim::find($old->id))->toBeNull()
+            ->and(DataObjectClaim::find($recent->id))->not->toBeNull();
+
+        $line = AuditLog::where('event', 'claim.bulk_released')->firstOrFail();
+        expect($line->user_id)->toBe($admin->id)->and($line->properties['count'])->toBe(1);
+    });
+
+    it('removes all claims at once', function () {
+        claim(claimableObject('Customer One'), User::factory()->create());
+        claim(claimableObject('Customer Two'), User::factory()->create());
+
+        $this->actingAs(adminUser())->delete(route('admin.claims.destroy-many'), ['scope' => 'all'])->assertRedirect();
+
+        expect(DataObjectClaim::count())->toBe(0)
+            ->and(AuditLog::where('event', 'claim.bulk_released')->value('properties'))->toMatchArray(['count' => 2, 'before' => 'all']);
+    });
+
+    it('needs a moment when removing by date', function () {
+        claim(claimableObject(), User::factory()->create());
+
+        $this->actingAs(adminUser())->delete(route('admin.claims.destroy-many'), ['scope' => 'before'])->assertSessionHasErrors('before');
+        $this->actingAs(adminUser())->delete(route('admin.claims.destroy-many'), ['scope' => 'nonsense'])->assertSessionHasErrors('scope');
+
+        expect(DataObjectClaim::count())->toBe(1);
+    });
+
+    it('gives admin.claim.read to Admin and Super-Admin only by default', function () {
+        userWithRole('Admin');
+
+        expect(Role::findByName('Admin')->hasPermissionTo('admin.claim.read'))->toBeTrue()
+            ->and(Role::findByName('Super-Admin')->hasPermissionTo('admin.claim.read'))->toBeTrue()
+            ->and(Role::findByName('User')->hasPermissionTo('admin.claim.read'))->toBeFalse();
+    });
+});
+
+describe('confirming an unclaim', function () {
+    it('uses our own dialogs and never the browser confirm box', function () {
+        $me = User::factory()->create();
+        $object = claimableObject();
+        claim($object, $me);
+
+        foreach ([route('my-data.index'), route('search.show', $object)] as $url) {
+            $this->actingAs($me)->get($url)->assertOk()->assertDontSee('confirm(', false);
+        }
+
+        $this->actingAs($me)->get(route('my-data.index'))
+            ->assertSee('confirm-unclaim-selected', false)->assertSee('confirm-unclaim-all', false);
+        $this->actingAs($me)->get(route('search.show', $object))->assertSee('confirm-unclaim', false);
+
+        $this->actingAs(adminUser())->get(route('admin.claims.index'))->assertDontSee('confirm(', false);
+    });
+});

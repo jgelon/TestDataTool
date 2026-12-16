@@ -89,13 +89,21 @@ fields: *Test IDs* and *Reason*. An object can be held by one person at a time.
   choose *Unclaim selected*, or use *Unclaim all*.
 - On an object's details page the claimer has an **Unclaim** button. People with the
   permission `admin.claim.delete` (Admin and Super-Admin by default; run
-  `php artisan migrate` on existing installations) have it for any claim.
+  `php artisan migrate` on existing installations) have it for any claim, and `admin.claim.read` is needed to see the list of all claims.
 - Everybody else sees who claimed the object, when, the test IDs and the reason, and
   can use **Ask to unclaim** to send the claimer an email with an optional message.
   The email only names the object masked, links to its details page and has the
   requester as reply address. It uses the normal Laravel mail settings (`MAIL_MAILER`,
   `MAIL_HOST`, ... in `.env`); with the default `log` mailer it is only written to the
   log. At most five requests a minute can be sent per user.
+- Every unclaim (on the details page, My data and the administration page) asks for
+  confirmation in a dialog of the application, not in the browser's own box.
+- **Administration → Claims** (permission `admin.claim.read`) lists the claims of
+  everybody. With `admin.claim.delete` an administrator can unclaim a single claim,
+  or use *Remove claims…* to remove **all** claims or only the ones made **before a
+  chosen moment**, for instance after a reset of a test environment. The moment is
+  entered in the time zone of the application (`APP_TIMEZONE`). One audit line records
+  such a bulk removal with the number of claims and the chosen moment.
 - Deleting a user or an object also removes its claims. Claiming, unclaiming (also by
   an administrator) and unclaim requests are recorded in the [audit log](#audit-log)
   under the *Claims* group; the log keeps the test IDs and reasons.
@@ -113,7 +121,8 @@ permissions, which are granted to roles:
 | `user.read` / `user.create` / `user.update` / `user.delete` | viewing, creating, editing, deleting users |
 | `role.read` / `role.create` / `role.update` / `role.delete` | the same for roles and their permissions |
 | `audit.read`                                                | viewing the audit log (Admin and Super-Admin by default) |
-| `admin.claim.delete`                                        | unclaiming objects claimed by somebody else (Admin and Super-Admin by default) |
+| `admin.claim.read`                                          | seeing all claims under Administration → Claims (Admin and Super-Admin by default) |
+| `admin.claim.delete`                                        | unclaiming objects claimed by somebody else, and removing claims in bulk (Admin and Super-Admin by default) |
 
 A user can hold one or more roles; they are assigned on the user's create and edit
 pages. A user's permissions are the combined permissions of their roles. Safeguards:

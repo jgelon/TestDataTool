@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AdminClaimController;
 use App\Http\Controllers\DataObjectClaimController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\MyDataController;
@@ -75,6 +76,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/search/objects/{dataObject}/claim', [DataObjectClaimController::class, 'store'])->whereNumber('dataObject')->name('claims.store');
     Route::post('/search/objects/{dataObject}/unclaim-request', [DataObjectClaimController::class, 'requestRelease'])->whereNumber('dataObject')->middleware('throttle:5,1')->name('claims.request-release');
     Route::delete('/claims/{claim}', [DataObjectClaimController::class, 'destroy'])->whereNumber('claim')->name('claims.destroy');
+
+    Route::get('/admin/claims', [AdminClaimController::class, 'index'])->name('admin.claims.index');
+    Route::delete('/admin/claims', [AdminClaimController::class, 'destroyMany'])->name('admin.claims.destroy-many');
+    Route::delete('/admin/claims/{claim}', [AdminClaimController::class, 'destroy'])->whereNumber('claim')->name('admin.claims.destroy');
 
     Route::get('/my-data', [MyDataController::class, 'index'])->name('my-data.index');
     Route::post('/my-data/unclaim', [MyDataController::class, 'release'])->name('my-data.unclaim');
