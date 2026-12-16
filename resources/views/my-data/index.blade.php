@@ -64,10 +64,10 @@
                                     <tr>
                                         <td class="px-6 py-4">
                                             <input type="checkbox" name="claims[]" value="{{ $claim->id }}" form="unclaim-selected"
-                                                aria-label="{{ __('Select :name', ['name' => $row['masked_name']]) }}"
+                                                aria-label="{{ __('Select :name', ['name' => $row['name']]) }}"
                                                 class="rounded border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
                                         </td>
-                                        <td class="whitespace-nowrap px-6 py-4 font-mono text-sm text-gray-900 dark:text-white">{{ $row['masked_name'] }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4 font-mono text-sm text-gray-900 dark:text-white">{{ $row['name'] }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{{ $claim->dataObject->dataType->display_name }}</td>
                                         <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{{ $claim->test_ids ?? '—' }}</td>
                                         <td class="max-w-xs break-words px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{{ $claim->reason ?? '—' }}</td>

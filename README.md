@@ -68,6 +68,38 @@ This generates or updates lang/nl.json with all translation strings found in the
 
 When adding new user-facing text, always use translation helpers instead of hardcoded strings to ensure future language support.
 
+## Searching and claiming data
+
+Testers find test data under **Search Data**: pick a data type, enter a search value
+and/or filters. Results never show everything: the name of an object is always
+partly masked, and so are the properties of the data type that are marked as
+*masked*. The values are masked on the server, so the real values are not in the page.
+
+**Details.** *View details* on a result opens the object, still masked, with a form to claim it.
+
+**Claiming.** A tester claims an object when using it for a test, with two optional
+fields: *Test IDs* and *Reason*. An object can be held by one person at a time.
+
+- The person who holds the claim sees **all values** of the object, each with a copy
+  button (copies to the clipboard). Everybody else keeps seeing it masked, administrators included.
+- Claimed objects are **left out of search results**, on the web and in the API. Switch
+  on *Include claimed objects* in the search window (or pass `include_claimed=1` to
+  `GET /api/v1/search`) to see them anyway; they show *Claimed by …*.
+- **My data** (menu) lists everything you claimed, with real names. Tick objects and
+  choose *Unclaim selected*, or use *Unclaim all*.
+- On an object's details page the claimer has an **Unclaim** button. People with the
+  permission `admin.claim.delete` (Admin and Super-Admin by default; run
+  `php artisan migrate` on existing installations) have it for any claim.
+- Everybody else sees who claimed the object, when, the test IDs and the reason, and
+  can use **Ask to unclaim** to send the claimer an email with an optional message.
+  The email only names the object masked, links to its details page and has the
+  requester as reply address. It uses the normal Laravel mail settings (`MAIL_MAILER`,
+  `MAIL_HOST`, ... in `.env`); with the default `log` mailer it is only written to the
+  log. At most five requests a minute can be sent per user.
+- Deleting a user or an object also removes its claims. Claiming, unclaiming (also by
+  an administrator) and unclaim requests are recorded in the [audit log](#audit-log)
+  under the *Claims* group; the log keeps the test IDs and reasons.
+
 ## Users, roles and authentication
 
 ### User and role administration
@@ -81,6 +113,7 @@ permissions, which are granted to roles:
 | `user.read` / `user.create` / `user.update` / `user.delete` | viewing, creating, editing, deleting users |
 | `role.read` / `role.create` / `role.update` / `role.delete` | the same for roles and their permissions |
 | `audit.read`                                                | viewing the audit log (Admin and Super-Admin by default) |
+| `admin.claim.delete`                                        | unclaiming objects claimed by somebody else (Admin and Super-Admin by default) |
 
 A user can hold one or more roles; they are assigned on the user's create and edit
 pages. A user's permissions are the combined permissions of their roles. Safeguards:

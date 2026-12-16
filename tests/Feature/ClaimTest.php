@@ -49,6 +49,54 @@ describe('the details page', function () {
     });
 });
 
+describe('values of a claimed object', function () {
+    it('shows every value, with copy buttons, to the person who claimed it', function () {
+        $user = User::factory()->create();
+        $object = claimableObject();
+        claim($object, $user);
+
+        $this->actingAs($user)->get(route('search.show', $object))
+            ->assertOk()
+            ->assertSee('Customer A')
+            ->assertSee('Avery Jansen')
+            ->assertSee('Netherlands')
+            ->assertSee('Copy Full name')
+            ->assertSee('Copy Country')
+            ->assertDontSee('Av••••••n');
+    });
+
+    it('keeps the values masked for everybody else, also when they may unclaim', function () {
+        $object = claimableObject();
+        claim($object, User::factory()->create());
+
+        foreach ([User::factory()->create(), adminUser()] as $viewer) {
+            $this->actingAs($viewer)->get(route('search.show', $object))
+                ->assertOk()
+                ->assertSee('Av••••••n')
+                ->assertDontSee('Avery Jansen')
+                ->assertDontSee('Customer A')
+                ->assertDontSee('Copy Full name');
+        }
+    });
+
+    it('masks the values again after unclaiming', function () {
+        $user = User::factory()->create();
+        $object = claimableObject();
+        $claim = claim($object, $user);
+        $claim->delete();
+
+        $this->actingAs($user)->get(route('search.show', $object))
+            ->assertDontSee('Avery Jansen')->assertSee('Av••••••n');
+    });
+
+    it('shows the real names on My data', function () {
+        $me = User::factory()->create();
+        claim(claimableObject('Customer Mine'), $me);
+
+        $this->actingAs($me)->get(route('my-data.index'))->assertSee('Customer Mine');
+    });
+});
+
 describe('claiming', function () {
     it('claims an object with test ids and a reason', function () {
         $user = User::factory()->create();

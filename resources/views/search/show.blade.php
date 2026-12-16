@@ -2,11 +2,18 @@
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-gray-900 dark:text-white">
+                <h2 class="flex items-center gap-2 text-xl font-semibold leading-tight text-gray-900 dark:text-white">
                     {{ $object['display_name'] }}
+                    @if ($revealed)
+                        <x-copy-button :text="$object['display_name']" :label="__('Name')" />
+                    @endif
                 </h2>
                 <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                    {{ __('Details of an object of type :type. Hidden values stay masked.', ['type' => $dataType->display_name]) }}
+                    @if ($revealed)
+                        {{ __('You claimed this object, so all its values are shown. Details of an object of type :type.', ['type' => $dataType->display_name]) }}
+                    @else
+                        {{ __('Details of an object of type :type. Hidden values stay masked.', ['type' => $dataType->display_name]) }}
+                    @endif
                 </p>
             </div>
             <a href="{{ route('search.index', ['data_type' => $dataType->id]) }}"
@@ -27,9 +34,12 @@
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                 {{ $value['label'] }}
                             </dt>
-                            <dd class="mt-0.5 break-words font-mono text-sm text-gray-900 dark:text-gray-100">
+                            <dd class="mt-0.5 flex items-start gap-1 break-words font-mono text-sm text-gray-900 dark:text-gray-100">
                                 @if ($value['value'] !== null)
-                                    {{ $value['value'] }}
+                                    <span class="min-w-0 break-all">{{ $value['value'] }}</span>
+                                    @if ($revealed)
+                                        <x-copy-button :text="$value['value']" :label="$value['label']" />
+                                    @endif
                                 @else
                                     <span class="text-gray-400 dark:text-gray-500">&mdash;</span>
                                 @endif

@@ -140,16 +140,23 @@ class SearchController extends Controller
     }
 
     /**
-     * The details of one object, masked exactly as in the search results, with what is
-     * known about its claim and the actions that belong to it.
+     * The details of one object, masked exactly as in the search results unless the
+     * signed-in user holds its claim, with what is known about the claim and the
+     * actions that belong to it.
      */
-    public function show(DataObject $dataObject): View
+    public function show(Request $request, DataObject $dataObject): View
     {
         $dataObject->load(['dataType.properties', 'claim.user']);
 
+        // Only the person who holds the claim gets to see the values; everybody else sees them masked.
+        $revealed = $dataObject->claim?->user_id === $request->user()->id;
+
         return view('search.show', [
             'dataType' => $dataObject->dataType,
-            'object' => MaskedDataObject::present($dataObject, $dataObject->dataType),
+            'revealed' => $revealed,
+            'object' => $revealed
+                ? MaskedDataObject::reveal($dataObject, $dataObject->dataType)
+                : MaskedDataObject::present($dataObject, $dataObject->dataType),
             'claim' => $dataObject->claim,
             'dataObject' => $dataObject,
         ]);

@@ -318,5 +318,7 @@
   "Data object claimed": "Data-object geclaimd",
   "Object unclaimed": "Object vrijgegeven",
   "Unclaim requested": "Verzoek tot vrijgeven",
-  "Claims": "Claims"
+  "Claims": "Claims",
+  "Copy :label": ":label kopiëren",
+  "You claimed this object, so all its values are shown. Details of an object of type :type.": "Je hebt dit object geclaimd, dus alle waarden worden getoond. Details van een object van het type :type."
 }
