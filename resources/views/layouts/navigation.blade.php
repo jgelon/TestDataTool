@@ -50,7 +50,7 @@
                             </x-nav-link>
                         @endforeach
 
-                        @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read'])
+                        @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read', 'admin.claim.read'])
                             <div class="flex items-center">
                                 <x-dropdown align="left" width="48">
                                     <x-slot name="trigger">
@@ -87,6 +87,12 @@
                                         @can('dataobject.read')
                                             <x-dropdown-link :href="route('dataobjects.index')">
                                                 {{ __('Data Objects') }}
+                                            </x-dropdown-link>
+                                        @endcan
+
+                                        @can('admin.claim.read')
+                                            <x-dropdown-link :href="route('admin.claims.index')">
+                                                {{ __('Claims') }}
                                             </x-dropdown-link>
                                         @endcan
 
@@ -293,7 +299,7 @@
             </div>
         @endif
 
-        @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read'])
+        @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read', 'admin.claim.read'])
             <div class="pt-2 pb-3 space-y-1">
                 <p class="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {{ __('Administration') }}
@@ -320,6 +326,12 @@
                 @can('dataobject.read')
                     <x-responsive-nav-link :href="route('dataobjects.index')" :active="request()->routeIs('dataobjects.*')">
                         {{ __('Data Objects') }}
+                    </x-responsive-nav-link>
+                @endcan
+
+                @can('admin.claim.read')
+                    <x-responsive-nav-link :href="route('admin.claims.index')" :active="request()->routeIs('admin.claims.*')">
+                        {{ __('Claims') }}
                     </x-responsive-nav-link>
                 @endcan
 

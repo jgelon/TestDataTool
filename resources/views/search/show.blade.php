@@ -108,14 +108,18 @@
                     </dl>
 
                     @can('release', $claim)
-                        <form method="POST" action="{{ route('claims.destroy', $claim) }}" class="mt-5">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                class="inline-flex items-center justify-center rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-600">
-                                {{ __('Unclaim') }}
-                            </button>
-                        </form>
+                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-unclaim')"
+                            class="mt-5 inline-flex items-center justify-center rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-600">
+                            {{ __('Unclaim') }}
+                        </button>
+
+                        <x-confirm-dialog name="confirm-unclaim"
+                            :title="__('Unclaim this object?')"
+                            :message="$mine
+                                ? __('The object shows up in the search results again, and its values are masked for you.')
+                                : __('The claim of :user is removed. The object shows up in the search results again.', ['user' => $claim->user?->name ?? __('Unknown')])"
+                            :action="route('claims.destroy', $claim)" method="DELETE"
+                            :confirm="__('Unclaim')" />
                     @else
                         <form method="POST" action="{{ route('claims.request-release', $dataObject) }}"
                             class="mt-5 flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">

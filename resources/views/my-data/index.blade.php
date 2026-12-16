@@ -23,24 +23,37 @@
                 </div>
             @else
                 <form id="unclaim-selected" method="POST" action="{{ route('my-data.unclaim') }}">@csrf</form>
-                <form id="unclaim-all" method="POST" action="{{ route('my-data.unclaim-all') }}"
-                    x-data x-on:submit="if (! confirm(@js(__('Unclaim all your objects?')))) $event.preventDefault()">@csrf</form>
+                <form id="unclaim-all" method="POST" action="{{ route('my-data.unclaim-all') }}">@csrf</form>
 
-                <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-3" x-data="{ none: false }">
                     <p class="text-sm text-gray-600 dark:text-gray-400" role="status">
                         {{ trans_choice('{1} :count claimed object|[0,*] :count claimed objects', $claims->total()) }}
                     </p>
                     <div class="flex gap-3">
-                        <button type="submit" form="unclaim-selected"
+                        <button type="button"
+                            x-on:click="if (document.querySelector('input[name=\'claims[]\']:checked')) { none = false; $dispatch('open-modal', 'confirm-unclaim-selected'); } else { none = true; }"
                             class="inline-flex items-center justify-center rounded-lg border border-red-700 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-600 dark:border-red-300 dark:text-red-300 dark:hover:bg-gray-700">
                             {{ __('Unclaim selected') }}
                         </button>
-                        <button type="submit" form="unclaim-all"
+                        <button type="button" x-on:click="$dispatch('open-modal', 'confirm-unclaim-all')"
                             class="inline-flex items-center justify-center rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-600">
                             {{ __('Unclaim all') }}
                         </button>
                     </div>
+                    <p x-show="none" x-cloak role="alert" class="basis-full text-sm text-red-700 dark:text-red-300">
+                        {{ __('Select at least one object to unclaim.') }}
+                    </p>
                 </div>
+
+                <x-confirm-dialog name="confirm-unclaim-selected"
+                    :title="__('Unclaim the selected objects?')"
+                    :message="__('They show up in other people\'s search results again, and their values are masked for you.')"
+                    form="unclaim-selected" :confirm="__('Unclaim selected')" />
+
+                <x-confirm-dialog name="confirm-unclaim-all"
+                    :title="__('Unclaim all your objects?')"
+                    :message="__('All :count objects you claimed show up in other people\'s search results again, and their values are masked for you.', ['count' => $claims->total()])"
+                    form="unclaim-all" :confirm="__('Unclaim all')" />
 
                 <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800">
                     <div class="overflow-x-auto">
