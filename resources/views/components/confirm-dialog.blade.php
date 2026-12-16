@@ -32,7 +32,7 @@
             <x-secondary-button type="button" x-on:click="$dispatch('close')">
                 {{ __('Cancel') }}
             </x-secondary-button>
-            <x-danger-button type="submit" @if ($form) form="{{ $form }}" @endif>
+            <x-danger-button type="submit" :form="$form">
                 {{ $confirm ?? __('Confirm') }}
             </x-danger-button>
         </div>
