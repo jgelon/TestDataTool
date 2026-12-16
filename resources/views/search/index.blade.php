@@ -229,6 +229,16 @@
                         @endif
                     </fieldset>
 
+                    <div class="flex items-start gap-3">
+                        <input type="hidden" name="include_claimed" value="0">
+                        <input id="include_claimed" name="include_claimed" type="checkbox" value="1" @checked($includeClaimed)
+                            class="mt-1 rounded border-gray-300 text-blue-700 shadow-xs focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
+                        <label for="include_claimed" class="text-sm text-gray-700 dark:text-gray-300">
+                            <span class="font-medium">{{ __('Include claimed objects') }}</span>
+                            <span class="block text-gray-500 dark:text-gray-400">{{ __('Objects that somebody claimed are left out of the results unless you switch this on.') }}</span>
+                        </label>
+                    </div>
+
                     <div class="flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:justify-end dark:border-gray-700">
                         <a href="{{ route('search.index', ['data_type' => $selectedDataType->id]) }}"
                             class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">

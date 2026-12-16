@@ -32,6 +32,7 @@ class SearchRequest extends FormRequest
             'ranges.*' => ['nullable', 'array'],
             'ranges.*.from' => ['nullable', 'date'],
             'ranges.*.to' => ['nullable', 'date'],
+            'include_claimed' => ['nullable', 'boolean'],
         ];
     }
 
@@ -66,6 +67,14 @@ class SearchRequest extends FormRequest
         $dataType = $this->query('data_type', $this->input('data_type'));
 
         return route('search.index', is_numeric($dataType) ? ['data_type' => (int) $dataType] : []);
+    }
+
+    /**
+     * Claimed objects are left out of the results unless asked for.
+     */
+    public function includeClaimed(): bool
+    {
+        return $this->boolean('include_claimed');
     }
 
     public function term(): ?string

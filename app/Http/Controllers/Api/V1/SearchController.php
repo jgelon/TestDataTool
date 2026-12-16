@@ -17,6 +17,7 @@ class SearchController extends Controller
     /**
      * Searches the objects of one data type. The object name and the
      * properties marked as masked are partially obfuscated, exactly as on the web.
+     * Claimed objects are left out unless include_claimed is set.
      */
     public function __invoke(SearchRequest $request, SearchDataObjects $searchDataObjects): AnonymousResourceCollection
     {
@@ -35,7 +36,7 @@ class SearchController extends Controller
         }
 
         return SearchResultResource::collection(
-            $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges)->withQueryString()
+            $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges, $request->includeClaimed())->withQueryString()
         );
     }
 }
