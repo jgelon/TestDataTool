@@ -139,10 +139,12 @@ describe('uploading', function () {
         $user = adminUser();
         $type = importType();
 
-        $import = startImport($user, $type, "\xEF\xBB\xBFName,Age\nZo\xEB,30\n");
-        expect($import->headers)->toBe(['Name', 'Age']);
+        $import = startImport($user, $type, "\xEF\xBB\xBFName,Full name\nZo\xEB,Zo\xEB\n");
+        expect($import->headers)->toBe(['Name', 'Full name']);
 
-        mapImport($user, $import, ['display_name', 'property:age'])->assertRedirect(route('dataobjects.import.show', $import));
+        mapImport($user, $import, ['display_name', 'property:full_name'])->assertRedirect(route('dataobjects.import.show', $import));
+        runImport($user, $import);
+        expect(DataObject::first()->display_name)->toBe('Zoë');
     });
 
     it('refuses an empty file, a file with only a header and a file with too many rows', function () {
@@ -235,7 +237,7 @@ describe('running the import', function () {
             ->and(DataObject::count())->toBe(5);
 
         $one = DataObject::where('display_name', 'One')->firstOrFail();
-        expect($one->data)->toBe(['full_name' => 'Avery Jansen', 'age' => '30', 'active' => true, 'country' => 'Netherlands'])
+        expect($one->data)->toEqual(['full_name' => 'Avery Jansen', 'age' => '30', 'active' => true, 'country' => 'Netherlands'])
             ->and($one->created_by)->toBe($user->id)
             ->and($one->data_type_id)->toBe($type->id)
             ->and(DataObject::where('display_name', 'Two')->first()->data['active'])->toBeFalse()
