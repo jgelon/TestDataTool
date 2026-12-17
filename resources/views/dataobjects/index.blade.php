@@ -9,10 +9,18 @@
                     {{ __('Browse data types, see how many objects each contains, or add a new object.') }}
                 </p>
             </div>
-            <a href="{{ route('dataobjects.create') }}"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
-                {{ __('Add data object') }}
-            </a>
+            <div class="flex flex-wrap gap-3">
+                @can('dataobject.create')
+                    <a href="{{ route('dataobjects.import.create') }}"
+                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus-visible:ring-offset-gray-800">
+                        {{ __('Import from CSV') }}
+                    </a>
+                @endcan
+                <a href="{{ route('dataobjects.create') }}"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
+                    {{ __('Add data object') }}
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -76,6 +84,10 @@
                                         </a>
                                     @endcan
                                     @can('dataobject.create')
+                                        <a href="{{ route('dataobjects.import.create', ['data_type' => $dataType->id]) }}"
+                                            class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                                            {{ __('Import') }}
+                                        </a>
                                         <a href="{{ route('dataobjects.create', ['data_type' => $dataType->id]) }}"
                                             class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                                             {{ __('Add object') }}

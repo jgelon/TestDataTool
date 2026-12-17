@@ -5,6 +5,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdminClaimController;
 use App\Http\Controllers\DataObjectClaimController;
 use App\Http\Controllers\DataObjectController;
+use App\Http\Controllers\DataObjectImportController;
 use App\Http\Controllers\MyDataController;
 use App\Http\Controllers\DataTypeController;
 use App\Http\Controllers\GeneratorController;
@@ -62,6 +63,18 @@ Route::middleware(['auth', 'verified', 'password.confirm'])
 Route::get('/dataobjects/list/{data_type}', [DataObjectController::class, 'list'])
     ->name('dataobjects.list')
     ->middleware(['auth', 'verified']);
+// Mass import from a CSV file. Registered before the resource, so "import" is not read as an object id.
+Route::middleware(['auth', 'verified'])
+    ->prefix('/dataobjects/import')
+    ->name('dataobjects.import.')
+    ->group(function () {
+        Route::get('/', [DataObjectImportController::class, 'create'])->name('create');
+        Route::post('/', [DataObjectImportController::class, 'store'])->name('store');
+        Route::get('/{import}/mapping', [DataObjectImportController::class, 'mapping'])->whereNumber('import')->name('mapping');
+        Route::post('/{import}/mapping', [DataObjectImportController::class, 'saveMapping'])->whereNumber('import')->name('mapping.save');
+        Route::get('/{import}', [DataObjectImportController::class, 'show'])->whereNumber('import')->name('show');
+        Route::post('/{import}/process', [DataObjectImportController::class, 'process'])->whereNumber('import')->name('process');
+    });
 Route::resource('dataobjects', DataObjectController::class)
     ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
     ->parameters(['dataobjects' => 'dataObject'])

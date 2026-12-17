@@ -1,0 +1,26 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Mass import of data objects
+|--------------------------------------------------------------------------
+*/
+
+return [
+
+    /* Largest CSV file that can be uploaded, in kilobytes. */
+    'max_file_kb' => (int) env('IMPORT_MAX_FILE_KB', 5120),
+
+    /* Most data rows in one CSV file. */
+    'max_rows' => (int) env('IMPORT_MAX_ROWS', 10000),
+
+    /* Rows handled per request while a CSV import runs (this is also the size of a progress step). */
+    'chunk_size' => (int) env('IMPORT_CHUNK_SIZE', 100),
+
+    /* Most objects in one request to the API. */
+    'api_max_objects' => (int) env('IMPORT_API_MAX_OBJECTS', 1000),
+
+    /* Failed rows kept (with their messages) to show after a CSV import. The count of failed rows is always complete. */
+    'max_kept_errors' => 200,
+
+];
