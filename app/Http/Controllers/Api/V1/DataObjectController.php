@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Audit\RecordAudit;
 use App\Actions\DataObjects\CreateDataObject;
+use App\Actions\DataObjects\ImportDataObjects;
 use App\Actions\DataObjects\UpdateDataObject;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DataObjectRequest;
 use App\Http\Resources\DataObjectResource;
 use App\Http\Resources\DataObjectSummaryResource;
+use App\Http\Resources\ImportResultResource;
 use App\Models\DataObject;
 use App\Models\DataType;
 use Illuminate\Http\Request;
@@ -58,6 +61,42 @@ class DataObjectController extends Controller
             $validated['data'] ?? [],
             $request->user(),
         ));
+    }
+
+    /**
+     * Creates many objects of one data type in one request, from a JSON array.
+     *
+     * Every object is validated like a single object is. Objects that are not valid are skipped and
+     * reported with their position, the others are created, so a response with some failures still
+     * has the rest created. At most 1000 objects per request (`IMPORT_API_MAX_OBJECTS`).
+     */
+    public function import(Request $request, ImportDataObjects $importDataObjects, RecordAudit $recordAudit): ImportResultResource
+    {
+        $validated = $request->validate([
+            'data_type_id' => ['required', 'integer', 'exists:data_types,id'],
+            'objects' => ['required', 'array', 'min:1', 'max:'.config('import.api_max_objects')],
+            'objects.*' => ['array'],
+            'objects.*.display_name' => ['nullable'],
+            'objects.*.data' => ['nullable', 'array'],
+        ]);
+
+        $dataType = DataType::query()->with('properties')->findOrFail($validated['data_type_id']);
+        $results = $importDataObjects->handle($dataType, array_values($validated['objects']), $request->user());
+
+        $created = collect($results)->where('status', 'created')->count();
+        $failed = count($results) - $created;
+
+        $recordAudit->handle('dataobject.imported', $dataType, ['created' => $created, 'failed' => $failed]);
+
+        return new ImportResultResource([
+            'total' => count($results),
+            'created' => $created,
+            'failed' => $failed,
+            'results' => collect($results)
+                ->map(fn (array $result, int $index): array => ['index' => $index] + $result)
+                ->values()
+                ->all(),
+        ]);
     }
 
     public function update(DataObjectRequest $request, DataObject $dataObject, UpdateDataObject $updateDataObject): DataObjectResource

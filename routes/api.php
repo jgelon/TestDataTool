@@ -39,6 +39,8 @@ Route::prefix('v1')
         Route::get('dataobjects', [DataObjectController::class, 'index'])->name('dataobjects.index');
         Route::post('dataobjects', [DataObjectController::class, 'store'])
             ->middleware('can:dataobject.create')->name('dataobjects.store');
+        Route::post('dataobjects/import', [DataObjectController::class, 'import'])
+            ->middleware('can:dataobject.create')->name('dataobjects.import');
         Route::get('dataobjects/{dataObject}', [DataObjectController::class, 'show'])
             ->middleware('can:dataobject.read')->name('dataobjects.show');
         Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])
