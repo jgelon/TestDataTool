@@ -108,6 +108,33 @@ fields: *Test IDs* and *Reason*. An object can be held by one person at a time.
   an administrator) and unclaim requests are recorded in the [audit log](#audit-log)
   under the *Claims* group; the log keeps the test IDs and reasons.
 
+## Data generators
+
+Under **Generators** testers generate fictional values (an IBAN, a person with an email
+address) and keep a history of what they generated. A generator is a class in
+`app/Generators` that implements `App\Contracts\DataGenerator`; it is picked up automatically.
+
+**Fictional IBANs.** The IBAN generator makes numbers that pass the IBAN check every
+validator does (the ISO 13616 check digits) but can never belong to a real account:
+
+| Country | How it is made fictional |
+| ------- | ------------------------ |
+| NL, GB  | The bank code is `TEST`, which is no bank (a real one comes from the bank's BIC, like `ABNA`). |
+| DE      | The bank code (BLZ) starts with `0`, outside the clearing areas 1 to 8 that real German bank codes belong to. |
+| BE, FR, ES | The national check digits in the account number are wrong on purpose. Every real number satisfies them, so these cannot be real. A system under test that also validates the national digits will refuse the number: that is the price of being certain. |
+
+These are best-effort rules, checked against the public structure of the numbers, not
+against a bank registry.
+
+**Faker.** The generators that must always work (IBAN, person) do not use
+[Faker](https://fakerphp.org): it is a development dependency, which the production
+image (`composer install --no-dev`) does not contain. For richer generators later, extend
+`App\Support\FakerGenerator`: it gives a `faker()` method with the locale of
+`APP_FAKER_LOCALE`, and such a generator is only offered while Faker is installed, so it
+simply does not show up where Faker is missing. To have these generators in production
+too, make Faker a normal dependency with `composer require fakerphp/faker` (this moves it
+from `require-dev` and updates `composer.lock`).
+
 ## Users, roles and authentication
 
 ### User and role administration

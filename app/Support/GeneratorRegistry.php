@@ -22,6 +22,11 @@ class GeneratorRegistry
                 throw new LogicException("Generator class [$class] must implement ".DataGenerator::class.'.');
             }
 
+            // Generators built on Faker are only offered while Faker is installed (it is a dev dependency).
+            if (is_subclass_of($class, FakerGenerator::class) && ! FakerGenerator::isAvailable()) {
+                continue;
+            }
+
             $generator = app($class);
             $key = $generator->key();
 
