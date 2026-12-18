@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\StorageType;
+use App\Models\DataObject;
 use App\Models\DataType;
 use Illuminate\Validation\Rule;
 
@@ -13,9 +14,10 @@ use Illuminate\Validation\Rule;
 class DataObjectRules
 {
     /**
+     * @param  DataObject|null  $ignore  the object being edited, which may keep its own values
      * @return array<string, list<mixed>>
      */
-    public static function for(DataType $dataType): array
+    public static function for(DataType $dataType, ?DataObject $ignore = null): array
     {
         $dataType->loadMissing('properties');
 
@@ -44,6 +46,10 @@ class DataObjectRules
 
             if (in_array($property->control_type->value, ['dropdown', 'radio'], true)) {
                 $fieldRules[] = Rule::in($property->options ?? []);
+            }
+
+            if (UniquePropertyValue::applies($property)) {
+                $fieldRules[] = new UniquePropertyValue($dataType, $property, $ignore);
             }
 
             $rules['data.'.$property->name] = $fieldRules;

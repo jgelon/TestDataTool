@@ -36,11 +36,12 @@ Route::prefix('v1')
         Route::delete('datatypes/{datatype}', [DataTypeController::class, 'destroy'])
             ->middleware('can:datatype.delete')->name('datatypes.destroy');
 
-        Route::get('dataobjects', [DataObjectController::class, 'index'])->name('dataobjects.index');
+        Route::get('dataobjects', [DataObjectController::class, 'index'])
+            ->middleware('can:dataobject.read')->name('dataobjects.index');
         Route::post('dataobjects', [DataObjectController::class, 'store'])
             ->middleware('can:dataobject.create')->name('dataobjects.store');
         Route::post('dataobjects/import', [DataObjectController::class, 'import'])
-            ->middleware('can:dataobject.create')->name('dataobjects.import');
+            ->middleware(['can:dataobject.create', 'throttle:api-import'])->name('dataobjects.import');
         Route::get('dataobjects/{dataObject}', [DataObjectController::class, 'show'])
             ->middleware('can:dataobject.read')->name('dataobjects.show');
         Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])

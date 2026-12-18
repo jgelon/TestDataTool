@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * A mass import of data objects from a CSV file, followed step by step so that its
@@ -22,6 +25,7 @@ class DataObjectImport extends Model
         'data_type_id',
         'original_name',
         'file_path',
+        'failed_file_path',
         'has_header',
         'delimiter',
         'headers',
@@ -36,7 +40,9 @@ class DataObjectImport extends Model
         'file_offset',
         'record_number',
         'errors',
+        'failure',
         'completed_at',
+        'queued_at',
     ];
 
     /**
@@ -51,6 +57,7 @@ class DataObjectImport extends Model
             'mapping' => 'array',
             'errors' => 'array',
             'completed_at' => 'datetime',
+            'queued_at' => 'datetime',
         ];
     }
 
@@ -68,6 +75,67 @@ class DataObjectImport extends Model
     public function dataType(): BelongsTo
     {
         return $this->belongsTo(DataType::class);
+    }
+
+    /**
+     * @return HasMany<DataObject, $this>
+     */
+    public function objects(): HasMany
+    {
+        return $this->hasMany(DataObject::class);
+    }
+
+    /**
+     * Whether a queue worker (not the browser) is running the import.
+     */
+    public function isQueued(): bool
+    {
+        return $this->queued_at !== null && ! $this->isCompleted();
+    }
+
+    /**
+     * Running, but stopped by an error or without progress for a while.
+     */
+    public function needsAttention(): bool
+    {
+        return $this->status === self::RUNNING
+            && ($this->failure !== null || $this->updated_at->lt(now()->subMinutes(max(1, (int) config('import.stalled_minutes')))));
+    }
+
+    /**
+     * What an administrator wants to know: uploaded, running, stalled, failed or completed.
+     */
+    public function health(): string
+    {
+        if ($this->status === self::RUNNING && $this->failure !== null) {
+            return 'failed';
+        }
+
+        return $this->needsAttention() ? 'stalled' : $this->status;
+    }
+
+    /**
+     * Whether the uploaded file that is still to be imported is there.
+     */
+    public function fileAvailable(): bool
+    {
+        return $this->file_path !== null && Storage::disk('local')->exists($this->file_path);
+    }
+
+    public function hasSkippedFile(): bool
+    {
+        return $this->failed_file_path !== null && Storage::disk('local')->exists($this->failed_file_path);
+    }
+
+    /**
+     * @param  Builder<DataObjectImport>  $query
+     */
+    public function scopeNeedingAttention(Builder $query): void
+    {
+        $query->where('status', self::RUNNING)->where(function (Builder $query): void {
+            $query->whereNotNull('failure')
+                ->orWhere('updated_at', '<', now()->subMinutes(max(1, (int) config('import.stalled_minutes'))));
+        });
     }
 
     public function isCompleted(): bool
