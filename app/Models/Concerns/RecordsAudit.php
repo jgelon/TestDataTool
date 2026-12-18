@@ -18,15 +18,43 @@ trait RecordsAudit
      */
     protected array $auditContext = [];
 
+    /**
+     * Set while a mass operation runs and records one summary line of its own instead.
+     */
+    protected static bool $auditPaused = false;
+
     abstract public function auditName(): string;
+
+    /**
+     * Runs the callback without a line per created, changed or deleted record.
+     */
+    public static function withoutAuditing(callable $callback): mixed
+    {
+        $before = self::$auditPaused;
+        self::$auditPaused = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$auditPaused = $before;
+        }
+    }
 
     public static function bootRecordsAudit(): void
     {
         static::created(function (self $model): void {
+            if (self::$auditPaused) {
+                return;
+            }
+
             app(RecordAudit::class)->handle($model->auditName().'.created', $model);
         });
 
         static::updated(function (self $model): void {
+            if (self::$auditPaused) {
+                return;
+            }
+
             $changes = $model->auditChanges();
 
             if ($changes !== []) {
@@ -39,6 +67,10 @@ trait RecordsAudit
         });
 
         static::deleted(function (self $model): void {
+            if (self::$auditPaused) {
+                return;
+            }
+
             app(RecordAudit::class)->handle($model->auditName().'.deleted', $model, $model->auditContext);
         });
     }

@@ -135,6 +135,54 @@ simply does not show up where Faker is missing. To have these generators in prod
 too, make Faker a normal dependency with `composer require fakerphp/faker` (this moves it
 from `require-dev` and updates `composer.lock`).
 
+## Mass import of data objects
+
+Users with the `dataobject.create` permission can create many objects at once.
+
+**From a CSV file (web)**
+
+1. Click **Import from CSV** next to *Add data object*, or **Import** on a data type (the type is then preselected).
+2. Choose the data type, upload the file (`.csv`, `.txt` or `.tsv`) and tick *The first row contains column names* when it does.
+3. Link each column to *Name of the object* or to a property of the type, or skip it. Columns are suggested from the header names. The name must be linked exactly once, every required property must be linked, and a property can only be linked once.
+4. The import runs in the browser with a progress bar. Rows that are not valid (for instance a missing required value or a value that is not an option) are skipped and listed afterwards with their row number (the header counts as row 1); all other rows are created.
+
+Notes:
+
+- The delimiter (`,` `;` tab or `|`) is detected, UTF-8 and Windows-1252 files are supported, quoted fields may contain separators and line breaks, empty rows are ignored.
+- For boolean properties `true/yes/y/ja/j/waar` and `false/no/n/nee/onwaar` are accepted; an empty cell is stored as empty.
+- No queue worker is needed: the page processes the file in chunks. A closed browser tab only pauses the import; open it again from the import page to continue. Only the person who uploaded the file can see the import.
+- The audit log gets one `dataobject.imported` line per import (with file name and counts), not one line per object.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `IMPORT_MAX_FILE_KB` | 5120 | Maximum size of the file |
+| `IMPORT_MAX_ROWS` | 10000 | Maximum number of rows with data |
+| `IMPORT_CHUNK_SIZE` | 100 | Rows handled per request |
+| `IMPORT_API_MAX_OBJECTS` | 1000 | Maximum objects in one API request |
+
+**Via the API**
+
+`POST /api/v1/dataobjects/import` with a write token for a user that may create objects. Send a JSON array of objects instead of a CSV file:
+
+```json
+{
+  "data_type_id": 1,
+  "objects": [
+    {"display_name": "Avery", "data": {"full_name": "Avery Jansen", "active": true}},
+    {"display_name": "Bo", "data": {"full_name": "Bo Peters"}}
+  ]
+}
+```
+
+Valid objects are created, invalid ones are reported by their position (partial success):
+
+```json
+{"data": {"total": 2, "created": 1, "failed": 1, "results": [
+  {"index": 0, "status": "created", "id": 12},
+  {"index": 1, "status": "failed", "errors": ["The data.country field is invalid."]}
+]}}
+```
+
 ## Users, roles and authentication
 
 ### User and role administration
