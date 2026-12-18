@@ -19,7 +19,7 @@ class DataObjectBulkController extends Controller
 
     public function destroy(Request $request, DeleteDataObjects $deleteDataObjects): RedirectResponse
     {
-        $this->authorize('dataobject.delete');
+        $this->authorize('dataobject.bulk_delete');
 
         $ids = $this->selectedIds($request);
         $result = $deleteDataObjects->handle($ids);
@@ -35,6 +35,8 @@ class DataObjectBulkController extends Controller
 
     public function claim(Request $request, ClaimDataObjects $claimDataObjects): RedirectResponse
     {
+        $this->authorize('dataobject.bulk_claim');
+
         $ids = $this->selectedIds($request);
         $validated = $request->validate([
             'test_ids' => ['nullable', 'string', 'max:255'],

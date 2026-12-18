@@ -140,11 +140,17 @@ from `require-dev` and updates `composer.lock`).
 **Ticking objects in a list.** In the list of a data type (*View objects*) every object has a
 checkbox, and the header has one for all objects on the page. With objects ticked:
 
-- *Claim selected* claims them all with the same test IDs and reason. Objects that somebody
+- *Claim selected* (permission `dataobject.bulk_claim`) claims them all with the same test IDs and reason. Objects that somebody
   else claimed in the meantime are skipped. Each claim gets its own audit line, like a single claim.
-- *Delete selected* (permission `dataobject.delete`, Admin and Super-Admin by default) deletes them
+- *Delete selected* (permission `dataobject.bulk_delete`) deletes them
   after a confirmation in a dialog. **Claimed objects are never deleted this way**: they are somebody's
   test data, so unclaim them first. Each deleted object gets its own audit line.
+- Both permissions are given to Admin and Super-Admin by default (run `php artisan migrate` on existing
+  installations); other roles only get them when you add them, so claiming and deleting a single object
+  stays what everybody else uses. Every mass action has its own permission, so you can give a team
+  claiming without deleting. The buttons and checkboxes only show for people who have one of them.
+  Undoing an import needs `dataobject.bulk_delete` too, and the list itself needs `dataobject.read`
+  (also for `GET /api/v1/dataobjects`).
 - At most 100 objects at a time; claimed objects cannot be ticked and show a *Claimed* badge.
 
 **Unique values.** A property of a data type can be marked *Unique value*. No two objects of that
@@ -181,7 +187,7 @@ Notes:
 | `IMPORT_API_MAX_OBJECTS` | 1000 | Maximum objects in one API request |
 
 **Undoing an import.** When an import is finished, its page offers *Delete the imported objects* to people with
-`dataobject.delete`, for instance after importing the wrong file. Objects that somebody claimed since stay.
+`dataobject.bulk_delete`, for instance after importing the wrong file. Objects that somebody claimed since stay.
 One `dataobject.import_removed` audit line records it. Only objects created by CSV imports from now on
 are linked to their import.
 

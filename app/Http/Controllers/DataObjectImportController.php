@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\DataObjects\DeleteImportedObjects;
 use App\Actions\Imports\ImportFileException;
 use App\Actions\Imports\ProcessCsvImportChunk;
-use App\Actions\Imports\RunCsvImport;
+use App\Jobs\RunCsvImport;
 use App\Actions\Imports\StartCsvImport;
 use App\Models\DataObjectImport;
 use App\Models\DataType;
@@ -168,7 +168,7 @@ class DataObjectImportController extends Controller
     public function destroyObjects(Request $request, DataObjectImport $import, DeleteImportedObjects $deleteImportedObjects): RedirectResponse
     {
         $this->authorizeImport($request, $import);
-        $this->authorize('dataobject.delete');
+        $this->authorize('dataobject.bulk_delete');
         abort_unless($import->isCompleted(), 404);
 
         $result = $deleteImportedObjects->handle($import, $request->user());

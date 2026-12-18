@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Imports\ProcessCsvImportChunk;
-use App\Actions\Imports\RunCsvImport;
+use App\Jobs\RunCsvImport;
 use App\Models\DataObject;
 use App\Models\DataObjectImport;
 use Illuminate\Support\Facades\Cache;

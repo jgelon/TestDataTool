@@ -142,7 +142,7 @@
                     </section>
                 @endif
 
-                @can('dataobject.delete')
+                @can('dataobject.bulk_delete')
                     @if ($remaining > 0)
                         <section aria-labelledby="undo-heading" class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                             <h3 id="undo-heading" class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Imported the wrong file?') }}</h3>

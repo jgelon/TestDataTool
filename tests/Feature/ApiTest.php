@@ -291,7 +291,9 @@ it('lists data objects without their values, paginated and filtered by type', fu
     }
     app(CreateDataObject::class)->handle($other, 'Robot 1', [], null);
 
-    $user = User::factory()->create();
+    $user = userWithRole('ReadOnly');
+
+    apiAs(User::factory()->create())->getJson('/api/v1/dataobjects')->assertForbidden();
 
     apiAs($user)->getJson('/api/v1/dataobjects?data_type='.$person->id.'&per_page=2')
         ->assertOk()

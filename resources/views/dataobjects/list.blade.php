@@ -32,6 +32,9 @@
                 {{ __('Back to type overview') }}
             </a>
 
+            @php($canClaimMany = auth()->user()->can('dataobject.bulk_claim'))
+            @php($canDeleteMany = auth()->user()->can('dataobject.bulk_delete'))
+            @php($canSelect = $canClaimMany || $canDeleteMany)
             <section aria-labelledby="objects-heading" class="flex flex-col gap-4"
                 x-data="{ selected: [], selectable: @js($dataObjects->getCollection()->whereNull('claim')->pluck('id')->map(fn ($id) => (string) $id)->values()) }">
                 @if ($dataObjects->isEmpty())
@@ -40,23 +43,29 @@
                         {{ __('This data type does not have any objects yet.') }}
                     </div>
                 @else
+                    @if ($canSelect)
                     <div x-show="selected.length > 0" x-cloak role="status"
                         class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/40">
                         <p class="text-sm font-medium text-blue-900 dark:text-blue-200" x-text="@js(__('Selected:')) + ' ' + selected.length"></p>
                         <div class="flex flex-wrap gap-3">
-                            <button type="button" x-on:click="$dispatch('open-modal', 'bulk-claim')"
-                                class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
-                                {{ __('Claim selected') }}
-                            </button>
-                            @can('dataobject.delete')
+                            @if ($canClaimMany)
+                                <button type="button" x-on:click="$dispatch('open-modal', 'bulk-claim')"
+                                    class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
+                                    {{ __('Claim selected') }}
+                                </button>
+                            @endif
+                            @if ($canDeleteMany)
                                 <button type="button" x-on:click="$dispatch('open-modal', 'bulk-delete')"
                                     class="inline-flex items-center justify-center rounded-lg border border-red-700 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-600 dark:border-red-300 dark:text-red-300 dark:hover:bg-gray-700">
                                     {{ __('Delete selected') }}
                                 </button>
-                            @endcan
+                            @endif
                         </div>
                     </div>
 
+                    @endif
+
+                    @if ($canClaimMany)
                     <x-modal name="bulk-claim" :show="false" max-width="md" focusable>
                         <form method="POST" action="{{ route('dataobjects.bulk.claim') }}" class="p-6">
                             @csrf
@@ -79,8 +88,9 @@
                             </div>
                         </form>
                     </x-modal>
+                    @endif
 
-                    @can('dataobject.delete')
+                    @if ($canDeleteMany)
                         <x-confirm-dialog name="bulk-delete"
                             :title="__('Delete the selected objects?')"
                             :message="__('The selected objects are deleted for good. Objects that somebody claimed are kept.')"
@@ -88,7 +98,7 @@
                             :confirm="__('Delete selected')">
                             <template x-for="id in selected" :key="id"><input type="hidden" name="objects[]" x-bind:value="id"></template>
                         </x-confirm-dialog>
-                    @endcan
+                    @endif
 
                     <div
                         class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800">
@@ -96,11 +106,13 @@
                             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                                 <thead class="bg-gray-50 dark:bg-gray-900/50">
                                     <tr>
-                                        <th scope="col" class="w-10 px-6 py-3">
-                                            <input type="checkbox" aria-label="{{ __('Select all') }}"
-                                                x-bind:checked="selectable.length > 0 && selected.length === selectable.length"
-                                                x-on:change="selected = $event.target.checked ? [...selectable] : []">
-                                        </th>
+                                        @if ($canSelect)
+                                            <th scope="col" class="w-10 px-6 py-3">
+                                                <input type="checkbox" aria-label="{{ __('Select all') }}"
+                                                    x-bind:checked="selectable.length > 0 && selected.length === selectable.length"
+                                                    x-on:change="selected = $event.target.checked ? [...selectable] : []">
+                                            </th>
+                                        @endif
                                         <th scope="col"
                                             class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                             {{ __('Object') }}
@@ -118,11 +130,13 @@
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                     @foreach ($dataObjects as $dataObject)
                                         <tr>
-                                            <td class="w-10 px-6 py-4">
-                                                <input type="checkbox" x-model="selected" value="{{ $dataObject->id }}"
-                                                    @disabled($dataObject->claim !== null)
-                                                    aria-label="{{ __('Select :name', ['name' => $dataObject->display_name]) }}">
-                                            </td>
+                                            @if ($canSelect)
+                                                <td class="w-10 px-6 py-4">
+                                                    <input type="checkbox" x-model="selected" value="{{ $dataObject->id }}"
+                                                        @disabled($dataObject->claim !== null)
+                                                        aria-label="{{ __('Select :name', ['name' => $dataObject->display_name]) }}">
+                                                </td>
+                                            @endif
                                             <td
                                                 class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
                                                 {{ $dataObject->display_name }}
