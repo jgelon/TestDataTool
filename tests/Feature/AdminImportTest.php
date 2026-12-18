@@ -84,9 +84,10 @@ describe('how an import is doing', function () {
 
 describe('the administration page', function () {
     it('is for people who may read imports', function () {
-        $import = startedImport(adminUser());
-
         $this->get(route('admin.imports.index'))->assertRedirect(route('login'));
+        $this->get(route('admin.imports.show', 1))->assertRedirect(route('login'));
+
+        $import = startedImport(adminUser());
         foreach (['User', 'ReadOnly'] as $role) {
             $this->actingAs(userWithRole($role))->get(route('admin.imports.index'))->assertForbidden();
             $this->actingAs(userWithRole($role))->get(route('admin.imports.show', $import))->assertForbidden();
@@ -110,7 +111,7 @@ describe('the administration page', function () {
         $this->actingAs(adminUser())->get(route('admin.imports.show', $import))->assertSee($resume, false);
         $this->actingAs($reader)->post(route('admin.imports.resume', $import))->assertForbidden();
         $this->actingAs($reader)->delete(route('admin.imports.destroy', $import))->assertForbidden();
-        $this->actingAs($reader)->post(route('dataobjects.import.process', $import))->assertNotFound();
+        $this->actingAs($reader)->post(route('dataobjects.import.process', $import))->assertForbidden();
     });
 
     it('lists the imports of everybody and filters on those that need attention', function () {
@@ -188,7 +189,7 @@ describe('resuming', function () {
         $lost = startedImport($admin);
         Storage::disk('local')->delete($lost->file_path);
         ageImport($lost);
-        $uploaded = startImport($admin, importType(), "Name,Full name\nA,a\n");
+        $uploaded = startImport($admin, DataType::where('name', 'person')->first(), "Name,Full name\nA,a\n");
 
         foreach ([$done, $lost, $uploaded] as $import) {
             $this->actingAs($admin)->post(route('admin.imports.resume', $import))->assertSessionHas('error');
@@ -272,7 +273,10 @@ describe('the skipped rows', function () {
         $this->actingAs($owner)->get(route('dataobjects.import.skipped', $import))->assertOk();
         $this->actingAs(adminUser())->get(route('dataobjects.import.skipped', $import))->assertOk();
         $this->actingAs(userWithRole('ReadOnly'))->get(route('dataobjects.import.skipped', $import))->assertNotFound();
-        $this->get(route('dataobjects.import.skipped', $import))->assertRedirect(route('login'));
+    });
+
+    it('requires authentication', function () {
+        $this->get(route('dataobjects.import.skipped', 1))->assertRedirect(route('login'));
     });
 
     it('are offered on the import page only when there are some', function () {

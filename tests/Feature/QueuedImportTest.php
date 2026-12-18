@@ -136,7 +136,12 @@ describe('following the progress', function () {
     it('is for the person who started the import', function () {
         $import = runningImport(adminUser(), "Name,Full name\nA,a\n");
 
-        $this->actingAs(adminUser())->getJson(route('dataobjects.import.progress', $import))->assertNotFound();
+        $other = userWithRole('User');
+        $other->givePermissionTo('dataobject.create');
+
+        $this->actingAs($other)->getJson(route('dataobjects.import.progress', $import))->assertNotFound();
+        // Administrators who manage imports can follow any import.
+        $this->actingAs(adminUser())->getJson(route('dataobjects.import.progress', $import))->assertOk();
     });
 
     it('requires authentication', function () {
