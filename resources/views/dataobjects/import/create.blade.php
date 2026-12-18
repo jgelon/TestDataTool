@@ -65,6 +65,23 @@
                     </button>
                 </div>
             </form>
+
+            @if ($recent->isNotEmpty())
+                <section aria-labelledby="recent-heading" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800">
+                    <h3 id="recent-heading" class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Your recent imports') }}</h3>
+                    <ul class="mt-3 divide-y divide-gray-200 text-sm dark:divide-gray-700">
+                        @foreach ($recent as $item)
+                            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                                <span class="text-gray-900 dark:text-white">{{ $item->original_name }} <span class="text-gray-500 dark:text-gray-400">({{ $item->dataType->display_name }})</span></span>
+                                <span class="flex items-center gap-3">
+                                    @include('admin.imports._badge', ['health' => $item->health()])
+                                    <a href="{{ route('dataobjects.import.show', $item) }}" class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">{{ $item->isCompleted() ? __('View details') : __('Open') }}</a>
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         </div>
     </div>
 </x-app-layout>

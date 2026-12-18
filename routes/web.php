@@ -3,6 +3,7 @@
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdminClaimController;
+use App\Http\Controllers\AdminImportController;
 use App\Http\Controllers\DataObjectBulkController;
 use App\Http\Controllers\DataObjectClaimController;
 use App\Http\Controllers\DataObjectController;
@@ -74,6 +75,7 @@ Route::middleware(['auth', 'verified'])
         Route::get('/{import}/mapping', [DataObjectImportController::class, 'mapping'])->whereNumber('import')->name('mapping');
         Route::post('/{import}/mapping', [DataObjectImportController::class, 'saveMapping'])->whereNumber('import')->name('mapping.save');
         Route::get('/{import}', [DataObjectImportController::class, 'show'])->whereNumber('import')->name('show');
+        Route::get('/{import}/skipped', [DataObjectImportController::class, 'skipped'])->whereNumber('import')->name('skipped');
         Route::get('/{import}/progress', [DataObjectImportController::class, 'progress'])->whereNumber('import')->name('progress');
         Route::post('/{import}/process', [DataObjectImportController::class, 'process'])->whereNumber('import')->name('process');
         Route::delete('/{import}/objects', [DataObjectImportController::class, 'destroyObjects'])->whereNumber('import')->middleware('throttle:bulk-actions')->name('objects.destroy');
@@ -105,6 +107,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/admin/claims', [AdminClaimController::class, 'index'])->name('admin.claims.index');
     Route::delete('/admin/claims', [AdminClaimController::class, 'destroyMany'])->name('admin.claims.destroy-many');
     Route::delete('/admin/claims/{claim}', [AdminClaimController::class, 'destroy'])->whereNumber('claim')->name('admin.claims.destroy');
+
+    Route::get('/admin/imports', [AdminImportController::class, 'index'])->name('admin.imports.index');
+    Route::get('/admin/imports/{import}', [AdminImportController::class, 'show'])->whereNumber('import')->name('admin.imports.show');
+    Route::post('/admin/imports/{import}/resume', [AdminImportController::class, 'resume'])->whereNumber('import')->name('admin.imports.resume');
+    Route::delete('/admin/imports/{import}', [AdminImportController::class, 'destroy'])->whereNumber('import')->name('admin.imports.destroy');
 
     Route::get('/my-data', [MyDataController::class, 'index'])->name('my-data.index');
     Route::post('/my-data/unclaim', [MyDataController::class, 'release'])->name('my-data.unclaim');

@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -73,7 +74,10 @@ class RunCsvImport implements ShouldQueue
      */
     public function failed(Throwable $exception): void
     {
-        DataObjectImport::query()->whereKey($this->importId)->update(['queued_at' => null]);
+        DataObjectImport::query()->whereKey($this->importId)->update([
+            'queued_at' => null,
+            'failure' => Str::limit($exception->getMessage(), 500),
+        ]);
 
         report($exception);
     }

@@ -14,9 +14,12 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Mass import of data objects from a CSV file, in steps: choose the data type and upload the
@@ -40,6 +43,13 @@ class DataObjectImportController extends Controller
             'selectedDataType' => $validated['data_type'] ?? null,
             'maxFileKb' => config('import.max_file_kb'),
             'maxRows' => config('import.max_rows'),
+            'recent' => DataObjectImport::query()
+                ->with('dataType')
+                ->where('user_id', $request->user()->id)
+                ->where('status', '!=', DataObjectImport::UPLOADED)
+                ->latest('id')
+                ->limit(5)
+                ->get(),
         ]);
     }
 
@@ -121,36 +131,40 @@ class DataObjectImportController extends Controller
     /** Step 3: progress and result. */
     public function show(Request $request, DataObjectImport $import): View|RedirectResponse
     {
-        $this->authorizeImport($request, $import);
+        $this->authorizeImportAccess($request, $import);
+
+        $isOwner = $import->user_id === $request->user()->id;
 
         if ($import->status === DataObjectImport::UPLOADED) {
-            return to_route('dataobjects.import.mapping', $import);
+            // Only the person who uploaded the file can link its columns.
+            return $isOwner ? to_route('dataobjects.import.mapping', $import) : to_route('admin.imports.show', $import);
         }
 
         return view('dataobjects.import.show', [
             'import' => $import->load('dataType'),
+            'isOwner' => $isOwner,
             'progress' => $import->progress(),
             'remaining' => $import->isCompleted() ? $import->objects()->count() : 0,
         ]);
     }
 
     /**
-     * Imports the next batch. The page calls this again and again while it shows the progress;
-     * without JavaScript the button on the page does the same.
-     */
-    /**
      * The progress, to follow an import that a queue worker is running. Changes nothing.
      */
     public function progress(Request $request, DataObjectImport $import): JsonResponse
     {
-        $this->authorizeImport($request, $import);
+        $this->authorizeImportAccess($request, $import);
 
         return response()->json($import->progress());
     }
 
+    /**
+     * Imports the next batch. The page calls this again and again while it shows the progress;
+     * without JavaScript the button on the page does the same.
+     */
     public function process(Request $request, DataObjectImport $import, ProcessCsvImportChunk $processChunk): JsonResponse|RedirectResponse
     {
-        $this->authorizeImport($request, $import);
+        $this->authorizeImportAccess($request, $import);
         abort_if($import->status === DataObjectImport::UPLOADED, 404);
 
         $import = $processChunk->handle($import);
@@ -180,6 +194,36 @@ class DataObjectImportController extends Controller
         }
 
         return to_route('dataobjects.import.show', $import)->with('status', $message);
+    }
+
+    /**
+     * The rows that were skipped, as a CSV file with the reason added, to fix and import again.
+     */
+    public function skipped(Request $request, DataObjectImport $import): StreamedResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user->can('admin.import.read') || ($user->can('dataobject.create') && $import->user_id === $user->id),
+            404,
+        );
+        abort_unless($import->hasSkippedFile(), 404);
+
+        $name = Str::slug(pathinfo($import->original_name, PATHINFO_FILENAME)) ?: 'import';
+
+        return Storage::disk('local')->download($import->failed_file_path, $name.'-skipped.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Administrators who may manage imports can follow and carry on any import, to restart a stalled one.
+     */
+    private function authorizeImportAccess(Request $request, DataObjectImport $import): void
+    {
+        if ($request->user()->can('admin.import.manage')) {
+            return;
+        }
+
+        $this->authorizeImport($request, $import);
     }
 
     private function authorizeImport(Request $request, DataObjectImport $import): void

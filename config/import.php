@@ -26,6 +26,9 @@ return [
     /* Seconds a queued import works before it queues itself again. */
     'job_seconds' => (int) env('IMPORT_JOB_SECONDS', 25),
 
+    /* Minutes without progress after which a running import counts as stalled (shown on the administration page). */
+    'stalled_minutes' => (int) env('IMPORT_STALLED_MINUTES', 5),
+
     /* Failed rows kept (with their messages) to show after a CSV import. The count of failed rows is always complete. */
     'max_kept_errors' => 200,
 
