@@ -15,6 +15,14 @@ function bulkObjects(int $count = 3, string $typeName = 'ticket'): array
         ->all();
 }
 
+function bulkClaimer(): User
+{
+    $user = userWithRole('User');
+    $user->givePermissionTo('dataobject.bulk_claim');
+
+    return $user;
+}
+
 function bulkIds(array $objects): array
 {
     return array_map(fn ($object) => $object->id, $objects);
@@ -31,16 +39,30 @@ function completedImport(User $user, string $csv = "Name,Full name\nA,a\nB,b\nC,
 }
 
 describe('the list', function () {
-    it('has checkboxes, and the delete button only for people who may delete', function () {
+    it('shows the mass actions the person has permission for', function () {
         $objects = bulkObjects(2);
-        $type = $objects[0]->dataType;
+        $url = route('dataobjects.list', ['data_type' => $objects[0]->data_type_id]);
 
-        $this->actingAs(adminUser())->get(route('dataobjects.list', ['data_type' => $type->id]))
+        $this->actingAs(adminUser())->get($url)
             ->assertOk()->assertSee('Claim selected')->assertSee('Delete selected')
             ->assertSee('value="'.$objects[0]->id.'"', false);
 
-        $this->actingAs(userWithRole('User'))->get(route('dataobjects.list', ['data_type' => $type->id]))
+        $this->actingAs(bulkClaimer())->get($url)
             ->assertOk()->assertSee('Claim selected')->assertDontSee('Delete selected');
+
+        $this->actingAs(userWithRole('User'))->get($url)
+            ->assertOk()->assertDontSee('Claim selected')->assertDontSee('Delete selected')
+            ->assertDontSee('value="'.$objects[0]->id.'"', false);
+    });
+
+    it('needs permission to read objects, also for the type overview', function () {
+        $objects = bulkObjects(1);
+        $url = route('dataobjects.list', ['data_type' => $objects[0]->data_type_id]);
+        $nobody = User::factory()->create();
+
+        $this->actingAs($nobody)->get($url)->assertForbidden();
+        $this->actingAs($nobody)->get(route('dataobjects.index'))->assertForbidden();
+        $this->actingAs(userWithRole('ReadOnly'))->get($url)->assertOk();
     });
 
     it('marks claimed objects and does not let them be ticked', function () {
@@ -83,6 +105,10 @@ describe('deleting', function () {
         $objects = bulkObjects(2);
 
         $this->actingAs(userWithRole('User'))->delete(route('dataobjects.bulk.destroy'), ['objects' => bulkIds($objects)])->assertForbidden();
+        $this->actingAs(bulkClaimer())->delete(route('dataobjects.bulk.destroy'), ['objects' => bulkIds($objects)])->assertForbidden();
+        $withSingleDelete = userWithRole('User');
+        $withSingleDelete->givePermissionTo('dataobject.delete');
+        $this->actingAs($withSingleDelete)->delete(route('dataobjects.bulk.destroy'), ['objects' => bulkIds($objects)])->assertForbidden();
         $this->actingAs(userWithRole('ReadOnly'))->delete(route('dataobjects.bulk.destroy'), ['objects' => bulkIds($objects)])->assertForbidden();
         $this->actingAs(adminUser())->delete(route('dataobjects.bulk.destroy'), [])->assertSessionHasErrors('objects');
         $this->actingAs(adminUser())->delete(route('dataobjects.bulk.destroy'), ['objects' => range(1, 101)])->assertSessionHasErrors('objects');
@@ -97,9 +123,18 @@ describe('deleting', function () {
 });
 
 describe('claiming', function () {
+    it('is only for people with the permission to claim many objects at once', function () {
+        $objects = bulkObjects(1);
+
+        $this->actingAs(userWithRole('User'))->post(route('dataobjects.bulk.claim'), ['objects' => bulkIds($objects)])->assertForbidden();
+        $this->actingAs(userWithRole('ReadOnly'))->post(route('dataobjects.bulk.claim'), ['objects' => bulkIds($objects)])->assertForbidden();
+
+        expect(DataObjectClaim::count())->toBe(0);
+    });
+
     it('claims the ticked objects with the same test ids and reason', function () {
         $objects = bulkObjects(3);
-        $user = User::factory()->create();
+        $user = bulkClaimer();
 
         $this->actingAs($user)->post(route('dataobjects.bulk.claim'), [
             'objects' => bulkIds([$objects[0], $objects[1]]), 'test_ids' => 'T-1, T-2', 'reason' => 'Regression run',
@@ -116,7 +151,7 @@ describe('claiming', function () {
         $objects = bulkObjects(2);
         $other = User::factory()->create();
         DataObjectClaim::create(['data_object_id' => $objects[0]->id, 'user_id' => $other->id]);
-        $me = User::factory()->create();
+        $me = bulkClaimer();
 
         $this->actingAs($me)->post(route('dataobjects.bulk.claim'), ['objects' => bulkIds($objects)]);
 
@@ -127,7 +162,7 @@ describe('claiming', function () {
 
     it('validates the selection and the text', function () {
         $objects = bulkObjects(1);
-        $user = User::factory()->create();
+        $user = bulkClaimer();
 
         $this->actingAs($user)->post(route('dataobjects.bulk.claim'), [])->assertSessionHasErrors('objects');
         $this->actingAs($user)->post(route('dataobjects.bulk.claim'), ['objects' => bulkIds($objects), 'test_ids' => str_repeat('x', 256)])->assertSessionHasErrors('test_ids');

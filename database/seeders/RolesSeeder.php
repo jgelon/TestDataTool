@@ -20,6 +20,9 @@ class RolesSeeder extends Seeder
             'dataobject.create',
             'dataobject.update',
             'dataobject.delete',
+            // Mass actions on ticked objects, apart from the single-object permissions.
+            'dataobject.bulk_claim',
+            'dataobject.bulk_delete',
 
             'user.read',
             'user.create',

@@ -18,6 +18,8 @@ class DataObjectController extends Controller
 
     public function index(Request $request): View
     {
+        $this->authorize('dataobject.read');
+
         $validated = $request->validate([
             'data_type' => ['sometimes', 'integer'],
         ]);
@@ -43,6 +45,8 @@ class DataObjectController extends Controller
 
     public function list(DataType $dataType): View
     {
+        $this->authorize('dataobject.read');
+
         $dataObjects = $dataType->objects()
             ->with('claim')
             ->latest()

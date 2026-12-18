@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Actions\Imports;
+namespace App\Jobs;
 
+use App\Actions\Imports\ProcessCsvImportChunk;
 use App\Models\DataObjectImport;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -11,8 +12,7 @@ use Throwable;
 
 /**
  * Runs a CSV import in the background on a queue worker, so the browser does not have to
- * stay open. It is an action that is also a queued job (this keeps jobs with the other
- * actions instead of in a folder of their own).
+ * stay open.
  *
  * A run handles chunks of rows for a limited time and then queues itself again, so no run
  * gets near the time limit of the worker. Progress is kept by ProcessCsvImportChunk, the
