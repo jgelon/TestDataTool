@@ -139,11 +139,18 @@
                         @if ($import->failed_rows > count($import->errors ?? []))
                             <p class="mt-3 text-xs text-red-800 dark:text-red-300">{{ __('Only the first :count skipped rows are listed.', ['count' => count($import->errors ?? [])]) }}</p>
                         @endif
+                        @if ($import->hasSkippedFile())
+                            <a href="{{ route('dataobjects.import.skipped', $import) }}"
+                                class="mt-4 inline-flex items-center justify-center rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-red-800 shadow-xs ring-1 ring-red-300 transition hover:bg-red-100 dark:bg-gray-800 dark:text-red-200 dark:ring-red-800">
+                                {{ __('Download the skipped rows (CSV)') }}
+                            </a>
+                            <p class="mt-2 text-xs text-red-800 dark:text-red-300">{{ __('The file has every skipped row with the reason in the last column. Fix the rows, then import the file again.') }}</p>
+                        @endif
                     </section>
                 @endif
 
                 @can('dataobject.bulk_delete')
-                    @if ($remaining > 0)
+                    @if ($remaining > 0 && $isOwner)
                         <section aria-labelledby="undo-heading" class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                             <h3 id="undo-heading" class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Imported the wrong file?') }}</h3>
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">

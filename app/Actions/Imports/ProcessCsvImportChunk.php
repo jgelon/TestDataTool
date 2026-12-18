@@ -9,6 +9,8 @@ use App\Models\DataObjectImport;
 use App\Support\CsvFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 
 class ProcessCsvImportChunk
 {
@@ -38,6 +40,11 @@ class ProcessCsvImportChunk
             }
 
             $this->process($import);
+        } catch (Throwable $exception) {
+            // Remember why it stopped, so an administrator can see it and resume the import.
+            $import->refresh()->forceFill(['failure' => Str::limit($exception->getMessage(), 500)])->save();
+
+            throw $exception;
         } finally {
             $lock->release();
         }
@@ -57,6 +64,7 @@ class ProcessCsvImportChunk
         $booleans = $dataType->properties->where('storage_type', StorageType::BOOLEAN)->pluck('name')->all();
 
         $rows = [];
+        $records = [];
         $recordNumber = $import->record_number;
         $finished = false;
 
@@ -76,6 +84,7 @@ class ProcessCsvImportChunk
                     continue;
                 }
 
+                $records[$recordNumber] = $record;
                 $rows[$recordNumber] = $this->toRow($record, $mapping, $booleans);
             }
 
@@ -89,6 +98,7 @@ class ProcessCsvImportChunk
         $created = 0;
         $failed = 0;
         $errors = (array) $import->errors;
+        $skipped = [];
 
         foreach ($results as $row => $result) {
             if ($result['status'] === 'created') {
@@ -98,6 +108,7 @@ class ProcessCsvImportChunk
             }
 
             $failed++;
+            $skipped[] = [...array_pad(array_slice($records[$row], 0, $import->column_count), $import->column_count, ''), implode(' ', $result['errors'])];
 
             if (count($errors) < config('import.max_kept_errors')) {
                 $errors[] = ['row' => $row, 'messages' => $result['errors']];
@@ -111,6 +122,8 @@ class ProcessCsvImportChunk
             'created_rows' => $import->created_rows + $created,
             'failed_rows' => $import->failed_rows + $failed,
             'errors' => $errors === [] ? null : $errors,
+            'failed_file_path' => $skipped === [] ? $import->failed_file_path : $this->saveSkippedRows($import, $skipped),
+            'failure' => null,
         ]);
 
         if ($finished || $import->processed_rows >= $import->total_rows) {
@@ -118,6 +131,40 @@ class ProcessCsvImportChunk
         }
 
         $import->save();
+    }
+
+    /**
+     * Adds the skipped rows, as they were in the file plus the reason, to a CSV file that can be
+     * downloaded, fixed and imported again. Returns its path.
+     *
+     * @param  list<list<string|null>>  $skipped
+     */
+    private function saveSkippedRows(DataObjectImport $import, array $skipped): string
+    {
+        $disk = Storage::disk('local');
+        $path = $import->failed_file_path ?? 'imports/'.Str::uuid().'-skipped.csv';
+        $isNew = ! $disk->exists($path);
+        $disk->makeDirectory('imports');
+
+        $handle = fopen($disk->path($path), 'ab');
+
+        if ($isNew) {
+            // The byte order mark lets Excel read the file as UTF-8.
+            fwrite($handle, "\xEF\xBB\xBF");
+            $headers = $import->has_header && $import->headers
+                ? array_pad(array_slice($import->headers, 0, $import->column_count), $import->column_count, '')
+                : array_map(fn (int $column): string => __('Column :number', ['number' => $column]), range(1, $import->column_count));
+
+            fputcsv($handle, [...$headers, __('Import error')], $import->delimiter, '"', '');
+        }
+
+        foreach ($skipped as $row) {
+            fputcsv($handle, $row, $import->delimiter, '"', '');
+        }
+
+        fclose($handle);
+
+        return $path;
     }
 
     /**

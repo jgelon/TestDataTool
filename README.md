@@ -185,11 +185,32 @@ Notes:
 | `IMPORT_MAX_ROWS` | 10000 | Maximum number of rows with data |
 | `IMPORT_CHUNK_SIZE` | 100 | Rows handled per request |
 | `IMPORT_API_MAX_OBJECTS` | 1000 | Maximum objects in one API request |
+| `IMPORT_STALLED_MINUTES` | 5 | Minutes without progress after which a started import counts as stalled |
 
 **Undoing an import.** When an import is finished, its page offers *Delete the imported objects* to people with
 `dataobject.bulk_delete`, for instance after importing the wrong file. Objects that somebody claimed since stay.
 One `dataobject.import_removed` audit line records it. Only objects created by CSV imports from now on
 are linked to their import.
+
+**Skipped rows.** The rows that were skipped are also kept in a CSV file: the original columns plus an *Import error*
+column with the reason. The import page offers it as *Download the skipped rows*. Fix the rows (or the
+data type, for instance a missing dropdown option) and import that file again. People who import also see their
+five most recent imports on the first step of the import.
+
+**Administration → Imports.** People with `admin.import.read` (Admin and Super-Admin by default; run
+`php artisan migrate` on existing installations) see the imports of everybody, with a filter for the ones that
+*need attention*: an import that stopped with an error (shown with its message), or that was started but made no
+progress for `IMPORT_STALLED_MINUTES` (5), for instance because the browser was closed or no worker is running.
+With `admin.import.manage` an administrator can:
+
+- **Resume** such an import where it stopped. Nothing is imported twice. With a queue worker switched on it goes to the
+  queue again; without one the administrator is sent to the import page, which carries on while it stays open.
+  The objects are still created in the name of the person who uploaded the file.
+- **Remove** an import that is not running, with its files. Objects that were created stay, but can no longer be
+  undone as a whole import.
+- Look at the details, the rows that were skipped and their reasons, and download the skipped rows of anybody.
+
+Resuming and removing are recorded in the audit log (*Import resumed*, *Import removed*).
 
 **In the background (queue worker).** By default the browser drives the import, which needs no extra
 process. Set `IMPORT_QUEUE=true` to let a queue worker run imports instead, so the browser can be closed:

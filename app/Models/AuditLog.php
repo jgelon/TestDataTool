@@ -40,6 +40,8 @@ class AuditLog extends Model
         'dataobject.deleted' => 'Data object deleted',
         'dataobject.imported' => 'Data objects imported',
         'dataobject.import_removed' => 'Imported objects removed',
+        'dataobject.import_resumed' => 'Import resumed',
+        'dataobject.import_discarded' => 'Import removed',
         'claim.created' => 'Data object claimed',
         'claim.released' => 'Object unclaimed',
         'claim.release_requested' => 'Unclaim requested',
