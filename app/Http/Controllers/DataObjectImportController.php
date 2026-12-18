@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DataObjects\DeleteImportedObjects;
 use App\Actions\Imports\ImportFileException;
 use App\Actions\Imports\ProcessCsvImportChunk;
+use App\Actions\Imports\RunCsvImport;
 use App\Actions\Imports\StartCsvImport;
 use App\Models\DataObjectImport;
 use App\Models\DataType;
@@ -108,6 +110,11 @@ class DataObjectImportController extends Controller
 
         $import->forceFill(['mapping' => $mapping, 'status' => DataObjectImport::RUNNING])->save();
 
+        if (RunCsvImport::enabled()) {
+            $import->forceFill(['queued_at' => now()])->save();
+            RunCsvImport::dispatch($import->id);
+        }
+
         return to_route('dataobjects.import.show', $import);
     }
 
@@ -123,6 +130,7 @@ class DataObjectImportController extends Controller
         return view('dataobjects.import.show', [
             'import' => $import->load('dataType'),
             'progress' => $import->progress(),
+            'remaining' => $import->isCompleted() ? $import->objects()->count() : 0,
         ]);
     }
 
@@ -130,6 +138,16 @@ class DataObjectImportController extends Controller
      * Imports the next batch. The page calls this again and again while it shows the progress;
      * without JavaScript the button on the page does the same.
      */
+    /**
+     * The progress, to follow an import that a queue worker is running. Changes nothing.
+     */
+    public function progress(Request $request, DataObjectImport $import): JsonResponse
+    {
+        $this->authorizeImport($request, $import);
+
+        return response()->json($import->progress());
+    }
+
     public function process(Request $request, DataObjectImport $import, ProcessCsvImportChunk $processChunk): JsonResponse|RedirectResponse
     {
         $this->authorizeImport($request, $import);
@@ -142,6 +160,26 @@ class DataObjectImportController extends Controller
         }
 
         return to_route('dataobjects.import.show', $import);
+    }
+
+    /**
+     * Undoes a finished import by deleting the objects it created (not the ones somebody claimed since).
+     */
+    public function destroyObjects(Request $request, DataObjectImport $import, DeleteImportedObjects $deleteImportedObjects): RedirectResponse
+    {
+        $this->authorizeImport($request, $import);
+        $this->authorize('dataobject.delete');
+        abort_unless($import->isCompleted(), 404);
+
+        $result = $deleteImportedObjects->handle($import, $request->user());
+
+        $message = trans_choice('{0} No objects were deleted.|{1} :count imported object was deleted.|[2,*] :count imported objects were deleted.', $result['deleted']);
+
+        if ($result['skipped'] > 0) {
+            $message .= ' '.trans_choice('{1} :count object was kept because it is claimed.|[2,*] :count objects were kept because they are claimed.', $result['skipped']);
+        }
+
+        return to_route('dataobjects.import.show', $import)->with('status', $message);
     }
 
     private function authorizeImport(Request $request, DataObjectImport $import): void

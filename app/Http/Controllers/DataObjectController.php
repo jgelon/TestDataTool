@@ -44,6 +44,7 @@ class DataObjectController extends Controller
     public function list(DataType $dataType): View
     {
         $dataObjects = $dataType->objects()
+            ->with('claim')
             ->latest()
             ->paginate(25)
             ->withQueryString();

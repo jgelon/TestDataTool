@@ -3,6 +3,7 @@
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdminClaimController;
+use App\Http\Controllers\DataObjectBulkController;
 use App\Http\Controllers\DataObjectClaimController;
 use App\Http\Controllers\DataObjectController;
 use App\Http\Controllers\DataObjectImportController;
@@ -69,11 +70,21 @@ Route::middleware(['auth', 'verified'])
     ->name('dataobjects.import.')
     ->group(function () {
         Route::get('/', [DataObjectImportController::class, 'create'])->name('create');
-        Route::post('/', [DataObjectImportController::class, 'store'])->name('store');
+        Route::post('/', [DataObjectImportController::class, 'store'])->middleware('throttle:import-upload')->name('store');
         Route::get('/{import}/mapping', [DataObjectImportController::class, 'mapping'])->whereNumber('import')->name('mapping');
         Route::post('/{import}/mapping', [DataObjectImportController::class, 'saveMapping'])->whereNumber('import')->name('mapping.save');
         Route::get('/{import}', [DataObjectImportController::class, 'show'])->whereNumber('import')->name('show');
+        Route::get('/{import}/progress', [DataObjectImportController::class, 'progress'])->whereNumber('import')->name('progress');
         Route::post('/{import}/process', [DataObjectImportController::class, 'process'])->whereNumber('import')->name('process');
+        Route::delete('/{import}/objects', [DataObjectImportController::class, 'destroyObjects'])->whereNumber('import')->middleware('throttle:bulk-actions')->name('objects.destroy');
+    });
+// Actions on several ticked objects of a list. Registered before the resource, like the import.
+Route::middleware(['auth', 'verified', 'throttle:bulk-actions'])
+    ->prefix('/dataobjects/bulk')
+    ->name('dataobjects.bulk.')
+    ->group(function () {
+        Route::delete('/', [DataObjectBulkController::class, 'destroy'])->name('destroy');
+        Route::post('/claim', [DataObjectBulkController::class, 'claim'])->name('claim');
     });
 Route::resource('dataobjects', DataObjectController::class)
     ->only(['index', 'create', 'store', 'show', 'edit', 'update'])

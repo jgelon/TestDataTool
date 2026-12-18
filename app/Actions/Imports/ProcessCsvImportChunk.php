@@ -84,7 +84,7 @@ class ProcessCsvImportChunk
             fclose($handle);
         }
 
-        $results = $rows === [] ? [] : $this->importDataObjects->handle($dataType, $rows, $import->user);
+        $results = $rows === [] ? [] : $this->importDataObjects->handle($dataType, $rows, $import->user, $import->id);
 
         $created = 0;
         $failed = 0;
