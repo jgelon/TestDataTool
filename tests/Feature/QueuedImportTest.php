@@ -137,6 +137,9 @@ describe('following the progress', function () {
         $import = runningImport(adminUser(), "Name,Full name\nA,a\n");
 
         $this->actingAs(adminUser())->getJson(route('dataobjects.import.progress', $import))->assertNotFound();
-        $this->getJson(route('dataobjects.import.progress', $import))->assertUnauthorized();
+    });
+
+    it('requires authentication', function () {
+        $this->getJson(route('dataobjects.import.progress', 1))->assertUnauthorized();
     });
 });
