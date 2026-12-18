@@ -21,15 +21,16 @@ class ImportDataObjects
 
     /**
      * @param  array<int|string, array{display_name?: mixed, data?: mixed}>  $rows  keyed by a row number or position that is returned with the result
+     * @param  int|null  $importId  the CSV import the objects belong to, if any
      * @return array<int|string, array{status: 'created', id: int}|array{status: 'failed', errors: list<string>}>
      */
-    public function handle(DataType $dataType, array $rows, User $creator): array
+    public function handle(DataType $dataType, array $rows, User $creator, ?int $importId = null): array
     {
         $dataType->loadMissing('properties');
         $rules = DataObjectRules::for($dataType);
         $results = [];
 
-        DataObject::withoutAuditing(function () use ($dataType, $rows, $creator, $rules, &$results): void {
+        DataObject::withoutAuditing(function () use ($dataType, $rows, $creator, $importId, $rules, &$results): void {
             foreach ($rows as $key => $row) {
                 $input = [
                     'display_name' => $row['display_name'] ?? null,
@@ -45,7 +46,7 @@ class ImportDataObjects
                 }
 
                 $validated = $validator->validated();
-                $object = $this->createDataObject->handle($dataType, $validated['display_name'], $validated['data'] ?? [], $creator);
+                $object = $this->createDataObject->handle($dataType, $validated['display_name'], $validated['data'] ?? [], $creator, $importId);
 
                 $results[$key] = ['status' => 'created', 'id' => $object->id];
             }

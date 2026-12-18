@@ -16,6 +16,7 @@ class DataObject extends Model
         'display_name',
         'data',
         'created_by',
+        'data_object_import_id',
     ];
 
     protected $casts = [

@@ -40,7 +40,7 @@ Route::prefix('v1')
         Route::post('dataobjects', [DataObjectController::class, 'store'])
             ->middleware('can:dataobject.create')->name('dataobjects.store');
         Route::post('dataobjects/import', [DataObjectController::class, 'import'])
-            ->middleware('can:dataobject.create')->name('dataobjects.import');
+            ->middleware(['can:dataobject.create', 'throttle:api-import'])->name('dataobjects.import');
         Route::get('dataobjects/{dataObject}', [DataObjectController::class, 'show'])
             ->middleware('can:dataobject.read')->name('dataobjects.show');
         Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])

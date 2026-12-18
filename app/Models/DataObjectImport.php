@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A mass import of data objects from a CSV file, followed step by step so that its
@@ -37,6 +38,7 @@ class DataObjectImport extends Model
         'record_number',
         'errors',
         'completed_at',
+        'queued_at',
     ];
 
     /**
@@ -51,6 +53,7 @@ class DataObjectImport extends Model
             'mapping' => 'array',
             'errors' => 'array',
             'completed_at' => 'datetime',
+            'queued_at' => 'datetime',
         ];
     }
 
@@ -68,6 +71,22 @@ class DataObjectImport extends Model
     public function dataType(): BelongsTo
     {
         return $this->belongsTo(DataType::class);
+    }
+
+    /**
+     * @return HasMany<DataObject, $this>
+     */
+    public function objects(): HasMany
+    {
+        return $this->hasMany(DataObject::class);
+    }
+
+    /**
+     * Whether a queue worker (not the browser) is running the import.
+     */
+    public function isQueued(): bool
+    {
+        return $this->queued_at !== null && ! $this->isCompleted();
     }
 
     public function isCompleted(): bool

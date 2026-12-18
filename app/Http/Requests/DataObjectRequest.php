@@ -37,6 +37,6 @@ class DataObjectRequest extends FormRequest
             ];
         }
 
-        return $rules + DataObjectRules::for($dataType);
+        return $rules + DataObjectRules::for($dataType, $dataObject instanceof DataObject ? $dataObject : null);
     }
 }

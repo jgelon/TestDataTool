@@ -93,7 +93,7 @@ fields: *Test IDs* and *Reason*. An object can be held by one person at a time.
 - Everybody else sees who claimed the object, when, the test IDs and the reason, and
   can use **Ask to unclaim** to send the claimer an email with an optional message.
   The email only names the object masked, links to its details page and has the
-  requester as reply address. It uses the normal Laravel mail settings (`MAIL_MAILER`,
+  requester as reply address (the mailable `App\Mail\ClaimReleaseRequested`). It uses the normal Laravel mail settings (`MAIL_MAILER`,
   `MAIL_HOST`, ... in `.env`); with the default `log` mailer it is only written to the
   log. At most five requests a minute can be sent per user.
 - Every unclaim (on the details page, My data and the administration page) asks for
@@ -135,6 +135,26 @@ simply does not show up where Faker is missing. To have these generators in prod
 too, make Faker a normal dependency with `composer require fakerphp/faker` (this moves it
 from `require-dev` and updates `composer.lock`).
 
+## Working with several objects at once
+
+**Ticking objects in a list.** In the list of a data type (*View objects*) every object has a
+checkbox, and the header has one for all objects on the page. With objects ticked:
+
+- *Claim selected* claims them all with the same test IDs and reason. Objects that somebody
+  else claimed in the meantime are skipped. Each claim gets its own audit line, like a single claim.
+- *Delete selected* (permission `dataobject.delete`, Admin and Super-Admin by default) deletes them
+  after a confirmation in a dialog. **Claimed objects are never deleted this way**: they are somebody's
+  test data, so unclaim them first. Each deleted object gets its own audit line.
+- At most 100 objects at a time; claimed objects cannot be ticked and show a *Claimed* badge.
+
+**Unique values.** A property of a data type can be marked *Unique value*. No two objects of that
+data type may then have the same value for it, on the web form, in the API and in the mass import
+(a CSV row or API object with a value that is taken is skipped and reported). Empty values do not count,
+boolean properties are not checked, and a number matches whether it was stored as text or as a number.
+Editing an object that keeps its own value always works, so objects that were created before the
+setting was switched on (and may contain duplicates) can still be changed. The check looks at the
+values in the database, so two requests at exactly the same moment could still both get through.
+
 ## Mass import of data objects
 
 Users with the `dataobject.create` permission can create many objects at once.
@@ -159,6 +179,24 @@ Notes:
 | `IMPORT_MAX_ROWS` | 10000 | Maximum number of rows with data |
 | `IMPORT_CHUNK_SIZE` | 100 | Rows handled per request |
 | `IMPORT_API_MAX_OBJECTS` | 1000 | Maximum objects in one API request |
+
+**Undoing an import.** When an import is finished, its page offers *Delete the imported objects* to people with
+`dataobject.delete`, for instance after importing the wrong file. Objects that somebody claimed since stay.
+One `dataobject.import_removed` audit line records it. Only objects created by CSV imports from now on
+are linked to their import.
+
+**In the background (queue worker).** By default the browser drives the import, which needs no extra
+process. Set `IMPORT_QUEUE=true` to let a queue worker run imports instead, so the browser can be closed:
+
+- It needs a real queue connection (`QUEUE_CONNECTION=database`, the default in `.env.example`) and a
+  running worker: `php artisan queue:work` (in development, start it next to `composer run dev` if that does not already run one). With
+  `QUEUE_CONNECTION=sync` imports stay in the browser.
+- The import page then follows the progress and says the import runs in the background. When nothing
+  moves for 30 seconds (for instance because no worker is running) it offers *Carry on in this browser*,
+  so an import is never stuck. A worker works for `IMPORT_JOB_SECONDS` (25) at a time and then queues
+  itself again.
+- In the Docker image, `RUN_QUEUE_WORKER=true` starts a worker inside the container, next to the web
+  server (see [Production container](#production-container)).
 
 **Via the API**
 
@@ -305,6 +343,21 @@ document. The document is served to signed-in users only, at
 `/admin/api-docs/openapi.json`, and Swagger UI is bundled with the frontend
 build, so the page needs no external CDN.
 
+## Rate limits
+
+Requests over a limit get a `429` answer with a `Retry-After` header. The limits are per minute and can be
+changed in `.env` (see `config/limits.php`):
+
+| Setting | Default | Applies to |
+| --- | --- | --- |
+| `RATE_LIMIT_API` | 60 | All API requests, per IP address and before authentication, so guessing tokens is limited too |
+| `RATE_LIMIT_API_IMPORT` | 6 | `POST /api/v1/dataobjects/import`, per user (each request can hold many objects) |
+| `RATE_LIMIT_IMPORT_UPLOAD` | 10 | Uploading a CSV file for import, per user |
+| `RATE_LIMIT_BULK` | 20 | Bulk delete and bulk claim, per user |
+
+Fixed limits: 5 *Ask to unclaim* emails a minute per user, 120 search suggestions a minute, and 5 failed sign-ins
+per account and address. Behind a reverse proxy the real client address is used (trusted proxies are enabled).
+
 ## Tests
 
 Run the PHP test suite with:
@@ -363,10 +416,43 @@ appropriate database settings in that file. Do not commit production
 environment files or secrets.
 
 On container startup, the entrypoint runs `php artisan migrate --force` to
-apply pending migrations. If `RUN_SEEDERS=true` is set, it also runs
+apply pending migrations (skip this with `RUN_MIGRATIONS=false`, for a second
+container that shares the database). If `RUN_SEEDERS=true` is set, it also runs
 `php artisan db:seed --force`. Seeding is disabled by default; the sample
 seeders include development accounts and data, so review them before enabling
 seeding in production.
+
+### Queue worker
+
+To run [imports in the background](#mass-import-of-data-objects), set `IMPORT_QUEUE=true` and
+`QUEUE_CONNECTION=database` (the jobs table is created by the migrations) and run a worker in one of two ways:
+
+- **In the same container:** set `RUN_QUEUE_WORKER=true`. The entrypoint starts `php artisan queue:work` as the
+  web server's user next to Apache, restarts it when it stops (it stops itself every hour, so a new version
+  is picked up) and the worker stops with the container. This is the simplest setup.
+- **As its own container**, from the same image, with the same environment, database and storage:
+
+  ```yaml
+  services:
+    app:
+      image: ghcr.io/jgelon/testdatatool:latest
+      env_file: .env.production
+      volumes: [storage:/var/www/html/storage]
+    worker:
+      image: ghcr.io/jgelon/testdatatool:latest
+      command: php artisan queue:work --sleep=3 --tries=1 --max-time=3600
+      env_file: .env.production
+      environment: { RUN_MIGRATIONS: "false" }
+      restart: unless-stopped
+      volumes: [storage:/var/www/html/storage]
+  volumes:
+    storage:
+  ```
+
+  The uploaded CSV files are in `storage/`, so both containers must share it (and an SQLite database file,
+  if you use one; with MySQL they share the database). The default cache and queue drivers use the database.
+
+Without a worker nothing breaks: the import page offers to carry on in the browser.
 
 ## GHCR images
 

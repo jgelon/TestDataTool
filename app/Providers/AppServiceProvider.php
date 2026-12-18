@@ -7,6 +7,8 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use App\Actions\Audit\RecordAudit;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Event;
@@ -47,6 +49,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureSignInTracking();
 
+        $this->configureRateLimiting();
+
         // API tokens are only accepted as a bearer token, never in the URL, where they would end up in logs.
         Auth::viaRequest('api-token', function (Request $request): ?User {
             $plainTextToken = $request->bearerToken();
@@ -65,6 +69,21 @@ class AppServiceProvider extends ServiceProvider
 
             return $token->user->withAccessToken($token);
         });
+    }
+
+    /**
+     * Named limits for the heavier actions (see config/limits.php). They are counted per signed-in
+     * user, falling back to the IP address. The limit of API requests in general is set in the
+     * LimitApiRequests middleware, which runs before authentication.
+     */
+    private function configureRateLimiting(): void
+    {
+        $perUser = fn (string $setting) => fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('limits.'.$setting)))
+            ->by($request->user()?->getAuthIdentifier() ?? $request->ip());
+
+        RateLimiter::for('api-import', $perUser('api_import_per_minute'));
+        RateLimiter::for('import-upload', $perUser('import_upload_per_minute'));
+        RateLimiter::for('bulk-actions', $perUser('bulk_per_minute'));
     }
 
     /**
