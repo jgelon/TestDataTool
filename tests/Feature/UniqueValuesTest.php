@@ -41,9 +41,8 @@ describe('the form', function () {
         $this->actingAs(adminUser());
 
         createUniqueObject($type, 'First', ['number' => 'E-1']);
-        $response = createUniqueObject($type, 'Second', ['number' => 'E-1']);
-
-        expect(session('errors')->first('data.number'))->toContain('Employee number');
+        createUniqueObject($type, 'Second', ['number' => 'E-1'])
+            ->assertSessionHasErrors(['data.number' => 'Another object of this type already has this value for Employee number.']);
     });
 
     it('allows several objects without a value', function () {
