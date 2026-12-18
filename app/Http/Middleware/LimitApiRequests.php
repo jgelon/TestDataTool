@@ -18,20 +18,22 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class LimitApiRequests
 {
-    public const MAX_ATTEMPTS_PER_MINUTE = 60;
-
     public function __construct(private readonly RateLimiter $limiter) {}
 
+    /**
+     * The number of requests per minute is set with RATE_LIMIT_API (config/limits.php).
+     */
     public function handle(Request $request, Closure $next): Response
     {
+        $max = max(1, (int) config('limits.api_per_minute'));
         $key = 'api:'.sha1((string) $request->ip());
 
-        if ($this->limiter->tooManyAttempts($key, self::MAX_ATTEMPTS_PER_MINUTE)) {
+        if ($this->limiter->tooManyAttempts($key, $max)) {
             $retryAfter = $this->limiter->availableIn($key);
 
             throw new ThrottleRequestsException('Too Many Attempts.', headers: [
                 'Retry-After' => $retryAfter,
-                'X-RateLimit-Limit' => self::MAX_ATTEMPTS_PER_MINUTE,
+                'X-RateLimit-Limit' => $max,
                 'X-RateLimit-Remaining' => 0,
             ]);
         }
@@ -41,8 +43,8 @@ class LimitApiRequests
         $response = $next($request);
 
         $response->headers->add([
-            'X-RateLimit-Limit' => self::MAX_ATTEMPTS_PER_MINUTE,
-            'X-RateLimit-Remaining' => $this->limiter->remaining($key, self::MAX_ATTEMPTS_PER_MINUTE),
+            'X-RateLimit-Limit' => $max,
+            'X-RateLimit-Remaining' => $this->limiter->remaining($key, $max),
         ]);
 
         return $response;

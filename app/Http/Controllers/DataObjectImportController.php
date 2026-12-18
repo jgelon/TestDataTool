@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DataObjects\DeleteImportedObjects;
 use App\Actions\Imports\ImportFileException;
 use App\Actions\Imports\ProcessCsvImportChunk;
+use App\Jobs\RunCsvImport;
 use App\Actions\Imports\StartCsvImport;
 use App\Models\DataObjectImport;
 use App\Models\DataType;
@@ -12,9 +14,12 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Mass import of data objects from a CSV file, in steps: choose the data type and upload the
@@ -38,6 +43,13 @@ class DataObjectImportController extends Controller
             'selectedDataType' => $validated['data_type'] ?? null,
             'maxFileKb' => config('import.max_file_kb'),
             'maxRows' => config('import.max_rows'),
+            'recent' => DataObjectImport::query()
+                ->with('dataType')
+                ->where('user_id', $request->user()->id)
+                ->where('status', '!=', DataObjectImport::UPLOADED)
+                ->latest('id')
+                ->limit(5)
+                ->get(),
         ]);
     }
 
@@ -108,22 +120,42 @@ class DataObjectImportController extends Controller
 
         $import->forceFill(['mapping' => $mapping, 'status' => DataObjectImport::RUNNING])->save();
 
+        if (RunCsvImport::enabled()) {
+            $import->forceFill(['queued_at' => now()])->save();
+            RunCsvImport::dispatch($import->id);
+        }
+
         return to_route('dataobjects.import.show', $import);
     }
 
     /** Step 3: progress and result. */
     public function show(Request $request, DataObjectImport $import): View|RedirectResponse
     {
-        $this->authorizeImport($request, $import);
+        $this->authorizeImportAccess($request, $import);
+
+        $isOwner = $import->user_id === $request->user()->id;
 
         if ($import->status === DataObjectImport::UPLOADED) {
-            return to_route('dataobjects.import.mapping', $import);
+            // Only the person who uploaded the file can link its columns.
+            return $isOwner ? to_route('dataobjects.import.mapping', $import) : to_route('admin.imports.show', $import);
         }
 
         return view('dataobjects.import.show', [
             'import' => $import->load('dataType'),
+            'isOwner' => $isOwner,
             'progress' => $import->progress(),
+            'remaining' => $import->isCompleted() ? $import->objects()->count() : 0,
         ]);
+    }
+
+    /**
+     * The progress, to follow an import that a queue worker is running. Changes nothing.
+     */
+    public function progress(Request $request, DataObjectImport $import): JsonResponse
+    {
+        $this->authorizeImportAccess($request, $import);
+
+        return response()->json($import->progress());
     }
 
     /**
@@ -132,7 +164,7 @@ class DataObjectImportController extends Controller
      */
     public function process(Request $request, DataObjectImport $import, ProcessCsvImportChunk $processChunk): JsonResponse|RedirectResponse
     {
-        $this->authorizeImport($request, $import);
+        $this->authorizeImportAccess($request, $import);
         abort_if($import->status === DataObjectImport::UPLOADED, 404);
 
         $import = $processChunk->handle($import);
@@ -142,6 +174,56 @@ class DataObjectImportController extends Controller
         }
 
         return to_route('dataobjects.import.show', $import);
+    }
+
+    /**
+     * Undoes a finished import by deleting the objects it created (not the ones somebody claimed since).
+     */
+    public function destroyObjects(Request $request, DataObjectImport $import, DeleteImportedObjects $deleteImportedObjects): RedirectResponse
+    {
+        $this->authorizeImport($request, $import);
+        $this->authorize('dataobject.bulk_delete');
+        abort_unless($import->isCompleted(), 404);
+
+        $result = $deleteImportedObjects->handle($import, $request->user());
+
+        $message = trans_choice('{0} No objects were deleted.|{1} :count imported object was deleted.|[2,*] :count imported objects were deleted.', $result['deleted']);
+
+        if ($result['skipped'] > 0) {
+            $message .= ' '.trans_choice('{1} :count object was kept because it is claimed.|[2,*] :count objects were kept because they are claimed.', $result['skipped']);
+        }
+
+        return to_route('dataobjects.import.show', $import)->with('status', $message);
+    }
+
+    /**
+     * The rows that were skipped, as a CSV file with the reason added, to fix and import again.
+     */
+    public function skipped(Request $request, DataObjectImport $import): StreamedResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user->can('admin.import.read') || ($user->can('dataobject.create') && $import->user_id === $user->id),
+            404,
+        );
+        abort_unless($import->hasSkippedFile(), 404);
+
+        $name = Str::slug(pathinfo($import->original_name, PATHINFO_FILENAME)) ?: 'import';
+
+        return Storage::disk('local')->download($import->failed_file_path, $name.'-skipped.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Administrators who may manage imports can follow and carry on any import, to restart a stalled one.
+     */
+    private function authorizeImportAccess(Request $request, DataObjectImport $import): void
+    {
+        if ($request->user()->can('admin.import.manage')) {
+            return;
+        }
+
+        $this->authorizeImport($request, $import);
     }
 
     private function authorizeImport(Request $request, DataObjectImport $import): void
