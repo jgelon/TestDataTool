@@ -1,0 +1,63 @@
+# API
+
+Everything testers do in the web interface for data types, objects and searching is also available as a REST API under
+`/api/v1`, for instance to prepare test data from a pipeline.
+
+**Interactive documentation** (Swagger UI) is at `/admin/api-docs`, linked from the **Administration** menu for every signed-in
+person. Create a token, enter it under **Authorize**, and try the requests from the page.
+
+## Tokens
+
+Create a personal access token under **your name → API tokens** (you are asked for your password) or on the command line:
+
+```bash
+php artisan api:token you@example.com --scope=write --days=90 --name="CI pipeline"
+php artisan api:token you@example.com --revoke      # revoke all tokens of the user
+```
+
+- A token is shown once. Send it as `Authorization: Bearer <token>`; tokens in the URL are not accepted.
+- A **read** token can only make `GET` requests; a **write** token can do everything the owner may do.
+- A token has the permissions of its owner, the same as in the web interface. Up to 25 active tokens per user.
+- Tokens expire (7 to 365 days) and can be revoked on the same page.
+
+## Endpoints
+
+| Method and path | Needs | What it does |
+| --- | --- | --- |
+| `GET /api/v1/datatypes`, `GET /api/v1/datatypes/{id}` | a token | List and show data types with their properties |
+| `POST /api/v1/datatypes` | `datatype.create` | Create a data type |
+| `PUT /api/v1/datatypes/{id}` | `datatype.update` | Change a data type |
+| `DELETE /api/v1/datatypes/{id}` | `datatype.delete` | Delete a data type and its objects |
+| `GET /api/v1/dataobjects` | `dataobject.read` | List objects (names only), `?data_type=`, `?per_page=` (max 100) |
+| `GET /api/v1/dataobjects/{id}` | `dataobject.read` | Show an object with its values |
+| `POST /api/v1/dataobjects` | `dataobject.create` | Create an object |
+| `PUT /api/v1/dataobjects/{id}` | `dataobject.update` | Change an object |
+| `POST /api/v1/dataobjects/import` | `dataobject.create` | Create many objects, see [Importing data](importing.md#through-the-api) |
+| `GET /api/v1/search` | a token | Search the objects of one data type (masked, like the web) |
+
+Creating an object:
+
+```bash
+curl -X POST https://tdt.example.com/api/v1/dataobjects \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"data_type_id": 1, "display_name": "Avery", "data": {"full_name": "Avery Jansen", "active": true}}'
+```
+
+Searching: `data_type` is required, plus a value and/or filters. Claimed objects are left out unless you pass `include_claimed=1`.
+
+```bash
+curl -G https://tdt.example.com/api/v1/search -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "data_type=1" --data-urlencode "q=Avery" \
+  --data-urlencode "filters[country][]=Netherlands" \
+  --data-urlencode "ranges[birthday][from]=1990-01-01" --data-urlencode "ranges[birthday][to]=1999-12-31"
+```
+
+Errors are JSON: `401` (no valid token), `403` (no permission, or a read token for a write), `404`, `422` (validation, with the
+messages per field) and `429` (too many requests).
+
+## Limits
+
+Requests over a limit get a `429` with a `Retry-After` header. Defaults, per minute (see [Configuration](configuration.md#rate-limits)):
+
+- 60 requests per IP address for the whole API,
+- 6 requests per user for `POST /api/v1/dataobjects/import`, with at most 1000 objects each.
