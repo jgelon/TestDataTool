@@ -20,7 +20,7 @@ return [
     /* Most objects in one request to the API. */
     'api_max_objects' => (int) env('IMPORT_API_MAX_OBJECTS', 1000),
 
-    /* Run CSV imports on a queue worker instead of in the browser (needs `php artisan queue:work`, see the README). */
+    /* Run CSV imports on a queue worker instead of in the browser (needs `php artisan queue:work`, see docs/deployment.md). */
     'queue' => (bool) env('IMPORT_QUEUE', false),
 
     /* Seconds a queued import works before it queues itself again. */
