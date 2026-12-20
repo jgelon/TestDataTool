@@ -4,6 +4,7 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdminClaimController;
 use App\Http\Controllers\AdminImportController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataObjectBulkController;
 use App\Http\Controllers\DataObjectClaimController;
 use App\Http\Controllers\DataObjectController;
@@ -29,6 +30,7 @@ Route::get('/', function () {
         'dataTypeCount' => DataType::query()->count(),
         'dataTypePropertyCount' => DataTypeProperty::query()->count(),
         'dataObjectCount' => DataObject::query()->count(),
+        'availableCount' => DataObject::query()->whereDoesntHave('claim')->count(),
     ]);
 })->name('home');
 
@@ -42,9 +44,7 @@ Route::post('/language', function (Request $request): RedirectResponse {
     return back();
 })->name('language.switch');
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
