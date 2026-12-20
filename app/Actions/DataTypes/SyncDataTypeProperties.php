@@ -82,6 +82,7 @@ class SyncDataTypeProperties
             'control_type' => $property['control_type'],
             'required' => $property['required'] ?? false,
             'searchable' => $property['searchable'] ?? true,
+            'show_in_results' => $property['show_in_results'] ?? true,
             'sortable' => $property['sortable'] ?? false,
             'unique_value' => $property['unique_value'] ?? false,
             'masked' => $property['masked'] ?? false,
@@ -111,7 +112,7 @@ class SyncDataTypeProperties
 
             $fields = [];
 
-            foreach (['name', 'display_name', 'storage_type', 'control_type', 'required', 'searchable', 'sortable', 'unique_value', 'masked', 'options'] as $field) {
+            foreach (['name', 'display_name', 'storage_type', 'control_type', 'required', 'searchable', 'show_in_results', 'sortable', 'unique_value', 'masked', 'options'] as $field) {
                 $from = $old->getAttribute($field);
                 $to = $property->getAttribute($field);
 
