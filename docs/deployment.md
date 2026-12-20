@@ -5,8 +5,11 @@ How to run TestDataTool for other people. The first start is described in [Insta
 
 ## The container
 
-The image `ghcr.io/jgelon/testdatatool:latest` listens on port 80. Every successful push to `main` publishes it, tagged `latest` and
-with the build number (`ghcr.io/jgelon/testdatatool:<run-number>`). Use a number to pin a version.
+The image `ghcr.io/jgelon/testdatatool:latest` listens on port 80. Every push to `main` that adds changes publishes it, tagged `latest` and
+with its version (`ghcr.io/jgelon/testdatatool:<version>`, for example `0.2.0`). Use a version to pin it. The version is worked out
+from the git history and also becomes a `v<version>` tag and a GitHub release; a merged `feature/*` branch raises the minor number,
+`breaking/*` the major number and anything else the patch number. Put `+semver: major`, `+semver: minor`, `+semver: patch` or
+`+semver: none` in the pull request title to choose differently.
 
 ```bash
 docker run -d --name testdatatool --restart unless-stopped -p 8080:80 \
