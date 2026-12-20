@@ -14,6 +14,10 @@ RUN npm run build
 
 FROM php:8.5-apache
 
+# The version is set by the build (see .github/workflows/ci.yml); a local build is "dev".
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates libonig-dev libsqlite3-dev unzip \
     && for extension in mbstring pdo_mysql pdo_sqlite; do \

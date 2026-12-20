@@ -49,16 +49,36 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
+    # Two pushes right after each other must not work out the same version.
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          # The version is worked out from the tags and the history.
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+
+      # Empty when nothing was merged since the latest tag (for example when a run is repeated).
+      - name: Determine version
+        id: version
+        run: echo "number=$(php .github/scripts/next-version.php)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
+        if: steps.version.outputs.number != ''
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
+        if: steps.version.outputs.number != ''
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -66,18 +86,29 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Generate image tags
+        if: steps.version.outputs.number != ''
         id: meta
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=${{ github.run_number }}
+            type=raw,value=${{ steps.version.outputs.number }}
             type=raw,value=latest
 
       - name: Build and push image
+        if: steps.version.outputs.number != ''
         uses: docker/build-push-action@v7
         with:
           context: .
           push: true
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.number }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      # Tagging comes last, so a failed build does not use up a version number.
+      - name: Tag and release
+        if: steps.version.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "v${{ steps.version.outputs.number }}" --target "$GITHUB_SHA" --generate-notes
