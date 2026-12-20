@@ -493,3 +493,63 @@ describe('confirming an unclaim', function () {
         $this->actingAs($me)->get(route('search.show', $object))->assertOk()->assertSee('confirm-unclaim', false);
     });
 });
+
+describe('the wait between unclaim emails', function () {
+    it('sends one email, then blocks another for the same claim for 24 hours', function () {
+        Mail::fake();
+        $requester = User::factory()->create();
+        $object = claimableObject();
+        $claim = claim($object, User::factory()->create());
+
+        $this->actingAs($requester)->post(route('claims.request-release', $object))->assertSessionHas('status');
+        expect($claim->refresh()->release_requested_at)->not->toBeNull();
+
+        $this->actingAs($requester)->post(route('claims.request-release', $object))->assertSessionHasErrors('message');
+        $this->actingAs(adminUser())->post(route('claims.request-release', $object))->assertSessionHasErrors('message');
+        Mail::assertSent(ClaimReleaseRequested::class, 1);
+
+        $this->travel(25)->hours();
+
+        $this->actingAs($requester)->post(route('claims.request-release', $object))->assertSessionHas('status');
+        Mail::assertSent(ClaimReleaseRequested::class, 2);
+    });
+
+    it('follows the configured number of hours, and zero turns the wait off', function () {
+        Mail::fake();
+        $requester = User::factory()->create();
+        $object = claimableObject();
+        claim($object, User::factory()->create());
+
+        config(['limits.release_request_cooldown_hours' => 2]);
+        $this->actingAs($requester)->post(route('claims.request-release', $object));
+        $this->travel(3)->hours();
+        $this->actingAs($requester)->post(route('claims.request-release', $object))->assertSessionHas('status');
+
+        config(['limits.release_request_cooldown_hours' => 0]);
+        $this->actingAs($requester)->post(route('claims.request-release', $object))->assertSessionHas('status');
+        Mail::assertSent(ClaimReleaseRequested::class, 3);
+    });
+
+    it('lets an administrator ask too, and shows the last request above the buttons to everyone', function () {
+        Mail::fake();
+        $owner = User::factory()->create();
+        $object = claimableObject();
+        claim($object, $owner);
+
+        $this->actingAs(adminUser())->get(route('search.show', $object))
+            ->assertSee('Ask to unclaim')
+            ->assertSee('Unclaim')
+            ->assertDontSee('Last unclaim request sent');
+
+        $this->actingAs(adminUser())->post(route('claims.request-release', $object))->assertSessionHas('status');
+
+        $this->actingAs(adminUser())->get(route('search.show', $object))
+            ->assertSee('Last unclaim request sent')
+            ->assertSee('Another request can be sent')
+            ->assertSee('disabled', false);
+
+        $this->actingAs($owner)->get(route('search.show', $object))
+            ->assertSee('Last unclaim request sent')
+            ->assertDontSee('Ask to unclaim');
+    });
+});

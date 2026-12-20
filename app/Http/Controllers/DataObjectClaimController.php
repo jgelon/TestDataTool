@@ -9,6 +9,7 @@ use App\Actions\Claims\RequestClaimRelease;
 use App\Models\DataObject;
 use App\Models\DataObjectClaim;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -60,6 +61,15 @@ class DataObjectClaimController extends Controller
         $claim = $dataObject->claim;
 
         abort_if($claim === null || $claim->user_id === $request->user()->id, 404);
+
+        if (($availableAt = $claim->releaseRequestAvailableAt()) !== null) {
+            return redirect()
+                ->route('search.show', $dataObject)
+                ->withErrors(['message' => __('A request was already sent :time ago. Another one can be sent in :wait.', [
+                    'time' => $claim->release_requested_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
+                    'wait' => $availableAt->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
+                ])]);
+        }
 
         $requestClaimRelease->handle($claim, $request->user(), $validated['message'] ?? null);
 

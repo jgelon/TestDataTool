@@ -24,4 +24,7 @@ return [
 
     // Bulk delete and bulk claim of objects, per user.
     'bulk_per_minute' => (int) env('RATE_LIMIT_BULK', 20),
+
+    // Hours after an "ask to unclaim" email before another one can be sent for the same claim. 0 turns the wait off.
+    'release_request_cooldown_hours' => (int) env('CLAIM_RELEASE_REQUEST_COOLDOWN_HOURS', 24),
 ];

@@ -107,6 +107,19 @@
                         </div>
                     </dl>
 
+                    @php($availableAt = $claim->releaseRequestAvailableAt())
+                    @if ($claim->release_requested_at)
+                        <p class="mt-5 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900/40 dark:text-gray-300" role="status">
+                            {{ __('Last unclaim request sent: :time', ['time' => $claim->release_requested_at->diffForHumans()]) }}
+                            <time datetime="{{ $claim->release_requested_at->toIso8601String() }}" title="{{ $claim->release_requested_at->format('M j, Y H:i') }}" class="sr-only">{{ $claim->release_requested_at->format('M j, Y H:i') }}</time>
+                            @if ($availableAt && ! $mine)
+                                <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                                    {{ __('Another request can be sent :time.', ['time' => $availableAt->diffForHumans()]) }}
+                                </span>
+                            @endif
+                        </p>
+                    @endif
+
                     @can('release', $claim)
                         <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-unclaim')"
                             class="mt-5 inline-flex items-center justify-center rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-600">
@@ -120,7 +133,9 @@
                                 : __('The claim of :user is removed. The object shows up in the search results again.', ['user' => $claim->user?->name ?? __('Unknown')])"
                             :action="route('claims.destroy', $claim)" method="DELETE"
                             :confirm="__('Unclaim')" />
-                    @else
+                    @endcan
+
+                    @unless ($mine)
                         <form method="POST" action="{{ route('claims.request-release', $dataObject) }}"
                             class="mt-5 flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
                             @csrf
@@ -136,13 +151,13 @@
                                 @enderror
                             </div>
                             <div>
-                                <button type="submit"
-                                    class="inline-flex items-center justify-center rounded-lg border border-blue-700 px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-blue-300 dark:text-blue-300 dark:hover:bg-gray-700">
+                                <button type="submit" @disabled($availableAt !== null)
+                                    class="inline-flex items-center justify-center rounded-lg border border-blue-700 px-4 py-2.5 disabled:cursor-not-allowed disabled:opacity-50 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-blue-300 dark:text-blue-300 dark:hover:bg-gray-700">
                                     {{ __('Ask to unclaim') }}
                                 </button>
                             </div>
                         </form>
-                    @endcan
+                    @endunless
                 @endif
             </section>
         </div>
