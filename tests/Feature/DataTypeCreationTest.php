@@ -400,3 +400,35 @@ it('deletes a data type and its related properties and data objects', function (
     $this->assertDatabaseMissing('data_type_properties', ['id' => $property->id]);
     $this->assertDatabaseMissing('data_objects', ['id' => $dataObject->id]);
 });
+
+it('stores flags that are switched off, also the ones that default to on', function () {
+    $dataType = DataType::query()->create(['name' => 'flags', 'display_name' => 'Flags']);
+    $property = $dataType->properties()->create([
+        'name' => 'email', 'display_name' => 'Email', 'storage_type' => 'string', 'control_type' => 'textbox',
+        'searchable' => true, 'show_in_results' => true,
+    ]);
+
+    // The form sends "0" for an unchecked box, followed by "1" for a checked one.
+    $this->actingAs(adminUser())->put(route('datatypes.update', $dataType), [
+        'name' => 'flags',
+        'display_name' => 'Flags',
+        'properties' => [[
+            'id' => $property->id, 'name' => 'email', 'display_name' => 'Email',
+            'storage_type' => 'string', 'control_type' => 'textbox',
+            'required' => '0', 'searchable' => '0', 'show_in_results' => '0', 'sortable' => '1', 'unique_value' => '0', 'masked' => '0',
+        ]],
+    ])->assertRedirect(route('datatypes.index'));
+
+    $property->refresh();
+
+    expect($property->searchable)->toBeFalse()
+        ->and($property->show_in_results)->toBeFalse()
+        ->and($property->sortable)->toBeTrue();
+});
+
+it('shows the results option on the data type form', function () {
+    $this->actingAs(adminUser())->get(route('datatypes.create'))
+        ->assertOk()
+        ->assertSee('Show in search results')
+        ->assertSee('value="0"', false);
+});
