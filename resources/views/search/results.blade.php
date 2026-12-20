@@ -26,6 +26,11 @@
                     {{ __('Your search') }}
                 </h3>
                 <ul class="mt-3 flex flex-wrap gap-2">
+                    @if ($term === null && $criteria->isEmpty())
+                        <li class="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-800 dark:bg-gray-700 dark:text-gray-100">
+                            {{ __('All objects of this data type') }}
+                        </li>
+                    @endif
                     @if ($term !== null)
                         <li class="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-800 dark:bg-gray-700 dark:text-gray-100">
                             <span class="font-semibold">{{ __('Search value') }}:</span> {{ $term }}

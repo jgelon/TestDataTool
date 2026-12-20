@@ -95,13 +95,6 @@ class SearchController extends Controller
         $filters = $request->filterValues($dataType);
         $ranges = $request->rangeValues($dataType);
 
-        if ($term === null && $filters === [] && $ranges === []) {
-            return redirect()
-                ->route('search.index', ['data_type' => $dataType->id])
-                ->withInput()
-                ->withErrors(['q' => __('Enter a search value or choose at least one filter.')]);
-        }
-
         $results = $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges, $request->includeClaimed())->withQueryString();
 
         $criteria = $dataType->properties

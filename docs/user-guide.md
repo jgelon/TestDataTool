@@ -42,8 +42,8 @@ A **data object** is one record of a data type: a name plus a value for each pro
 
 ## Searching
 
-Under **Search Data** you choose a data type and then enter a search value and/or set filters (the properties that
-are marked *Include in search*). Free-text filters suggest values while you type, dropdowns offer their options and
+Under **Search Data** you choose a data type and then enter a search value and/or set filters (both are optional: searching with nothing filled in lists every object) on the properties that
+are marked *Include in search*. Free-text filters suggest values while you type, dropdowns offer their options and
 dates take a from/to range.
 
 - Results never show everything: the name of an object and the *masked* properties are partly hidden. The hiding is

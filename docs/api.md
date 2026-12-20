@@ -43,7 +43,7 @@ curl -X POST https://tdt.example.com/api/v1/dataobjects \
   -d '{"data_type_id": 1, "display_name": "Avery", "data": {"full_name": "Avery Jansen", "active": true}}'
 ```
 
-Searching: `data_type` is required, plus a value and/or filters. Claimed objects are left out unless you pass `include_claimed=1`.
+Searching: `data_type` is required; a value and filters are optional (without them every unclaimed object is returned, paginated). Claimed objects are left out unless you pass `include_claimed=1`.
 
 ```bash
 curl -G https://tdt.example.com/api/v1/search -H "Authorization: Bearer $TOKEN" \
