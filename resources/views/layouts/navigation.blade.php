@@ -212,12 +212,12 @@
                     </div>
                 </div>
 
-                <div x-data="themeSwitcher" class="relative">
+                <div x-data="themeSwitcher(@js(['light' => __('Light'), 'dark' => __('Dark'), 'system' => __('System')]))" class="relative">
                     <button type="button"
                             @click="isOpen = ! isOpen"
                             @keydown.escape.window="isOpen = false"
                             :aria-expanded="isOpen"
-                            :aria-label="'Appearance: ' + currentThemeLabel()"
+                            :aria-label="@js(__('Appearance')) + ': ' + currentThemeLabel()"
                             aria-haspopup="true"
                             class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
                         <x-icons.sun x-cloak x-show="theme === 'light'" aria-hidden="true" class="h-4 w-4" />
@@ -231,7 +231,7 @@
                          @click.outside="isOpen = false"
                          class="absolute right-0 z-50 mt-2 w-52 rounded-lg border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-700 dark:bg-gray-800">
                         <p class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                            Appearance
+                            {{ __('Appearance') }}
                         </p>
 
                         <button type="button"
@@ -239,7 +239,7 @@
                                 :aria-pressed="theme === 'light'"
                                 class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             <x-icons.sun aria-hidden="true" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                            <span>Light</span>
+                            <span>{{ __('Light') }}</span>
                             <svg x-show="theme === 'light'" aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
                             </svg>
@@ -250,7 +250,7 @@
                                 :aria-pressed="theme === 'dark'"
                                 class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             <x-icons.moon aria-hidden="true" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                            <span>Dark</span>
+                            <span>{{ __('Dark') }}</span>
                             <svg x-show="theme === 'dark'" aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
                             </svg>
@@ -261,7 +261,7 @@
                                 :aria-pressed="theme === 'system'"
                                 class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-gray-200 dark:hover:bg-gray-700">
                             <x-icons.monitor aria-hidden="true" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                            <span>System</span>
+                            <span>{{ __('System') }}</span>
                             <svg x-show="theme === 'system'" aria-hidden="true" class="ml-auto h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
                             </svg>
