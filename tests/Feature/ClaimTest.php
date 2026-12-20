@@ -1,10 +1,12 @@
 <?php
 
+use App\Mail\ClaimReleaseRequested;
 use App\Models\AuditLog;
 use App\Models\DataObject;
 use App\Models\DataObjectClaim;
 use App\Models\DataType;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 
 function claimableObject(string $name = 'Customer A', array $data = ['full_name' => 'Avery Jansen', 'country' => 'Netherlands']): DataObject
@@ -164,13 +166,13 @@ describe('who sees what on a claimed object', function () {
             ->assertDontSee(route('claims.destroy', $object->claim), false);
     });
 
-    it('gives administrators with admin.claim.delete an unclaim button', function () {
+    it('gives administrators with admin.claim.delete an unclaim button, next to the ask form', function () {
         $object = claimableObject();
         claim($object, User::factory()->create());
 
         $this->actingAs(adminUser())->get(route('search.show', $object))
             ->assertSee(route('claims.destroy', $object->claim), false)
-            ->assertDontSee('Ask to unclaim');
+            ->assertSee('Ask to unclaim');
     });
 
     it('gives admin.claim.delete to Admin and Super-Admin only by default', function () {
