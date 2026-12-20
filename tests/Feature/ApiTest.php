@@ -345,13 +345,13 @@ it('searches by value and several filter values', function () {
         ->assertJsonCount(2, 'data');
 });
 
-it('requires a search value or filter and a known data type', function () {
+it('requires a known data type, and lists everything without a value or filter', function () {
     $dataType = makeApiPerson();
     $user = User::factory()->create();
 
     apiAs($user)->getJson('/api/v1/search?data_type='.$dataType->id)
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('q');
+        ->assertOk()
+        ->assertJsonStructure(['data']);
 
     apiAs($user)->getJson('/api/v1/search?q=x')
         ->assertUnprocessable()
