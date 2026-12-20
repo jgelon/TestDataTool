@@ -53,6 +53,7 @@ describe('the web application', function () {
 
     it('limits the number of requests to unclaim an object', function () {
         Mail::fake();
+        config(['limits.release_request_cooldown_hours' => 0]);
         $requester = User::factory()->create();
         $object = claimableObject();
         claim($object, User::factory()->create());

@@ -15,7 +15,8 @@ class RequestClaimRelease
 
     /**
      * Asks the person who claimed an object, by email, to unclaim it. Replying to the
-     * email goes to the requester. The object is only named by its masked name.
+     * email goes to the requester. The object is only named by its masked name. Whether
+     * another email may be sent yet is up to the caller (see DataObjectClaim::releaseRequestAvailableAt).
      */
     public function handle(DataObjectClaim $claim, User $requester, ?string $message = null): void
     {
@@ -27,6 +28,8 @@ class RequestClaimRelease
         $message = filled($message) ? trim($message) : null;
 
         Mail::to($claimer->email, $claimer->name)->send(new ClaimReleaseRequested($claim, $requester, $maskedName, $message));
+
+        $claim->forceFill(['release_requested_at' => now()])->save();
 
         $this->recordAudit->handle('claim.release_requested', $dataObject, array_filter([
             'claimed_by' => $claimer->name.' ('.$claimer->email.')',

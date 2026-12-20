@@ -74,7 +74,9 @@ person at a time.
   use *Unclaim all*. On the details page of an object you can also *Unclaim* it.
 - When you open an object that somebody else claimed, you see who claimed it, when, the test IDs and the reason. **Ask to
   unclaim** sends them an email with an optional message. The mail only names the object in masked form and
-  has you as the reply address. (At most five requests a minute.)
+  has you as the reply address. Above the button you see when the last request was sent; after a request, the next one
+  for the same claim has to wait 24 hours (`CLAIM_RELEASE_REQUEST_COOLDOWN_HOURS`). Administrators can ask too, next to unclaiming
+  directly.
 - Administrators with the right permission can unclaim any claim, and clear claims in bulk, for instance after a reset of
   a test environment ([Administration](administration.md#claims)).
 
