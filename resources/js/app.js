@@ -34,7 +34,7 @@ window.addEventListener('storage', (event) => {
 
 window.Alpine = Alpine;
 
-Alpine.data('themeSwitcher', () => ({
+Alpine.data('themeSwitcher', (labels = {}) => ({
     theme: getThemePreference(),
     isOpen: false,
 
@@ -61,13 +61,7 @@ Alpine.data('themeSwitcher', () => ({
     },
 
     currentThemeLabel() {
-        const labels = {
-            light: 'Light',
-            dark: 'Dark',
-            system: 'System',
-        };
-
-        return labels[this.theme];
+        return labels[this.theme] ?? this.theme;
     },
 
     applyTheme() {

@@ -4,6 +4,14 @@ What you can see and do depends on your role. If a menu item or button described
 ask an administrator for the permission (see [Administration](administration.md#roles-and-permissions)).
 The language (English or Dutch) can be switched in the top bar.
 
+## Dashboard
+
+After signing in you land on the dashboard: how many data types and objects exist, how many are still available
+and how many are claimed (and how many by you), your five latest claims, and the data types with a quick link to
+search them. Depending on your permissions it also shows your latest imports, quick actions, and for
+administrators the latest claims of everyone, recent audit activity and a warning when an import is stalled or failed.
+While there are no data types yet it shows a short quick start instead.
+
 ## Data types
 
 A **data type** describes a kind of test data, for instance *Customer*. It is made under
@@ -48,6 +56,8 @@ dates take a from/to range.
 
 - Results never show everything: the name of an object and the *masked* properties are partly hidden. The hiding is
   done on the server, so the real values are not in the page.
+- **Refine search** on the results page opens the same search value and filters, filled in with your current search.
+  Change them and choose *Update results*; *Modify search* goes back to the full search window.
 - **View details** opens an object, still masked.
 - Claimed objects are left out of the results. Switch on **Include claimed objects** in the search window to see them
   anyway; they are marked *Claimed by …*.

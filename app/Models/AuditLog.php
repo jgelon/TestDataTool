@@ -137,7 +137,7 @@ class AuditLog extends Model
         $lines = [];
 
         foreach ((array) $this->properties as $key => $value) {
-            $lines[] = ucfirst(str_replace('_', ' ', (string) $key)).': '.$this->format($value);
+            $lines[] = __(ucfirst(str_replace('_', ' ', (string) $key))).': '.$this->format($value);
         }
 
         return $lines;
@@ -147,7 +147,7 @@ class AuditLog extends Model
     {
         if (is_array($value)) {
             return collect($value)
-                ->map(fn (mixed $item, int|string $key): string => (is_int($key) ? '' : $key.': ').$this->format($item))
+                ->map(fn (mixed $item, int|string $key): string => (is_int($key) ? '' : __(ucfirst(str_replace('_', ' ', (string) $key))).': ').$this->format($item))
                 ->implode(', ');
         }
 
