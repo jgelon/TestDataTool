@@ -115,7 +115,7 @@
                     </span>
                 </div>
 
-                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                         <p class="text-sm font-medium text-gray-600 dark:text-gray-300">Data types</p>
                         <p class="mt-3 text-3xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ number_format($dataTypeCount) }}</p>
@@ -130,6 +130,11 @@
                         <p class="text-sm font-medium text-gray-600 dark:text-gray-300">Test records</p>
                         <p class="mt-3 text-3xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ number_format($dataObjectCount) }}</p>
                         <p class="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400">Data objects currently stored in the app.</p>
+                    </article>
+                    <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
+                        <p class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ __('Available records') }}</p>
+                        <p class="mt-3 text-3xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ number_format($availableCount) }}</p>
+                        <p class="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ __('Records nobody has claimed yet.') }}</p>
                     </article>
                 </div>
             </section>
@@ -148,23 +153,23 @@
                 <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
                     <article class="rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">01</span>
-                        <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-white">Model your data</h3>
+                        <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-white">{{ __('Model your data') }}</h3>
                         <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                            Create data types that reflect the records your application needs to handle.
+                            {{ __('Create data types that reflect the records your application needs to handle.') }}
                         </p>
                     </article>
                     <article class="rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">02</span>
-                        <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-white">Define field rules</h3>
+                        <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-white">{{ __('Add or import records') }}</h3>
                         <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                            Specify formats, required values, unique fields, and controlled options.
+                            {{ __('Create objects by hand, generate values, or import a whole CSV file or API batch.') }}
                         </p>
                     </article>
                     <article class="rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800">
                         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">03</span>
-                        <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-white">Prepare records</h3>
+                        <h3 class="mt-5 text-base font-semibold text-gray-900 dark:text-white">{{ __('Search and claim') }}</h3>
                         <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                            Use a shared structure as the starting point for your development and QA data.
+                            {{ __('Testers find a record, claim it, and nobody else gets the same data until it is released.') }}
                         </p>
                     </article>
                 </div>
