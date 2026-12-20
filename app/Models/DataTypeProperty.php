@@ -16,6 +16,7 @@ class DataTypeProperty extends Model
         'control_type',
         'required',
         'searchable',
+        'show_in_results',
         'sortable',
         'unique_value',
         'masked',
@@ -26,6 +27,7 @@ class DataTypeProperty extends Model
     protected $casts = [
         'required' => 'boolean',
         'searchable' => 'boolean',
+        'show_in_results' => 'boolean',
         'sortable' => 'boolean',
         'unique_value' => 'boolean',
         'masked' => 'boolean',

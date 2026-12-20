@@ -381,3 +381,22 @@ it('does not suggest values of masked properties', function () {
         ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'full_name', 'q' => 'A']))
         ->assertNotFound();
 });
+
+it('lists only the properties marked to show in the results, but all of them on the details page', function () {
+    $type = makeSearchType();
+    $type->properties()->where('name', 'country')->update(['show_in_results' => false]);
+
+    searchResults($type, ['q' => 'Avery'])
+        ->assertOk()
+        ->assertSee('Full name')
+        ->assertDontSee('Country')
+        ->assertDontSee('Netherlands');
+
+    $object = $type->objects()->where('display_name', 'Customer A')->firstOrFail();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('search.show', $object))
+        ->assertOk()
+        ->assertSee('Country')
+        ->assertSee('Netherlands');
+});
