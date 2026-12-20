@@ -8,7 +8,6 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Resources\SearchResultResource;
 use App\Models\DataType;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Validation\ValidationException;
 
 class SearchController extends Controller
 {
@@ -28,12 +27,6 @@ class SearchController extends Controller
         $term = $request->term();
         $filters = $request->filterValues($dataType);
         $ranges = $request->rangeValues($dataType);
-
-        if ($term === null && $filters === [] && $ranges === []) {
-            throw ValidationException::withMessages([
-                'q' => [__('Enter a search value or choose at least one filter.')],
-            ]);
-        }
 
         return SearchResultResource::collection(
             $searchDataObjects->handle($dataType, $term, $filters, self::PER_PAGE, $ranges, $request->includeClaimed())->withQueryString()
