@@ -480,4 +480,16 @@ describe('confirming an unclaim', function () {
 
         $this->actingAs(adminUser())->get(route('admin.claims.index'))->assertDontSee('confirm(', false);
     });
+
+    it('positions the dialog panel above its backdrop so the buttons stay clickable', function () {
+        $me = userWithRole('User');
+        $object = claimableObject();
+        claim($object, $me);
+
+        // A non-positioned panel is painted below the fixed backdrop once the enter transition ends.
+        expect(file_get_contents(resource_path('views/components/modal.blade.php')))
+            ->toContain('class="relative mb-6 bg-white');
+
+        $this->actingAs($me)->get(route('search.show', $object))->assertOk()->assertSee('confirm-unclaim', false);
+    });
 });
