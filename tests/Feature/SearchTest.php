@@ -185,25 +185,30 @@ it('filters number properties whether they were stored as numbers or as text', f
 it('ignores filters on properties that cannot be filtered on', function () {
     $type = makeSearchType();
 
-    // Without a usable criterion the search is refused instead of listing everything.
+    // Without a usable criterion every object is listed.
     searchResults($type, ['filters' => ['secret' => ['zebra-secret'], 'unknown' => ['x'], 'notes' => ['likes cycling']]])
-        ->assertRedirect(route('search.index', ['data_type' => $type->id]))
-        ->assertSessionHasErrors('q');
+        ->assertOk()
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••B')
+        ->assertSee('C••••••C');
 
     searchResults($type, ['q' => 'jansen', 'filters' => ['secret' => ['nothing-matches-this']]])
         ->assertSee('C••••••A');
 });
 
-it('sends searches without a value or filter back to the search window', function () {
+it('lists every unclaimed object when searching without a value or filter', function () {
     $type = makeSearchType();
 
     searchResults($type)
-        ->assertRedirect(route('search.index', ['data_type' => $type->id]))
-        ->assertSessionHasErrors('q');
+        ->assertOk()
+        ->assertSee('All objects of this data type')
+        ->assertSee('3 results')
+        ->assertSee('C••••••A')
+        ->assertSee('C••••••C');
 
     searchResults($type, ['q' => '   ', 'filters' => ['country' => ['']]])
-        ->assertRedirect(route('search.index', ['data_type' => $type->id]))
-        ->assertSessionHasErrors('q');
+        ->assertOk()
+        ->assertSee('3 results');
 });
 
 it('sends searches for an unknown data type back to the search window', function () {
