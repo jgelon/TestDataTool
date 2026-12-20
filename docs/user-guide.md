@@ -18,6 +18,7 @@ A **data type** describes a kind of test data, for instance *Customer*. It is ma
 | Input control | How it is entered: text box, text area, number, date, date and time, dropdown, radio buttons or checkbox. Dropdown and radio buttons have a list of options, one per line. |
 | Required field | An object cannot be saved without a value. |
 | Include in search | The property shows up as a filter on the search page (not for long text). |
+| Show in search results | The property is listed with each result on the search page. Every property is always shown on the details page. |
 | Allow sorting | The results can be sorted on this property. |
 | Unique value | No two objects of the type may have the same value. See below. |
 | Mask value in results | The value is partly hidden in search results (`Av••••••n`) until somebody claims the object. Use it for personal or sensitive values. |

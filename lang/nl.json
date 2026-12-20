@@ -483,5 +483,7 @@
   "Your recent imports": "Je recente imports",
   "Open": "Openen",
   "Import resumed": "Import hervat",
-  "Import removed": "Import verwijderd"
+  "Import removed": "Import verwijderd",
+  "Show in search results": "Tonen in zoekresultaten",
+  "Mask value in results": "Waarde maskeren in resultaten"
 }

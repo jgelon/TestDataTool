@@ -209,16 +209,19 @@
                                     </div>
                                 </div>
 
-                                <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                     @foreach ([
                                         'required' => __('Required field'),
                                         'searchable' => __('Include in search'),
+                                        'show_in_results' => __('Show in search results'),
                                         'sortable' => __('Allow sorting'),
                                         'unique_value' => __('Unique value'),
                                         'masked' => __('Mask value in results'),
                                     ] as $flag => $label)
                                         <label
                                             class="flex items-center gap-2.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                            {{-- An unchecked box is not submitted at all, so send "0" first: otherwise switching a flag off is never stored. --}}
+                                            <input type="hidden" :name="`properties[${index}][{{ $flag }}]`" value="0">
                                             <input type="checkbox" :name="`properties[${index}][{{ $flag }}]`"
                                                 value="1" :checked="property.{{ $flag }}"
                                                 @change="property.{{ $flag }} = $event.target.checked"
