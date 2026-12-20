@@ -202,7 +202,7 @@
                                             class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                             @foreach ($controlTypes as $controlType)
                                                 <option value="{{ $controlType->value }}">
-                                                    {{ ucfirst(str_replace('_', ' ', $controlType->value)) }}
+                                                    {{ $controlType->label() }}
                                                 </option>
                                             @endforeach
                                         </select>

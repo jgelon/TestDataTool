@@ -15,13 +15,13 @@ enum StorageType: string
     public function label(): string
     {
         return match ($this) {
-            self::STRING => 'Text',
-            self::TEXT => 'Long text',
-            self::INTEGER => 'Integer',
-            self::DECIMAL => 'Decimal',
-            self::BOOLEAN => 'Yes/No',
-            self::DATE => 'Date',
-            self::DATETIME => 'DateTime',
+            self::STRING => __('Text'),
+            self::TEXT => __('Long text'),
+            self::INTEGER => __('Integer'),
+            self::DECIMAL => __('Decimal'),
+            self::BOOLEAN => __('Yes/No'),
+            self::DATE => __('Date'),
+            self::DATETIME => __('DateTime'),
         };
     }
 }
