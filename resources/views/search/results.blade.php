@@ -48,6 +48,19 @@
                         </li>
                     @endforeach
                 </ul>
+
+                <details class="group mt-4 border-t border-gray-200 pt-4 dark:border-gray-700" @if ($errors->any()) open @endif>
+                    <summary
+                        class="cursor-pointer text-sm font-semibold text-blue-700 hover:text-blue-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:text-blue-200">
+                        {{ __('Refine search') }}
+                    </summary>
+                    <div class="mt-4">
+                        @include('search.partials.form', [
+                            'refine' => true,
+                            'selectedDataType' => $dataType,
+                        ])
+                    </div>
+                </details>
             </section>
 
             <p class="text-sm text-gray-600 dark:text-gray-400" role="status">

@@ -121,6 +121,9 @@ class SearchController extends Controller
             'dataType' => $dataType,
             'term' => $term,
             'criteria' => $criteria,
+            'filterProperties' => $dataType->properties->filter->isFilterable()->values(),
+            'filters' => $filters,
+            'ranges' => $ranges,
             'results' => $results,
             'modifyUrl' => route('search.index', array_filter([
                 'data_type' => $dataType->id,

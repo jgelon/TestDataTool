@@ -56,6 +56,8 @@ dates take a from/to range.
 
 - Results never show everything: the name of an object and the *masked* properties are partly hidden. The hiding is
   done on the server, so the real values are not in the page.
+- **Refine search** on the results page opens the same search value and filters, filled in with your current search.
+  Change them and choose *Update results*; *Modify search* goes back to the full search window.
 - **View details** opens an object, still masked.
 - Claimed objects are left out of the results. Switch on **Include claimed objects** in the search window to see them
   anyway; they are marked *Claimed by …*.
