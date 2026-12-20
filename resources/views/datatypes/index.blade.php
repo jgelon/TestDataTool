@@ -33,7 +33,7 @@
                             <div>
                                 <p
                                     class="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
-                                    Data type
+                                    {{ __('Data type') }}
                                 </p>
                                 <h2 class="mt-2 text-xl font-semibold tracking-tight text-gray-900 dark:text-white">
                                     {{ $dataType->display_name }}</h2>
