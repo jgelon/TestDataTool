@@ -389,19 +389,32 @@ it('does not suggest values of masked properties', function () {
 
 it('lists only the properties marked to show in the results, but all of them on the details page', function () {
     $type = makeSearchType();
-    $type->properties()->where('name', 'country')->update(['show_in_results' => false]);
+    // Long text is not offered as a filter, so its label only shows up where values are listed.
+    $type->properties()->where('name', 'notes')->update(['show_in_results' => false]);
 
     searchResults($type, ['q' => 'Avery'])
         ->assertOk()
         ->assertSee('Full name')
-        ->assertDontSee('Country')
-        ->assertDontSee('Netherlands');
+        ->assertDontSee('Customer remarks')
+        ->assertDontSee('likes cycling');
 
     $object = $type->objects()->where('display_name', 'Customer A')->firstOrFail();
 
     $this->actingAs(User::factory()->create())
         ->get(route('search.show', $object))
         ->assertOk()
-        ->assertSee('Country')
-        ->assertSee('Netherlands');
+        ->assertSee('Customer remarks')
+        ->assertSee('likes cycling');
+});
+
+it('offers the filters again on the results page, filled in with the current search', function () {
+    $type = makeSearchType();
+
+    searchResults($type, ['q' => 'Avery', 'filters' => ['country' => ['Netherlands']], 'include_claimed' => '1'])
+        ->assertOk()
+        ->assertSee('Refine search')
+        ->assertSee('Update results')
+        ->assertSee('value="Avery"', false)
+        ->assertSee('type="checkbox" value="1" checked', false)
+        ->assertSee('name="data_type" value="'.$type->id.'"', false);
 });
