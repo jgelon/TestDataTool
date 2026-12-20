@@ -405,3 +405,15 @@ it('lists only the properties marked to show in the results, but all of them on 
         ->assertSee('Country')
         ->assertSee('Netherlands');
 });
+
+it('offers the filters again on the results page, filled in with the current search', function () {
+    $type = makeSearchType();
+
+    searchResults($type, ['q' => 'Avery', 'filters' => ['country' => ['Netherlands']], 'include_claimed' => '1'])
+        ->assertOk()
+        ->assertSee('Refine search')
+        ->assertSee('Update results')
+        ->assertSee('value="Avery"', false)
+        ->assertSee('"selected":[{"value":"Netherlands"', false)
+        ->assertSee('name="data_type" value="'.$type->id.'"', false);
+});
