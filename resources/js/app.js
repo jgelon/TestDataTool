@@ -34,6 +34,47 @@ window.addEventListener('storage', (event) => {
 
 window.Alpine = Alpine;
 
+// "Ask to unclaim" without a mail server: record the request, then open the user's own mail program.
+Alpine.data('mailtoRequest', (config) => ({
+    sending: false,
+    error: null,
+
+    async send() {
+        this.error = null;
+        this.sending = true;
+        const message = this.$refs.message.value.trim();
+
+        try {
+            const response = await fetch(config.url, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': config.token,
+                },
+                body: JSON.stringify({ message }),
+            });
+
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                this.error = data.errors?.message?.[0] ?? config.failed;
+
+                return;
+            }
+        } catch {
+            this.error = config.failed;
+
+            return;
+        } finally {
+            this.sending = false;
+        }
+
+        const body = config.body + (message ? `\n\n${message}` : '');
+
+        window.location.href = `mailto:${config.to}?subject=${encodeURIComponent(config.subject)}&body=${encodeURIComponent(body)}`;
+    },
+}));
+
 Alpine.data('themeSwitcher', (labels = {}) => ({
     theme: getThemePreference(),
     isOpen: false,

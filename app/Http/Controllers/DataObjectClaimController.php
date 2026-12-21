@@ -63,18 +63,26 @@ class DataObjectClaimController extends Controller
         abort_if($claim === null || $claim->user_id === $request->user()->id, 404);
 
         if (($availableAt = $claim->releaseRequestAvailableAt()) !== null) {
-            return redirect()
-                ->route('search.show', $dataObject)
-                ->withErrors(['message' => __('A request was already sent :time ago. Another one can be sent in :wait.', [
-                    'time' => $claim->release_requested_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
-                    'wait' => $availableAt->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
-                ])]);
+            $error = __('A request was already sent :time ago. Another one can be sent in :wait.', [
+                'time' => $claim->release_requested_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
+                'wait' => $availableAt->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
+            ]);
+
+            return $request->expectsJson()
+                ? response()->json(['errors' => ['message' => [$error]]], 422)
+                : redirect()->route('search.show', $dataObject)->withErrors(['message' => $error]);
         }
 
         $requestClaimRelease->handle($claim, $request->user(), $validated['message'] ?? null);
 
+        if ($request->expectsJson()) {
+            return response()->json(null, 204);
+        }
+
         return redirect()
             ->route('search.show', $dataObject)
-            ->with('status', __('An email was sent to :name, asking to unclaim this object.', ['name' => $claim->user->name]));
+            ->with('status', RequestClaimRelease::sendsMail()
+                ? __('An email was sent to :name, asking to unclaim this object.', ['name' => $claim->user->name])
+                : __('The request is recorded. This server cannot send email, so send it yourself to :email.', ['email' => $claim->user->email]));
     }
 }

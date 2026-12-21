@@ -555,3 +555,55 @@ describe('the wait between unclaim emails', function () {
             ->assertDontSee('Ask to unclaim');
     });
 });
+
+describe('asking to unclaim without a mail server', function () {
+    it('picks the channel from the configured mailer unless it is forced', function () {
+        config(['claims.release_request_channel' => 'auto']);
+
+        foreach (['log', 'array', 'null'] as $mailer) {
+            config(['mail.default' => $mailer]);
+            expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeFalse();
+        }
+
+        config(['mail.default' => 'smtp']);
+        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeTrue();
+
+        config(['claims.release_request_channel' => 'mailto']);
+        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeFalse();
+
+        config(['mail.default' => 'log', 'claims.release_request_channel' => 'mail']);
+        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeTrue();
+    });
+
+    it('records the request and the wait, but sends nothing, and offers a mailto link', function () {
+        Mail::fake();
+        config(['claims.release_request_channel' => 'mailto']);
+        $owner = User::factory()->create(['email' => 'olivia@example.test']);
+        $requester = User::factory()->create();
+        $object = claimableObject();
+        $claim = claim($object, $owner);
+
+        $this->actingAs($requester)->get(route('search.show', $object))
+            ->assertSee('mailtoRequest', false)
+            ->assertSee('olivia@example.test')
+            ->assertSee('The button opens your own mail program.');
+
+        $this->actingAs($requester)->postJson(route('claims.request-release', $object), ['message' => 'Need it'])->assertNoContent();
+
+        Mail::assertNothingSent();
+        expect($claim->refresh()->release_requested_at)->not->toBeNull()
+            ->and(AuditLog::where('event', 'claim.release_requested')->first()->properties['via'])->toBe('mailto');
+
+        $this->actingAs($requester)->postJson(route('claims.request-release', $object))
+            ->assertUnprocessable()->assertJsonValidationErrors('message');
+    });
+
+    it('does not offer a mailto link when the server sends the email', function () {
+        $object = claimableObject();
+        claim($object, User::factory()->create());
+
+        $this->actingAs(User::factory()->create())->get(route('search.show', $object))
+            ->assertDontSee('mailtoRequest', false)
+            ->assertDontSee('The button opens your own mail program.');
+    });
+});

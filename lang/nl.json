@@ -650,5 +650,8 @@
   "After": "Na",
   "A request was already sent :time ago. Another one can be sent in :wait.": "Er is al :time geleden een verzoek verstuurd. Over :wait kan er weer een worden verstuurd.",
   "Last unclaim request sent: :time": "Laatste verzoek om te unclaimen verstuurd: :time",
-  "Another request can be sent :time.": "Een nieuw verzoek kan :time worden verstuurd."
+  "Another request can be sent :time.": "Een nieuw verzoek kan :time worden verstuurd.",
+  "The button opens your own mail program.": "De knop opent je eigen mailprogramma.",
+  "The request is recorded. This server cannot send email, so send it yourself to :email.": "Het verzoek is vastgelegd. Deze server kan geen e-mail versturen, stuur het zelf naar :email.",
+  "The request could not be recorded. Try again.": "Het verzoek kon niet worden vastgelegd. Probeer het opnieuw."
 }

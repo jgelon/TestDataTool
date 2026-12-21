@@ -34,6 +34,12 @@ MAIL_FROM_ADDRESS=tdt@example.com
 MAIL_FROM_NAME="TestDataTool"
 ```
 
+Without a real mailer (`log`, `array` or `null`) the application cannot send email. *Ask to unclaim* then still works:
+the button records the request (audit log and the wait between requests) and opens the user's own mail program with a
+prepared message, through a `mailto:` link. With a mailer configured the server sends the email itself.
+`CLAIM_RELEASE_REQUEST_CHANNEL` forces one of the two: `mail`, `mailto`, or `auto` (the default: `mail` when a real mailer
+is configured). In `mailto` mode the user sees the email address of the person who claimed the object.
+
 ## Imports
 
 | Setting | Default | Meaning |
