@@ -10,6 +10,7 @@ use App\Models\DataObject;
 use App\Models\DataObjectClaim;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -52,7 +53,7 @@ class DataObjectClaimController extends Controller
     /**
      * Sends the person who holds the claim an email asking them to release it.
      */
-    public function requestRelease(Request $request, DataObject $dataObject, RequestClaimRelease $requestClaimRelease): RedirectResponse
+    public function requestRelease(Request $request, DataObject $dataObject, RequestClaimRelease $requestClaimRelease): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'message' => ['nullable', 'string', 'max:500'],
