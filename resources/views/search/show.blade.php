@@ -86,8 +86,9 @@
                         </div>
                     </form>
                 @else
-                    @php($mine = $claim->user_id === auth()->id())
-
+                    @php
+                        $mine = $claim->user_id === auth()->id();
+                    @endphp
                     <dl class="mt-3 grid gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
                         <div>
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Claimed by') }}</dt>
@@ -107,7 +108,9 @@
                         </div>
                     </dl>
 
-                    @php($availableAt = $claim->releaseRequestAvailableAt())
+                    @php
+                        $availableAt = $claim->releaseRequestAvailableAt();
+                    @endphp
                     @if ($claim->release_requested_at)
                         <p class="mt-5 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900/40 dark:text-gray-300" role="status">
                             {{ __('Last unclaim request sent: :time', ['time' => $claim->release_requested_at->diffForHumans()]) }}
@@ -136,19 +139,44 @@
                     @endcan
 
                     @unless ($mine)
+                        @php
+                            $viaMail = \App\Actions\Claims\RequestClaimRelease::sendsMail();
+                            $maskedName = \App\Support\ValueMasker::mask($dataObject->display_name) ?? '';
+                            $mailto = [
+                                'url' => route('claims.request-release', $dataObject),
+                                'token' => csrf_token(),
+                                'to' => $claim->user?->email,
+                                'subject' => __(':name asks you to unclaim :object', ['name' => auth()->user()->name, 'object' => $maskedName]),
+                                'body' => __('Hello :name,', ['name' => $claim->user?->name])."\n\n"
+                                    .__(':requester (:email) would like to use an object you claimed in TestDataTool and asks you to unclaim it.', ['requester' => auth()->user()->name, 'email' => auth()->user()->email])."\n\n"
+                                    .__('Object').': '.$maskedName.' ('.$dataType->display_name.')'."\n"
+                                    .__('Unclaim it here when you are done with it:')."\n".route('search.show', $dataObject),
+                                'failed' => __('The request could not be recorded. Try again.'),
+                            ];
+                        @endphp
                         <form method="POST" action="{{ route('claims.request-release', $dataObject) }}"
+                            @unless ($viaMail)
+                                x-data="mailtoRequest(@js($mailto))"
+                                x-on:submit.prevent="send()"
+                            @endunless
                             class="mt-5 flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
                             @csrf
                             <p class="text-sm text-gray-600 dark:text-gray-400">
                                 {{ __('Need this object? Ask :name by email to unclaim it.', ['name' => $claim->user?->name ?? __('the person who claimed it')]) }}
+                                @unless ($viaMail)
+                                    {{ __('The button opens your own mail program.') }}
+                                @endunless
                             </p>
                             <div>
                                 <label for="message" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Message (optional)') }}</label>
-                                <textarea id="message" name="message" rows="2" maxlength="500"
+                                <textarea id="message" name="message" rows="2" maxlength="500" x-ref="message"
                                     class="mt-2 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-xs focus:border-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ old('message') }}</textarea>
                                 @error('message')
                                     <p class="mt-1.5 text-sm text-red-700 dark:text-red-300">{{ $message }}</p>
                                 @enderror
+                                @unless ($viaMail)
+                                    <p x-show="error" x-text="error" x-cloak class="mt-1.5 text-sm text-red-700 dark:text-red-300"></p>
+                                @endunless
                             </div>
                             <div>
                                 <button type="submit" @disabled($availableAt !== null)
