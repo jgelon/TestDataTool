@@ -86,8 +86,9 @@
                         </div>
                     </form>
                 @else
-                    @php($mine = $claim->user_id === auth()->id())
-
+                    @php
+                        $mine = $claim->user_id === auth()->id();
+                    @endphp
                     <dl class="mt-3 grid gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
                         <div>
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Claimed by') }}</dt>
@@ -107,7 +108,9 @@
                         </div>
                     </dl>
 
-                    @php($availableAt = $claim->releaseRequestAvailableAt())
+                    @php
+                        $availableAt = $claim->releaseRequestAvailableAt();
+                    @endphp
                     @if ($claim->release_requested_at)
                         <p class="mt-5 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900/40 dark:text-gray-300" role="status">
                             {{ __('Last unclaim request sent: :time', ['time' => $claim->release_requested_at->diffForHumans()]) }}
