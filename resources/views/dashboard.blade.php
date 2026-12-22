@@ -14,6 +14,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
+                <x-application-logo-full class="mb-5 hidden h-12 w-auto sm:block" aria-hidden="true" />
                 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700 dark:text-blue-400">
                     {{ __('Workspace overview') }}
                 </p>

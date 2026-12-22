@@ -2,6 +2,9 @@
     <x-slot name="header">
         <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:gap-12">
             <div class="max-w-2xl">
+                <a href="{{ route('home') }}" class="mb-6 inline-block" aria-label="{{ config('app.name') }}">
+                    <x-application-logo-full class="h-14 w-auto sm:h-16" />
+                </a>
                 <div class="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-200">
                     <span class="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400"></span>
                     {{ __('A practical workspace for QA teams') }}
