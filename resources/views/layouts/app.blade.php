@@ -9,6 +9,7 @@
         <title>{{ config('app.name', 'TestDataTool') }}</title>
 
         @include('layouts.partials.theme-preference')
+        @include('layouts.partials.favicon')
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
