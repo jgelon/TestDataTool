@@ -16,8 +16,10 @@ docker run -d --name testdatatool --restart unless-stopped -p 8080:80 \
   --env-file .env.production ghcr.io/jgelon/testdatatool:latest
 ```
 
-- Put it behind a reverse proxy that terminates HTTPS (Traefik, nginx, ...). Requests are trusted to come through a proxy, so the real
-  client address is used for rate limits and the audit log, and links are generated as `https` in production.
+- Put it behind a reverse proxy that terminates HTTPS (Traefik, nginx, ...). Forwarded headers are only
+  believed from addresses in `TRUSTED_PROXIES`, so that the real client address is used for rate limits and the audit log.
+  The default trusts private network addresses. Set it to the address of your proxy if other people share that network,
+  and always when the proxy has a public address.
 - Set at least `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`, `APP_URL` and the database settings. Keep the environment file and the key secret.
 - On every start the container applies the database migrations. Updating is therefore: pull the new image, replace the container.
 
