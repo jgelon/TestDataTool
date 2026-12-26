@@ -4,7 +4,11 @@ namespace App\Actions\DataTypes;
 
 use App\Actions\Audit\RecordAudit;
 use App\Enums\ControlType;
+use App\Models\DataObjectImport;
 use App\Models\DataType;
+use App\Models\DataTypeProperty;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SyncDataTypeProperties
@@ -49,6 +53,8 @@ class SyncDataTypeProperties
             $dataType->properties()->create($attributes);
         }
 
+        $this->moveValues($dataType, $this->renamedProperties($before, $dataType));
+
         $namesAfter = $dataType->properties()->pluck('name')->all();
         $added = array_values(array_diff($namesAfter, $namesBefore));
         $removed = array_values(array_diff($namesBefore, $namesAfter));
@@ -62,6 +68,74 @@ class SyncDataTypeProperties
                 'changed' => $changed,
             ]));
         }
+    }
+
+    /**
+     * @param  Collection<int, DataTypeProperty>  $before
+     * @return array<string, string> new name keyed by old name
+     */
+    private function renamedProperties($before, DataType $dataType): array
+    {
+        $renames = [];
+
+        foreach ($dataType->properties()->get() as $property) {
+            $oldName = $before->get($property->id)?->name;
+
+            if ($oldName !== null && $oldName !== $property->name) {
+                $renames[$oldName] = $property->name;
+            }
+        }
+
+        return $renames;
+    }
+
+    /**
+     * Stored values are keyed by property name, so a rename has to move them, in the objects
+     * and in the column mapping of imports that have not finished yet.
+     *
+     * @param  array<string, string>  $renames  new name keyed by old name
+     */
+    private function moveValues(DataType $dataType, array $renames): void
+    {
+        if ($renames === []) {
+            return;
+        }
+
+        // Written without model events: an object did not change, only the name of its property.
+        DB::table('data_objects')
+            ->where('data_type_id', $dataType->id)
+            ->select(['id', 'data'])
+            ->chunkById(500, function ($objects) use ($renames): void {
+                foreach ($objects as $object) {
+                    $data = json_decode($object->data, true) ?? [];
+                    // Taken out first and put back afterwards, so two properties can swap names.
+                    $moved = [];
+
+                    foreach ($renames as $oldName => $newName) {
+                        if (array_key_exists($oldName, $data)) {
+                            $moved[$newName] = $data[$oldName];
+                            unset($data[$oldName]);
+                        }
+                    }
+
+                    if ($moved !== []) {
+                        DB::table('data_objects')->where('id', $object->id)->update(['data' => json_encode(array_merge($data, $moved))]);
+                    }
+                }
+            });
+
+        DataObjectImport::query()
+            ->where('data_type_id', $dataType->id)
+            ->where('status', '!=', DataObjectImport::COMPLETED)
+            ->whereNotNull('mapping')
+            ->each(function (DataObjectImport $import) use ($renames): void {
+                $import->update(['mapping' => array_map(
+                    fn (?string $target): ?string => str_starts_with((string) $target, 'property:') && isset($renames[substr($target, 9)])
+                        ? 'property:'.$renames[substr($target, 9)]
+                        : $target,
+                    $import->mapping,
+                )]);
+            });
     }
 
     /**
@@ -96,7 +170,7 @@ class SyncDataTypeProperties
     /**
      * What changed on the properties that existed before, as `property => [field => "old → new"]`.
      *
-     * @param  \Illuminate\Support\Collection<int, \App\Models\DataTypeProperty>  $before
+     * @param  Collection<int, DataTypeProperty>  $before
      * @return array<string, array<string, string>>
      */
     private function changedProperties($before, DataType $dataType): array
