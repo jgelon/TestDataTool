@@ -27,7 +27,7 @@ php artisan api:token you@example.com --revoke      # revoke all tokens of the u
 | `GET /api/v1/datatypes`, `GET /api/v1/datatypes/{id}` | a token | List and show data types with their properties |
 | `POST /api/v1/datatypes` | `datatype.create` | Create a data type |
 | `PUT /api/v1/datatypes/{id}` | `datatype.update` | Change a data type |
-| `DELETE /api/v1/datatypes/{id}` | `datatype.delete` | Delete a data type and its objects |
+| `DELETE /api/v1/datatypes/{id}` | `datatype.delete` | Delete a data type and its objects (`409` while one of them is claimed) |
 | `GET /api/v1/dataobjects` | `dataobject.read` | List objects (names only), `?data_type=`, `?per_page=` (max 100) |
 | `GET /api/v1/dataobjects/{id}` | `dataobject.read` | Show an object with its values |
 | `POST /api/v1/dataobjects` | `dataobject.create` | Create an object |
