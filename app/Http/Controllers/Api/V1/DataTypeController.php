@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\DataTypes\CreateDataType;
+use App\Actions\DataTypes\DataTypeHasClaims;
+use App\Actions\DataTypes\DeleteDataType;
 use App\Actions\DataTypes\UpdateDataType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DataTypeRequest;
@@ -42,9 +44,13 @@ class DataTypeController extends Controller
         return new DataTypeResource($dataType->load('properties'));
     }
 
-    public function destroy(DataType $datatype): Response
+    public function destroy(DataType $datatype, DeleteDataType $deleteDataType): Response
     {
-        $datatype->delete();
+        try {
+            $deleteDataType->handle($datatype);
+        } catch (DataTypeHasClaims $exception) {
+            abort(409, $exception->getMessage());
+        }
 
         return response()->noContent();
     }

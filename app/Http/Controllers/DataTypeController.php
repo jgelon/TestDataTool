@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\DataTypes\CreateDataType;
+use App\Actions\DataTypes\DataTypeHasClaims;
+use App\Actions\DataTypes\DeleteDataType;
 use App\Actions\DataTypes\UpdateDataType;
 use App\Enums\ControlType;
 use App\Enums\StorageType;
@@ -16,7 +18,7 @@ use Illuminate\View\View;
 class DataTypeController extends Controller
 {
     use AuthorizesRequests;
-    
+
     /**
      * Display a listing of the resource.
      */
@@ -82,11 +84,15 @@ class DataTypeController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(DataType $datatype): RedirectResponse
+    public function destroy(DataType $datatype, DeleteDataType $deleteDataType): RedirectResponse
     {
         $this->authorize('datatype.delete');
 
-        $datatype->delete();
+        try {
+            $deleteDataType->handle($datatype);
+        } catch (DataTypeHasClaims $exception) {
+            return to_route('datatypes.index')->with('error', $exception->getMessage());
+        }
 
         return to_route('datatypes.index')->with('status', __('Data type deleted successfully.'));
     }
