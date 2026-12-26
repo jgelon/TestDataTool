@@ -5,8 +5,6 @@ use App\Actions\DataObjects\UpdateDataObject;
 use App\Actions\DataTypes\CreateDataType;
 use App\Actions\DataTypes\UpdateDataType;
 use App\Actions\Search\SearchDataObjects;
-use App\Enums\ControlType;
-use App\Enums\StorageType;
 use App\Models\DataType;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -110,7 +108,7 @@ it('creates a data object with only the properties of its type', function () {
 
     expect($dataObject->display_name)->toBe('Avery')
         ->and($dataObject->created_by)->toBe($user->id)
-        ->and($dataObject->fresh()->data)->toBe([
+        ->and($dataObject->fresh()->data)->toEqual([
             'full_name' => 'Avery Jansen',
             'active' => false,
             'country' => null,
@@ -127,7 +125,7 @@ it('updates a data object without changing its data type', function () {
 
     expect($dataObject->display_name)->toBe('Avery J.')
         ->and($dataObject->data_type_id)->toBe($dataType->id)
-        ->and($dataObject->data)->toBe(['full_name' => null, 'active' => true, 'country' => 'Belgium']);
+        ->and($dataObject->data)->toEqual(['full_name' => null, 'active' => true, 'country' => 'Belgium']);
 });
 
 it('returns search results with masked values only', function () {

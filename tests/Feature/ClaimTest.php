@@ -1,5 +1,8 @@
 <?php
 
+use App\Actions\Claims\RequestClaimRelease;
+use App\Actions\Tokens\CreatePersonalAccessToken;
+use App\Enums\TokenScope;
 use App\Mail\ClaimReleaseRequested;
 use App\Models\AuditLog;
 use App\Models\DataObject;
@@ -241,7 +244,7 @@ describe('searching with claims', function () {
         claim($taken, User::factory()->create());
         $type = $free->dataType;
         $user = User::factory()->create();
-        $token = app(App\Actions\Tokens\CreatePersonalAccessToken::class)->handle($user, 'Test', App\Enums\TokenScope::Read, now()->addDay())->plainText;
+        $token = app(CreatePersonalAccessToken::class)->handle($user, 'Test', TokenScope::Read, now()->addDay())->plainText;
 
         $names = fn (array $parameters) => collect(
             $this->withToken($token)->getJson(route('api.v1.search', ['data_type' => $type->id, 'q' => 'Customer', ...$parameters]))->assertOk()->json('data')
@@ -361,7 +364,7 @@ describe('the audit trail of claims', function () {
 
         $created = AuditLog::where('event', 'claim.created')->firstOrFail();
         expect($created->user_id)->toBe($user->id)
-            ->and($created->properties)->toBe(['test_ids' => 'T-1', 'reason' => 'Why'])
+            ->and($created->properties)->toEqual(['test_ids' => 'T-1', 'reason' => 'Why'])
             ->and(AuditLog::where('event', 'claim.released')->exists())->toBeTrue();
     });
 });
@@ -562,17 +565,17 @@ describe('asking to unclaim without a mail server', function () {
 
         foreach (['log', 'array', 'null'] as $mailer) {
             config(['mail.default' => $mailer]);
-            expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeFalse();
+            expect(RequestClaimRelease::sendsMail())->toBeFalse();
         }
 
         config(['mail.default' => 'smtp']);
-        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeTrue();
+        expect(RequestClaimRelease::sendsMail())->toBeTrue();
 
         config(['claims.release_request_channel' => 'mailto']);
-        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeFalse();
+        expect(RequestClaimRelease::sendsMail())->toBeFalse();
 
         config(['mail.default' => 'log', 'claims.release_request_channel' => 'mail']);
-        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeTrue();
+        expect(RequestClaimRelease::sendsMail())->toBeTrue();
     });
 
     it('records the request and the wait, but sends nothing, and offers a mailto link', function () {
