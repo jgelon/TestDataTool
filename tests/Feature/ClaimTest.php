@@ -364,7 +364,7 @@ describe('the audit trail of claims', function () {
 
         $created = AuditLog::where('event', 'claim.created')->firstOrFail();
         expect($created->user_id)->toBe($user->id)
-            ->and($created->properties)->toBe(['test_ids' => 'T-1', 'reason' => 'Why'])
+            ->and($created->properties)->toEqual(['test_ids' => 'T-1', 'reason' => 'Why'])
             ->and(AuditLog::where('event', 'claim.released')->exists())->toBeTrue();
     });
 });

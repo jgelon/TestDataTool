@@ -39,7 +39,7 @@ class DataObjectSearch
                 $query->whereRaw('display_name like ? escape ?', [$like, '\\']);
 
                 foreach ($properties->where('searchable', true) as $property) {
-                    $query->orWhereRaw(self::column($grammar, $property).' like ? escape ?', [$like, '\\']);
+                    $query->orWhereRaw(self::like(self::column($grammar, $property)), [$like, '\\']);
                 }
             });
         }
@@ -148,7 +148,7 @@ class DataObjectSearch
             // Text: contains.
             foreach ($values as $value) {
                 $query->orWhereRaw(
-                    $column.' like ? escape ?',
+                    self::like($column),
                     ['%'.self::escapeLike($value).'%', '\\'],
                 );
             }
@@ -167,7 +167,7 @@ class DataObjectSearch
         $column = self::column($query->getQuery()->getGrammar(), $property);
 
         if ($prefix !== '') {
-            $query->whereRaw($column.' like ? escape ?', [self::escapeLike($prefix).'%', '\\']);
+            $query->whereRaw(self::like($column), [self::escapeLike($prefix).'%', '\\']);
         }
 
         return $query
@@ -188,6 +188,14 @@ class DataObjectSearch
     private static function column(Grammar $grammar, DataTypeProperty $property): string
     {
         return $grammar->wrap('data->'.$property->name);
+    }
+
+    /**
+     * A value read out of JSON is compared case-sensitively on MySQL, so both sides are lowered.
+     */
+    private static function like(string $column): string
+    {
+        return "lower({$column}) like lower(?) escape ?";
     }
 
     private static function escapeLike(string $value): string
