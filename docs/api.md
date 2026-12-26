@@ -33,7 +33,7 @@ php artisan api:token you@example.com --revoke      # revoke all tokens of the u
 | `POST /api/v1/dataobjects` | `dataobject.create` | Create an object |
 | `PUT /api/v1/dataobjects/{id}` | `dataobject.update` | Change an object |
 | `POST /api/v1/dataobjects/import` | `dataobject.create` | Create many objects, see [Importing data](importing.md#through-the-api) |
-| `GET /api/v1/search` | a token | Search the objects of one data type (masked, like the web) |
+| `GET /api/v1/search` | `dataobject.search` | Search the objects of one data type (masked, like the web) |
 
 Creating an object:
 
