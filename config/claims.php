@@ -15,4 +15,15 @@ return [
     */
     'release_request_channel' => env('CLAIM_RELEASE_REQUEST_CHANNEL', 'auto'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Claim expiry
+    |--------------------------------------------------------------------------
+    |
+    | Claims older than this many hours are released. 0 keeps claims until
+    | somebody releases them.
+    |
+    */
+    'expiry_hours' => (int) env('CLAIM_EXPIRY_HOURS', 0),
+
 ];
