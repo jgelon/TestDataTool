@@ -129,17 +129,19 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                     @foreach ($dataObjects as $dataObject)
+                                        @php($valuesVisible = $dataObject->valuesVisibleTo(auth()->user()))
+                                        @php($name = $valuesVisible ? $dataObject->display_name : \App\Support\ValueMasker::mask($dataObject->display_name))
                                         <tr>
                                             @if ($canSelect)
                                                 <td class="w-10 px-6 py-4">
                                                     <input type="checkbox" x-model="selected" value="{{ $dataObject->id }}"
                                                         @disabled($dataObject->claim !== null)
-                                                        aria-label="{{ __('Select :name', ['name' => $dataObject->display_name]) }}">
+                                                        aria-label="{{ __('Select :name', ['name' => $name]) }}">
                                                 </td>
                                             @endif
                                             <td
                                                 class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
-                                                {{ $dataObject->display_name }}
+                                                {{ $name }}
                                                 @if ($dataObject->claim !== null)
                                                     <span class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{{ __('Claimed') }}</span>
                                                 @endif
@@ -158,12 +160,12 @@
                                                         </a>
                                                     @endcan
 
-                                                    @can('dataobject.update')
+                                                    @if ($valuesVisible && auth()->user()->can('dataobject.update'))
                                                         <a href="{{ route('dataobjects.edit', $dataObject) }}"
                                                             class="font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">
                                                             {{ __('Edit') }}
                                                         </a>
-                                                    @endcan
+                                                    @endif
                                                 </div>
                                             </td>
                                         </tr>

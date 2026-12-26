@@ -6,14 +6,16 @@
                     {{ $dataObject->dataType->display_name }}
                 </p>
                 <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900 dark:text-white">
-                    {{ $dataObject->display_name }}
+                    {{ $object['display_name'] }}
                 </h2>
             </div>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('dataobjects.edit', $dataObject) }}"
+                @if ($valuesVisible)
+                    <a href="{{ route('dataobjects.edit', $dataObject) }}"
                     class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                     {{ __('Edit object') }}
                 </a>
+                @endif
                 <a href="{{ route('dataobjects.create', ['data_type' => $dataObject->data_type_id]) }}"
                     class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
                     {{ __('Add another object') }}
@@ -31,24 +33,13 @@
             </a>
 
             <dl class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800">
-                @forelse ($dataObject->dataType->properties as $property)
-                    @php
-                        $value = $dataObject->data[$property->name] ?? null;
-                    @endphp
+                @forelse ($object['values'] as $value)
                     <div class="grid gap-1 border-b border-gray-200 px-6 py-4 last:border-b-0 dark:border-gray-700 sm:grid-cols-3 sm:gap-4">
                         <dt class="text-sm font-medium text-gray-600 dark:text-gray-300">
-                            {{ $property->display_name }}
+                            {{ $value['label'] }}
                         </dt>
                         <dd class="text-sm text-gray-900 dark:text-white sm:col-span-2">
-                            @if ($value === null || $value === '')
-                                {{ __('Not set') }}
-                            @elseif (is_bool($value))
-                                {{ $value ? __('Yes') : __('No') }}
-                            @elseif (is_array($value))
-                                {{ implode(', ', $value) }}
-                            @else
-                                {{ $value }}
-                            @endif
+                            {{ $value['value'] ?? __('Not set') }}
                         </dd>
                     </div>
                 @empty

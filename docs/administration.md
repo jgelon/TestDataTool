@@ -25,6 +25,7 @@ Searching, claiming single objects, *My data* and API tokens are open to every s
 | `dataobject.create` | Adding objects, CSV import and API import |
 | `dataobject.update` | Editing objects |
 | `dataobject.search` | Searching data and seeing (masked) search results (also in the API) |
+| `dataobject.view_values` | Seeing unmasked values in the object lists, detail pages and API, and editing objects. Without it, values are only shown for objects you claimed |
 | `dataobject.claim` | Claiming an object, which shows its values to the person who claimed it |
 | `dataobject.bulk_claim` | Claiming several ticked objects at once |
 | `dataobject.bulk_delete` | Deleting several ticked objects at once, and undoing an import |

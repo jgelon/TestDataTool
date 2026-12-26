@@ -33,6 +33,14 @@ class DataObject extends Model
         return $this->hasOne(DataObjectClaim::class);
     }
 
+    /**
+     * Unmasked values are for people with the permission, and for whoever holds the claim.
+     */
+    public function valuesVisibleTo(User $user): bool
+    {
+        return $user->can('dataobject.view_values') || $this->claim?->user_id === $user->id;
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
