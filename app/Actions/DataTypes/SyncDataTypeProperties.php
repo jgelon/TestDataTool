@@ -7,13 +7,17 @@ use App\Enums\ControlType;
 use App\Models\DataObjectImport;
 use App\Models\DataType;
 use App\Models\DataTypeProperty;
+use App\Support\UniqueValueIndex;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SyncDataTypeProperties
 {
-    public function __construct(private readonly RecordAudit $recordAudit) {}
+    public function __construct(
+        private readonly RecordAudit $recordAudit,
+        private readonly UniqueValueIndex $uniqueValueIndex,
+    ) {}
 
     /**
      * Makes the properties of the data type match the submitted list: properties
@@ -60,6 +64,11 @@ class SyncDataTypeProperties
         $removed = array_values(array_diff($namesBefore, $namesAfter));
 
         $changed = $this->changedProperties($before, $dataType);
+
+        // Which values have to be unique, or how they are compared, may have changed.
+        if (collect($changed)->contains(fn (array $fields): bool => isset($fields['unique_value']) || isset($fields['storage_type']))) {
+            $this->uniqueValueIndex->rebuild($dataType);
+        }
 
         if ($added !== [] || $removed !== [] || $changed !== []) {
             $this->recordAudit->handle('datatype.properties_changed', $dataType, array_filter([

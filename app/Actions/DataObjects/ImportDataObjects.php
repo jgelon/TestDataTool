@@ -6,7 +6,9 @@ use App\Models\DataObject;
 use App\Models\DataType;
 use App\Models\User;
 use App\Support\DataObjectRules;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Creates many data objects at once, each validated with the same rules as the form and
@@ -46,7 +48,15 @@ class ImportDataObjects
                 }
 
                 $validated = $validator->validated();
-                $object = $this->createDataObject->handle($dataType, $validated['display_name'], $validated['data'] ?? [], $creator, $importId);
+
+                try {
+                    $object = $this->createDataObject->handle($dataType, $validated['display_name'], $validated['data'] ?? [], $creator, $importId);
+                } catch (ValidationException $exception) {
+                    // Somebody saved the same unique value after the check above.
+                    $results[$key] = ['status' => 'failed', 'errors' => Arr::flatten($exception->errors())];
+
+                    continue;
+                }
 
                 $results[$key] = ['status' => 'created', 'id' => $object->id];
             }
