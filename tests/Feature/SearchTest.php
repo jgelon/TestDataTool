@@ -3,7 +3,6 @@
 use App\Enums\ControlType;
 use App\Enums\StorageType;
 use App\Models\DataType;
-use App\Models\User;
 
 /**
  * A "Customer" type with a mix of filterable and non-filterable properties,
@@ -44,7 +43,7 @@ function makeSearchType(): DataType
 function searchResults(DataType $type, array $parameters = [])
 {
     return test()
-        ->actingAs(User::factory()->create())
+        ->actingAs(tester())
         ->get(route('search.results', ['data_type' => $type->id, ...$parameters]));
 }
 
@@ -58,7 +57,7 @@ it('requires authentication to search', function () {
 it('offers filters for searchable properties that can be filtered on', function () {
     $type = makeSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->get(route('search.index', ['data_type' => $type->id]))
         ->assertOk()
         ->assertSee('Full name')
@@ -72,7 +71,7 @@ it('offers filters for searchable properties that can be filtered on', function 
 it('prefills the search window from the query string', function () {
     $type = makeSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->get(route('search.index', ['data_type' => $type->id, 'q' => 'jansen']))
         ->assertOk()
         ->assertSee('value="jansen"', false);
@@ -214,7 +213,7 @@ it('lists every unclaimed object when searching without a value or filter', func
 it('sends searches for an unknown data type back to the search window', function () {
     makeSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->get(route('search.results', ['data_type' => 9999, 'q' => 'x']))
         ->assertRedirect(route('search.index', ['data_type' => 9999]))
         ->assertSessionHasErrors('data_type');
@@ -334,7 +333,7 @@ it('rejects a date range that ends before it starts', function () {
 it('shows start and end fields for date properties in the search window', function () {
     $type = makeDateSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->get(route('search.index', ['data_type' => $type->id, 'ranges' => ['arrival' => ['from' => '2026-12-05']]]))
         ->assertOk()
         ->assertSee('name="ranges[arrival][from]"', false)
@@ -345,7 +344,7 @@ it('shows start and end fields for date properties in the search window', functi
 it('suggests stored values that start with the typed letters', function () {
     $type = makeDateSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'J']))
         ->assertOk()
         ->assertExactJson(['suggestions' => ['Jan de Vries', 'Janneke Smit']]);
@@ -354,7 +353,7 @@ it('suggests stored values that start with the typed letters', function () {
 it('limits and treats wildcards literally in suggestions', function () {
     $type = makeDateSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => '%']))
         ->assertOk()
         ->assertExactJson(['suggestions' => []]);
@@ -374,7 +373,7 @@ it('only suggests values for free-text properties and requires authentication', 
 
     $this->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'guest', 'q' => 'J']))->assertUnauthorized();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'arrival', 'q' => '2']))
         ->assertNotFound();
 });
@@ -382,7 +381,7 @@ it('only suggests values for free-text properties and requires authentication', 
 it('does not suggest values of masked properties', function () {
     $type = makeSearchType();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->getJson(route('search.suggestions', ['data_type' => $type->id, 'property' => 'full_name', 'q' => 'A']))
         ->assertNotFound();
 });
@@ -400,7 +399,7 @@ it('lists only the properties marked to show in the results, but all of them on 
 
     $object = $type->objects()->where('display_name', 'Customer A')->firstOrFail();
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->get(route('search.show', $object))
         ->assertOk()
         ->assertSee('Customer remarks')

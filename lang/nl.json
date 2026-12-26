@@ -653,5 +653,6 @@
   "Another request can be sent :time.": "Een nieuw verzoek kan :time worden verstuurd.",
   "The button opens your own mail program.": "De knop opent je eigen mailprogramma.",
   "The request is recorded. This server cannot send email, so send it yourself to :email.": "Het verzoek is vastgelegd. Deze server kan geen e-mail versturen, stuur het zelf naar :email.",
-  "The request could not be recorded. Try again.": "Het verzoek kon niet worden vastgelegd. Probeer het opnieuw."
+  "The request could not be recorded. Try again.": "Het verzoek kon niet worden vastgelegd. Probeer het opnieuw.",
+    "You do not have permission to claim objects.": "Je hebt geen rechten om objecten te claimen."
 }

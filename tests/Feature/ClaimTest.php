@@ -1,5 +1,8 @@
 <?php
 
+use App\Actions\Claims\RequestClaimRelease;
+use App\Actions\Tokens\CreatePersonalAccessToken;
+use App\Enums\TokenScope;
 use App\Mail\ClaimReleaseRequested;
 use App\Models\AuditLog;
 use App\Models\DataObject;
@@ -32,7 +35,7 @@ describe('the details page', function () {
     it('shows the object masked, like the search results', function () {
         $object = claimableObject();
 
-        $this->actingAs(User::factory()->create())->get(route('search.show', $object))
+        $this->actingAs(tester())->get(route('search.show', $object))
             ->assertOk()
             ->assertSee('C••••••A')
             ->assertSee('Av••••••n')
@@ -46,14 +49,14 @@ describe('the details page', function () {
     });
 
     it('offers the claim form when nobody holds the object', function () {
-        $this->actingAs(User::factory()->create())->get(route('search.show', claimableObject()))
+        $this->actingAs(tester())->get(route('search.show', claimableObject()))
             ->assertSee('Claim this object')->assertSee('Test IDs')->assertSee('Reason');
     });
 });
 
 describe('values of a claimed object', function () {
     it('shows every value, with copy buttons, to the person who claimed it', function () {
-        $user = User::factory()->create();
+        $user = tester();
         $object = claimableObject();
         claim($object, $user);
 
@@ -69,9 +72,9 @@ describe('values of a claimed object', function () {
 
     it('keeps the values masked for everybody else, also when they may unclaim', function () {
         $object = claimableObject();
-        claim($object, User::factory()->create());
+        claim($object, tester());
 
-        foreach ([User::factory()->create(), adminUser()] as $viewer) {
+        foreach ([tester(), adminUser()] as $viewer) {
             $this->actingAs($viewer)->get(route('search.show', $object))
                 ->assertOk()
                 ->assertSee('Av••••••n')
@@ -82,7 +85,7 @@ describe('values of a claimed object', function () {
     });
 
     it('masks the values again after unclaiming', function () {
-        $user = User::factory()->create();
+        $user = tester();
         $object = claimableObject();
         $claim = claim($object, $user);
         $claim->delete();
@@ -92,7 +95,7 @@ describe('values of a claimed object', function () {
     });
 
     it('shows the real names on My data', function () {
-        $me = User::factory()->create();
+        $me = tester();
         claim(claimableObject('Customer Mine'), $me);
 
         $this->actingAs($me)->get(route('my-data.index'))->assertSee('Customer Mine');
@@ -101,7 +104,7 @@ describe('values of a claimed object', function () {
 
 describe('claiming', function () {
     it('claims an object with test ids and a reason', function () {
-        $user = User::factory()->create();
+        $user = tester();
         $object = claimableObject();
 
         $this->actingAs($user)->post(route('claims.store', $object), ['test_ids' => 'T-1, T-2', 'reason' => 'Regression run'])
@@ -116,7 +119,7 @@ describe('claiming', function () {
     it('claims an object without test ids and reason', function () {
         $object = claimableObject();
 
-        $this->actingAs(User::factory()->create())->post(route('claims.store', $object))->assertRedirect();
+        $this->actingAs(tester())->post(route('claims.store', $object))->assertRedirect();
 
         expect($object->fresh()->claim)->not->toBeNull()
             ->and($object->fresh()->claim->test_ids)->toBeNull()
@@ -124,11 +127,11 @@ describe('claiming', function () {
     });
 
     it('does not let a second person claim an object', function () {
-        $first = User::factory()->create();
+        $first = tester();
         $object = claimableObject();
         claim($object, $first, ['reason' => 'mine']);
 
-        $this->actingAs(User::factory()->create())->post(route('claims.store', $object), ['reason' => 'also mine'])
+        $this->actingAs(tester())->post(route('claims.store', $object), ['reason' => 'also mine'])
             ->assertRedirect(route('search.show', $object))
             ->assertSessionHas('error');
 
@@ -137,7 +140,7 @@ describe('claiming', function () {
     });
 
     it('limits the length of the fields', function () {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(tester())
             ->post(route('claims.store', claimableObject()), ['test_ids' => str_repeat('a', 256), 'reason' => str_repeat('a', 1001)])
             ->assertSessionHasErrors(['test_ids', 'reason']);
     });
@@ -145,7 +148,7 @@ describe('claiming', function () {
 
 describe('who sees what on a claimed object', function () {
     it('shows the claimer an unclaim button', function () {
-        $user = User::factory()->create();
+        $user = tester();
         $object = claimableObject();
         claim($object, $user, ['test_ids' => 'T-9', 'reason' => 'Because']);
 
@@ -155,11 +158,11 @@ describe('who sees what on a claimed object', function () {
     });
 
     it('shows others who claimed it, when and why, instead of a button', function () {
-        $owner = User::factory()->create(['name' => 'Olivia Owner']);
+        $owner = tester(['name' => 'Olivia Owner']);
         $object = claimableObject();
         claim($object, $owner, ['test_ids' => 'T-9', 'reason' => 'Because']);
 
-        $this->actingAs(User::factory()->create())->get(route('search.show', $object))
+        $this->actingAs(tester())->get(route('search.show', $object))
             ->assertOk()
             ->assertSee('Olivia Owner')->assertSee('T-9')->assertSee('Because')->assertSee('Ask to unclaim')
             ->assertDontSee('route-unclaim')
@@ -168,7 +171,7 @@ describe('who sees what on a claimed object', function () {
 
     it('gives administrators with admin.claim.delete an unclaim button, next to the ask form', function () {
         $object = claimableObject();
-        claim($object, User::factory()->create());
+        claim($object, tester());
 
         $this->actingAs(adminUser())->get(route('search.show', $object))
             ->assertSee(route('claims.destroy', $object->claim), false)
@@ -186,7 +189,7 @@ describe('who sees what on a claimed object', function () {
 
 describe('unclaiming', function () {
     it('lets the claimer unclaim', function () {
-        $user = User::factory()->create();
+        $user = tester();
         $object = claimableObject();
         $claim = claim($object, $user);
 
@@ -197,7 +200,7 @@ describe('unclaiming', function () {
 
     it('lets an administrator with the permission unclaim for someone else', function () {
         $object = claimableObject();
-        $claim = claim($object, $owner = User::factory()->create());
+        $claim = claim($object, $owner = tester());
 
         $this->actingAs($admin = adminUser())->delete(route('claims.destroy', $claim))->assertRedirect();
 
@@ -208,9 +211,9 @@ describe('unclaiming', function () {
 
     it('does not let anybody else unclaim', function () {
         $object = claimableObject();
-        $claim = claim($object, User::factory()->create());
+        $claim = claim($object, tester());
 
-        $this->actingAs(User::factory()->create())->delete(route('claims.destroy', $claim))->assertForbidden();
+        $this->actingAs(tester())->delete(route('claims.destroy', $claim))->assertForbidden();
 
         expect($object->fresh()->claim)->not->toBeNull();
     });
@@ -227,8 +230,8 @@ describe('searching with claims', function () {
     it('leaves claimed objects out by default and includes them when asked', function () {
         $free = claimableObject('Customer Free');
         $taken = claimableObject('Customer Taken');
-        claim($taken, $owner = User::factory()->create(['name' => 'Olivia Owner']));
-        $viewer = User::factory()->create();
+        claim($taken, $owner = tester(['name' => 'Olivia Owner']));
+        $viewer = tester();
 
         searchFor($viewer)->assertSee('Cu••••••e')->assertDontSee('Cu••••••n')->assertDontSee('Claimed by');
 
@@ -238,10 +241,10 @@ describe('searching with claims', function () {
     it('also leaves claimed objects out of the API search by default', function () {
         $free = claimableObject('Customer Free');
         $taken = claimableObject('Customer Taken');
-        claim($taken, User::factory()->create());
+        claim($taken, tester());
         $type = $free->dataType;
-        $user = User::factory()->create();
-        $token = app(App\Actions\Tokens\CreatePersonalAccessToken::class)->handle($user, 'Test', App\Enums\TokenScope::Read, now()->addDay())->plainText;
+        $user = tester();
+        $token = app(CreatePersonalAccessToken::class)->handle($user, 'Test', TokenScope::Read, now()->addDay())->plainText;
 
         $names = fn (array $parameters) => collect(
             $this->withToken($token)->getJson(route('api.v1.search', ['data_type' => $type->id, 'q' => 'Customer', ...$parameters]))->assertOk()->json('data')
@@ -255,27 +258,27 @@ describe('searching with claims', function () {
         $object = claimableObject();
         $type = $object->dataType;
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(tester())
             ->get(route('search.index', ['data_type' => $type->id, 'include_claimed' => 1]))
             ->assertSee('id="include_claimed"', false)
             ->assertSee('checked', false);
 
-        searchFor(User::factory()->create(), ['include_claimed' => 1])->assertSee('include_claimed=1', false);
+        searchFor(tester(), ['include_claimed' => 1])->assertSee('include_claimed=1', false);
     });
 });
 
 describe('my data', function () {
     it('lists only my claims', function () {
-        $me = User::factory()->create();
+        $me = tester();
         claim(claimableObject('Customer Mine'), $me, ['test_ids' => 'T-MINE']);
-        claim(claimableObject('Customer Theirs'), User::factory()->create(['name' => 'Someone Else']), ['test_ids' => 'T-THEIRS']);
+        claim(claimableObject('Customer Theirs'), tester(['name' => 'Someone Else']), ['test_ids' => 'T-THEIRS']);
 
         $this->actingAs($me)->get(route('my-data.index'))
             ->assertOk()->assertSee('T-MINE')->assertDontSee('T-THEIRS')->assertSee('Unclaim all');
     });
 
     it('unclaims the selected objects only', function () {
-        $me = User::factory()->create();
+        $me = tester();
         $keep = claimableObject('Customer Keep');
         $drop = claimableObject('Customer Drop');
         claim($keep, $me);
@@ -287,22 +290,22 @@ describe('my data', function () {
     });
 
     it('cannot unclaim somebody elses claim through the selection', function () {
-        $theirs = claim(claimableObject(), User::factory()->create());
+        $theirs = claim(claimableObject(), tester());
 
-        $this->actingAs(User::factory()->create())->post(route('my-data.unclaim'), ['claims' => [$theirs->id]]);
+        $this->actingAs(tester())->post(route('my-data.unclaim'), ['claims' => [$theirs->id]]);
 
         expect(DataObjectClaim::count())->toBe(1);
     });
 
     it('needs a selection to unclaim selected', function () {
-        $this->actingAs(User::factory()->create())->post(route('my-data.unclaim'), [])->assertSessionHasErrors('claims');
+        $this->actingAs(tester())->post(route('my-data.unclaim'), [])->assertSessionHasErrors('claims');
     });
 
     it('unclaims everything of mine and nothing of others', function () {
-        $me = User::factory()->create();
+        $me = tester();
         claim(claimableObject('Customer One'), $me);
         claim(claimableObject('Customer Two'), $me);
-        claim(claimableObject('Customer Three'), User::factory()->create());
+        claim(claimableObject('Customer Three'), tester());
 
         $this->actingAs($me)->post(route('my-data.unclaim-all'))->assertRedirect(route('my-data.index'));
 
@@ -321,8 +324,8 @@ describe('asking to unclaim by email', function () {
     }
 
     it('emails the claimer, with the requester as reply address and without the real name', function () {
-        $owner = User::factory()->create(['name' => 'Olivia Owner', 'email' => 'olivia@example.test']);
-        $requester = User::factory()->create(['name' => 'Rob Requester', 'email' => 'rob@example.test']);
+        $owner = tester(['name' => 'Olivia Owner', 'email' => 'olivia@example.test']);
+        $requester = tester(['name' => 'Rob Requester', 'email' => 'rob@example.test']);
         $object = claimableObject();
         claim($object, $owner, ['test_ids' => 'T-5']);
 
@@ -339,7 +342,7 @@ describe('asking to unclaim by email', function () {
     });
 
     it('does not mail for an object nobody claimed or for ones I claimed myself', function () {
-        $me = User::factory()->create();
+        $me = tester();
         $free = claimableObject('Customer Free');
         $mine = claimableObject('Customer Mine');
         claim($mine, $me);
@@ -353,7 +356,7 @@ describe('asking to unclaim by email', function () {
 
 describe('the audit trail of claims', function () {
     it('records claiming and unclaiming', function () {
-        $user = User::factory()->create();
+        $user = tester();
         $object = claimableObject();
 
         $this->actingAs($user)->post(route('claims.store', $object), ['test_ids' => 'T-1', 'reason' => 'Why']);
@@ -368,7 +371,7 @@ describe('the audit trail of claims', function () {
 
 it('removes claims with their object and their user', function () {
     $object = claimableObject();
-    $user = User::factory()->create();
+    $user = tester();
     claim($object, $user);
 
     $user->delete();
@@ -378,8 +381,8 @@ it('removes claims with their object and their user', function () {
 
 describe('administering all claims', function () {
     it('lists every claim for administrators', function () {
-        claim(claimableObject('Customer One'), User::factory()->create(['name' => 'Olivia Owner']), ['test_ids' => 'T-ONE']);
-        claim(claimableObject('Customer Two'), User::factory()->create(['name' => 'Peter Pan']), ['test_ids' => 'T-TWO']);
+        claim(claimableObject('Customer One'), tester(['name' => 'Olivia Owner']), ['test_ids' => 'T-ONE']);
+        claim(claimableObject('Customer Two'), tester(['name' => 'Peter Pan']), ['test_ids' => 'T-TWO']);
 
         $this->actingAs(adminUser())->get(route('admin.claims.index'))
             ->assertOk()
@@ -400,8 +403,8 @@ describe('administering all claims', function () {
     it('removes one claim', function () {
         $admin = adminUser();
         $object = claimableObject();
-        $claim = claim($object, User::factory()->create());
-        $other = claim(claimableObject('Customer Other'), User::factory()->create());
+        $claim = claim($object, tester());
+        $other = claim(claimableObject('Customer Other'), tester());
 
         $this->actingAs($admin)->delete(route('admin.claims.destroy', $claim))->assertRedirect(route('admin.claims.index'));
 
@@ -409,7 +412,7 @@ describe('administering all claims', function () {
     });
 
     it('may only remove claims with admin.claim.delete', function () {
-        $claim = claim(claimableObject(), User::factory()->create());
+        $claim = claim(claimableObject(), tester());
         $reader = userWithRole('User');
         $reader->givePermissionTo('admin.claim.read');
 
@@ -422,9 +425,9 @@ describe('administering all claims', function () {
 
     it('removes all claims made before a moment', function () {
         $admin = adminUser();
-        $old = claim(claimableObject('Customer Old'), User::factory()->create());
+        $old = claim(claimableObject('Customer Old'), tester());
         $old->forceFill(['created_at' => now()->subDays(3)])->save();
-        $recent = claim(claimableObject('Customer Recent'), User::factory()->create());
+        $recent = claim(claimableObject('Customer Recent'), tester());
 
         $this->actingAs($admin)->delete(route('admin.claims.destroy-many'), [
             'scope' => 'before',
@@ -439,8 +442,8 @@ describe('administering all claims', function () {
     });
 
     it('removes all claims at once', function () {
-        claim(claimableObject('Customer One'), User::factory()->create());
-        claim(claimableObject('Customer Two'), User::factory()->create());
+        claim(claimableObject('Customer One'), tester());
+        claim(claimableObject('Customer Two'), tester());
 
         $this->actingAs(adminUser())->delete(route('admin.claims.destroy-many'), ['scope' => 'all'])->assertRedirect();
 
@@ -449,7 +452,7 @@ describe('administering all claims', function () {
     });
 
     it('needs a moment when removing by date', function () {
-        claim(claimableObject(), User::factory()->create());
+        claim(claimableObject(), tester());
 
         $this->actingAs(adminUser())->delete(route('admin.claims.destroy-many'), ['scope' => 'before'])->assertSessionHasErrors('before');
         $this->actingAs(adminUser())->delete(route('admin.claims.destroy-many'), ['scope' => 'nonsense'])->assertSessionHasErrors('scope');
@@ -468,7 +471,7 @@ describe('administering all claims', function () {
 
 describe('confirming an unclaim', function () {
     it('uses our own dialogs and never the browser confirm box', function () {
-        $me = User::factory()->create();
+        $me = tester();
         $object = claimableObject();
         claim($object, $me);
 
@@ -499,9 +502,9 @@ describe('confirming an unclaim', function () {
 describe('the wait between unclaim emails', function () {
     it('sends one email, then blocks another for the same claim for 24 hours', function () {
         Mail::fake();
-        $requester = User::factory()->create();
+        $requester = tester();
         $object = claimableObject();
-        $claim = claim($object, User::factory()->create());
+        $claim = claim($object, tester());
 
         $this->actingAs($requester)->post(route('claims.request-release', $object))->assertSessionHas('status');
         expect($claim->refresh()->release_requested_at)->not->toBeNull();
@@ -518,9 +521,9 @@ describe('the wait between unclaim emails', function () {
 
     it('follows the configured number of hours, and zero turns the wait off', function () {
         Mail::fake();
-        $requester = User::factory()->create();
+        $requester = tester();
         $object = claimableObject();
-        claim($object, User::factory()->create());
+        claim($object, tester());
 
         config(['limits.release_request_cooldown_hours' => 2]);
         $this->actingAs($requester)->post(route('claims.request-release', $object));
@@ -534,7 +537,7 @@ describe('the wait between unclaim emails', function () {
 
     it('lets an administrator ask too, and shows the last request above the buttons to everyone', function () {
         Mail::fake();
-        $owner = User::factory()->create();
+        $owner = tester();
         $object = claimableObject();
         claim($object, $owner);
 
@@ -562,24 +565,24 @@ describe('asking to unclaim without a mail server', function () {
 
         foreach (['log', 'array', 'null'] as $mailer) {
             config(['mail.default' => $mailer]);
-            expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeFalse();
+            expect(RequestClaimRelease::sendsMail())->toBeFalse();
         }
 
         config(['mail.default' => 'smtp']);
-        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeTrue();
+        expect(RequestClaimRelease::sendsMail())->toBeTrue();
 
         config(['claims.release_request_channel' => 'mailto']);
-        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeFalse();
+        expect(RequestClaimRelease::sendsMail())->toBeFalse();
 
         config(['mail.default' => 'log', 'claims.release_request_channel' => 'mail']);
-        expect(App\Actions\Claims\RequestClaimRelease::sendsMail())->toBeTrue();
+        expect(RequestClaimRelease::sendsMail())->toBeTrue();
     });
 
     it('records the request and the wait, but sends nothing, and offers a mailto link', function () {
         Mail::fake();
         config(['claims.release_request_channel' => 'mailto']);
-        $owner = User::factory()->create(['email' => 'olivia@example.test']);
-        $requester = User::factory()->create();
+        $owner = tester(['email' => 'olivia@example.test']);
+        $requester = tester();
         $object = claimableObject();
         $claim = claim($object, $owner);
 
@@ -600,9 +603,9 @@ describe('asking to unclaim without a mail server', function () {
 
     it('does not offer a mailto link when the server sends the email', function () {
         $object = claimableObject();
-        claim($object, User::factory()->create());
+        claim($object, tester());
 
-        $this->actingAs(User::factory()->create())->get(route('search.show', $object))
+        $this->actingAs(tester())->get(route('search.show', $object))
             ->assertDontSee('mailtoRequest', false)
             ->assertDontSee('The button opens your own mail program.');
     });

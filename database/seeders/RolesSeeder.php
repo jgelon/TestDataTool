@@ -20,6 +20,8 @@ class RolesSeeder extends Seeder
             'dataobject.create',
             'dataobject.update',
             'dataobject.delete',
+            'dataobject.search',
+            'dataobject.claim',
             // Mass actions on ticked objects, apart from the single-object permissions.
             'dataobject.bulk_claim',
             'dataobject.bulk_delete',
@@ -76,12 +78,16 @@ class RolesSeeder extends Seeder
         $user->givePermissionTo([
             'datatype.read',
             'dataobject.read',
+            'dataobject.search',
+            'dataobject.claim',
             'generators.read',
             'generators.create',
         ]);
 
         $readonly->givePermissionTo([
             'dataobject.read',
+            'dataobject.search',
+            'dataobject.claim',
             'generators.read',
         ]);
     }

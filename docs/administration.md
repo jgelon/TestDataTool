@@ -24,6 +24,8 @@ Searching, claiming single objects, *My data* and API tokens are open to every s
 | `dataobject.read` | Seeing the lists and details of data objects (also in the API) |
 | `dataobject.create` | Adding objects, CSV import and API import |
 | `dataobject.update` | Editing objects |
+| `dataobject.search` | Searching data and seeing (masked) search results (also in the API) |
+| `dataobject.claim` | Claiming an object, which shows its values to the person who claimed it |
 | `dataobject.bulk_claim` | Claiming several ticked objects at once |
 | `dataobject.bulk_delete` | Deleting several ticked objects at once, and undoing an import |
 | `generators.read` / `create` / `delete` | Seeing, using and clearing the history of generators |

@@ -13,6 +13,7 @@ Settings are environment variables, in the `.env` file when running from source 
 | `APP_URL` | `http://localhost:8000` | The address people use. |
 | `APP_LOCALE` | `en` | Default language (`en` or `nl`); every person can switch. |
 | `AUTH_USER_SOURCE` | `local` | `local` or `oidc`, see [Signing in](authentication.md). |
+| `AUTH_REGISTRATION` | `true` | Set to `false` to stop people registering their own local account. |
 
 ## Database
 

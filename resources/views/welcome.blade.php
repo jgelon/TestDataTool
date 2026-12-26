@@ -25,7 +25,7 @@
                             </svg>
                         </a>
                     @else
-                        @if (config('auth.user_source') === 'local')
+                        @if (config('auth.user_source') === 'local' && config('auth.registration'))
                         <a href="{{ route('register') }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
                             {{ __('Create your account') }}
                             <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -196,7 +196,7 @@
                         </svg>
                     </a>
                 @else
-                    @if (config('auth.user_source') === 'local')
+                    @if (config('auth.user_source') === 'local' && config('auth.registration'))
                     <a href="{{ route('register') }}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-blue-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">
                         {{ __('Register to get started') }}
                         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

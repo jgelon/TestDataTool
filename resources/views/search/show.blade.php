@@ -56,6 +56,7 @@
                 </h3>
 
                 @if ($claim === null)
+                    @can('dataobject.claim')
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
                         {{ __('Claim this object when you use it for a test. It then no longer shows up in other people\'s search results. Both fields are optional.') }}
                     </p>
@@ -85,6 +86,9 @@
                             </button>
                         </div>
                     </form>
+                    @else
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ __('You do not have permission to claim objects.') }}</p>
+                    @endcan
                 @else
                     @php
                         $mine = $claim->user_id === auth()->id();
