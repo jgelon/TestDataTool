@@ -107,7 +107,8 @@ describe('the form', function () {
         $this->actingAs(adminUser());
 
         $type->objects()->create(['display_name' => 'Old one', 'data' => ['number' => 'E-1']]);
-        $duplicate = $type->objects()->create(['display_name' => 'Old two', 'data' => ['number' => 'E-1']]);
+        // Data from before the database constraint: written without model events.
+        $duplicate = DataObject::withoutEvents(fn () => $type->objects()->create(['display_name' => 'Old two', 'data' => ['number' => 'E-1']]));
 
         $this->put(route('dataobjects.update', $duplicate), ['display_name' => 'Renamed', 'data' => ['number' => 'E-1']])
             ->assertSessionHasNoErrors();
