@@ -5,11 +5,17 @@ namespace App\Actions\DataTypes;
 use App\Actions\Audit\RecordAudit;
 use App\Enums\ControlType;
 use App\Models\DataType;
+use App\Models\DataTypeProperty;
+use App\Support\UniqueValueIndex;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class SyncDataTypeProperties
 {
-    public function __construct(private readonly RecordAudit $recordAudit) {}
+    public function __construct(
+        private readonly RecordAudit $recordAudit,
+        private readonly UniqueValueIndex $uniqueValueIndex,
+    ) {}
 
     /**
      * Makes the properties of the data type match the submitted list: properties
@@ -55,6 +61,11 @@ class SyncDataTypeProperties
 
         $changed = $this->changedProperties($before, $dataType);
 
+        // Which values have to be unique, or how they are compared, may have changed.
+        if (collect($changed)->contains(fn (array $fields): bool => isset($fields['unique_value']) || isset($fields['storage_type']))) {
+            $this->uniqueValueIndex->rebuild($dataType);
+        }
+
         if ($added !== [] || $removed !== [] || $changed !== []) {
             $this->recordAudit->handle('datatype.properties_changed', $dataType, array_filter([
                 'added' => $added,
@@ -96,7 +107,7 @@ class SyncDataTypeProperties
     /**
      * What changed on the properties that existed before, as `property => [field => "old → new"]`.
      *
-     * @param  \Illuminate\Support\Collection<int, \App\Models\DataTypeProperty>  $before
+     * @param  Collection<int, DataTypeProperty>  $before
      * @return array<string, array<string, string>>
      */
     private function changedProperties($before, DataType $dataType): array
