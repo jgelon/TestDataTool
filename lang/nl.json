@@ -655,5 +655,10 @@
   "The request is recorded. This server cannot send email, so send it yourself to :email.": "Het verzoek is vastgelegd. Deze server kan geen e-mail versturen, stuur het zelf naar :email.",
   "The request could not be recorded. Try again.": "Het verzoek kon niet worden vastgelegd. Probeer het opnieuw.",
     "You do not have permission to claim objects.": "Je hebt geen rechten om objecten te claimen.",
-    "This data type has claimed objects. Unclaim them first.": "Dit datatype heeft geclaimde objecten. Geef die eerst vrij."
+    "This data type has claimed objects. Unclaim them first.": "Dit datatype heeft geclaimde objecten. Geef die eerst vrij.",
+    "This property cannot be filtered on this way.": "Op deze eigenschap kan niet op deze manier worden gefilterd.",
+    "This object is claimed already.": "Dit object is al geclaimd.",
+    "The matching objects were claimed by others. Try again.": "De passende objecten zijn door anderen geclaimd. Probeer het opnieuw.",
+    "No free object matches.": "Geen vrij object voldoet.",
+    "This object is not claimed.": "Dit object is niet geclaimd."
 }

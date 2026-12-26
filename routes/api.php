@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ClaimController;
 use App\Http\Controllers\Api\V1\DataObjectController;
 use App\Http\Controllers\Api\V1\DataTypeController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -45,6 +46,12 @@ Route::prefix('v1')
             ->middleware('can:dataobject.read')->name('dataobjects.show');
         Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])
             ->middleware('can:dataobject.update')->name('dataobjects.update');
+
+        Route::post('claims/next', [ClaimController::class, 'next'])
+            ->middleware(['can:dataobject.search', 'can:dataobject.claim'])->name('claims.next');
+        Route::post('dataobjects/{dataObject}/claim', [ClaimController::class, 'store'])
+            ->middleware('can:dataobject.claim')->name('claims.store');
+        Route::delete('dataobjects/{dataObject}/claim', [ClaimController::class, 'destroy'])->name('claims.destroy');
 
         Route::get('search', SearchController::class)
             ->middleware('can:dataobject.search')->name('search');
