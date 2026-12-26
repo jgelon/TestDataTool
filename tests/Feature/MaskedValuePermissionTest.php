@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Tokens\CreatePersonalAccessToken;
+use App\Enums\TokenScope;
 use App\Models\DataObject;
 use App\Models\DataObjectClaim;
 use App\Models\DataType;
@@ -53,8 +55,11 @@ it('does not let somebody edit values they may not see', function () {
     $user->givePermissionTo('dataobject.update');
 
     $this->actingAs($user)->get(route('dataobjects.edit', $object))->assertForbidden();
-    $this->actingAs($user, 'api')->putJson(route('api.v1.dataobjects.update', $object), ['display_name' => 'x', 'data' => ['iban' => 'y']])
+    $token = app(CreatePersonalAccessToken::class)->handle($user, 'Test', TokenScope::Write, now()->addDay())->plainText;
+    app('auth')->forgetGuards();
+    $this->withToken($token)->putJson(route('api.v1.dataobjects.update', $object), ['display_name' => 'x', 'data' => ['iban' => 'y']])
         ->assertForbidden();
+    expect($object->refresh()->data['iban'])->toBe('NL91ABNA0417164300');
 });
 
 it('shows the values to administrators', function () {
