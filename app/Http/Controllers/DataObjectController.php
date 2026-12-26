@@ -7,6 +7,7 @@ use App\Actions\DataObjects\UpdateDataObject;
 use App\Http\Requests\DataObjectRequest;
 use App\Models\DataObject;
 use App\Models\DataType;
+use App\Support\MaskedDataObject;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,6 +105,7 @@ class DataObjectController extends Controller
     public function edit(DataObject $dataObject): View
     {
         $this->authorize('dataobject.update');
+        abort_unless($dataObject->valuesVisibleTo(request()->user()), 403);
 
         $dataObject->load('dataType.properties');
 
@@ -117,6 +119,7 @@ class DataObjectController extends Controller
     public function update(DataObjectRequest $request, DataObject $dataObject, UpdateDataObject $updateDataObject): RedirectResponse
     {
         $this->authorize('dataobject.update');
+        abort_unless($dataObject->valuesVisibleTo($request->user()), 403);
 
         $validated = $request->validated();
 
@@ -132,8 +135,14 @@ class DataObjectController extends Controller
 
         $dataObject->load('dataType.properties');
 
+        $valuesVisible = $dataObject->valuesVisibleTo(request()->user());
+
         return view('dataobjects.show', [
             'dataObject' => $dataObject,
+            'valuesVisible' => $valuesVisible,
+            'object' => $valuesVisible
+                ? MaskedDataObject::reveal($dataObject, $dataObject->dataType)
+                : MaskedDataObject::present($dataObject, $dataObject->dataType),
         ]);
     }
 }
