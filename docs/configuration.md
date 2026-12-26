@@ -11,6 +11,7 @@ Settings are environment variables, in the `.env` file when running from source 
 | `APP_DEBUG` | `true` | Must be `false` in production. |
 | `APP_KEY` | | Encryption key. Required; generate once with `php artisan key:generate --show` and keep it stable. |
 | `APP_URL` | `http://localhost:8000` | The address people use. |
+| `TRUSTED_PROXIES` | `PRIVATE_SUBNETS` | Addresses or CIDR ranges of your reverse proxy, comma separated. `*` trusts whoever connects. |
 | `APP_LOCALE` | `en` | Default language (`en` or `nl`); every person can switch. |
 | `AUTH_USER_SOURCE` | `local` | `local` or `oidc`, see [Signing in](authentication.md). |
 
