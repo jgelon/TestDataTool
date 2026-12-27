@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 describe('generator catalog', function () {
@@ -28,6 +29,26 @@ describe('generator catalog', function () {
             ->assertForbidden();
     });
 
+    it('hides generators completely without the read permission, also with the other permissions', function () {
+        $user = tester();
+        foreach (['generators.create', 'generators.delete'] as $permission) {
+            $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertDontSee(route('generators.show', 'iban'), false);
+        $this->actingAs($user)->get(route('generators.show', 'iban'))->assertForbidden();
+        $this->actingAs($user)->post(route('generators.generate', 'iban'), ['settings' => ['country' => 'BE']])->assertForbidden();
+        $this->actingAs($user)->delete(route('generators.history.destroy', 1))->assertForbidden();
+
+        expect($user->generatorHistories()->count())->toBe(0);
+    });
+
+    it('no longer has an update permission', function () {
+        userWithRole('Admin');
+
+        expect(Permission::query()->where('name', 'generators.update')->exists())->toBeFalse();
+    });
+
     it('shows the IBAN country setting to users who can generate', function () {
         $user = userWithRole('User');
 
@@ -46,13 +67,12 @@ describe('generator catalog', function () {
         $user = Role::findByName('User');
         $readonly = Role::findByName('ReadOnly');
 
-        foreach (['generators.read', 'generators.create', 'generators.update', 'generators.delete'] as $permission) {
+        foreach (['generators.read', 'generators.create', 'generators.delete'] as $permission) {
             expect($admin->hasPermissionTo($permission))->toBeTrue();
         }
 
         expect($user->hasPermissionTo('generators.read'))->toBeTrue()
             ->and($user->hasPermissionTo('generators.create'))->toBeTrue()
-            ->and($user->hasPermissionTo('generators.update'))->toBeFalse()
             ->and($user->hasPermissionTo('generators.delete'))->toBeFalse()
             ->and($readonly->hasPermissionTo('generators.read'))->toBeTrue()
             ->and($readonly->hasPermissionTo('generators.create'))->toBeFalse();

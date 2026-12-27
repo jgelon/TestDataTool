@@ -17,8 +17,6 @@ class GeneratorController extends Controller
 
     public function index(): View
     {
-        Gate::authorize('generators.read');
-
         return view('generators.index', [
             'generators' => $this->registry->all(),
         ]);
@@ -26,18 +24,13 @@ class GeneratorController extends Controller
 
     public function show(Request $request, string $generator): View
     {
-        $user = $this->user($request);
-        abort_unless($user->canAny(['generators.read', 'generators.create']), 403);
-
         $selectedGenerator = $this->registry->find($generator);
         abort_if($selectedGenerator === null, 404);
 
         return view('generators.show', [
             'generator' => $selectedGenerator,
             'settings' => $selectedGenerator->settings(),
-            'history' => $user->can('generators.read')
-                ? $this->historyFor($user, $selectedGenerator->key())
-                : null,
+            'history' => $this->historyFor($this->user($request), $selectedGenerator->key()),
         ]);
     }
 

@@ -29,7 +29,7 @@ Searching, claiming single objects, *My data* and API tokens are open to every s
 | `dataobject.claim` | Claiming an object, which shows its values to the person who claimed it |
 | `dataobject.bulk_claim` | Claiming several ticked objects at once |
 | `dataobject.bulk_delete` | Deleting several ticked objects at once, and undoing an import |
-| `generators.read` / `create` / `delete` | Seeing, using and clearing the history of generators |
+| `generators.read` / `create` / `delete` | Seeing, using and clearing the history of generators. Without `read`, generators are hidden completely |
 | `user.read` / `create` / `update` / `delete` | Viewing, creating, editing and deleting users |
 | `role.read` / `create` / `update` / `delete` | The same for roles and their permissions |
 | `admin.claim.read` / `admin.claim.delete` | Seeing all claims / removing claims of others, also in bulk |

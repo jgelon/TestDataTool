@@ -91,16 +91,11 @@ return [
             'permissions' => [
                 'generators.read' => [
                     'label' => 'View generators',
-                    'description' => 'Open the generators and their history.',
+                    'description' => 'Show the generators and their history. Needed for anything with generators.',
                 ],
                 'generators.create' => [
                     'label' => 'Generate data',
                     'description' => 'Run a generator.',
-                    'requires' => ['generators.read'],
-                ],
-                'generators.update' => [
-                    'label' => 'Edit generators',
-                    'description' => 'Not used by the application yet.',
                     'requires' => ['generators.read'],
                 ],
                 'generators.delete' => [

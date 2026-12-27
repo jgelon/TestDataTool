@@ -690,7 +690,7 @@
     "Delete data types": "Datatypes verwijderen",
     "Remove a type with all its objects.": "Een type met al zijn objecten verwijderen.",
     "View generators": "Generatoren bekijken",
-    "Open the generators and their history.": "De generatoren en hun geschiedenis openen.",
+    "Show the generators and their history. Needed for anything with generators.": "De generatoren en hun geschiedenis tonen. Nodig voor alles met generatoren.",
     "Generate data": "Data genereren",
     "Run a generator.": "Een generator uitvoeren.",
     "Delete generator history": "Generatorgeschiedenis verwijderen",
@@ -735,7 +735,5 @@
     "Cannot": "Mag niet",
     "Nothing": "Niets",
     "Other": "Overig",
-    "Without “See all values without claiming”, only claimed objects can be edited.": "Zonder “Alle waarden zien zonder claim” kunnen alleen geclaimde objecten bewerkt worden.",
-    "Edit generators": "Generatoren bewerken",
-    "Not used by the application yet.": "Wordt nog niet door de applicatie gebruikt."
+    "Without “See all values without claiming”, only claimed objects can be edited.": "Zonder “Alle waarden zien zonder claim” kunnen alleen geclaimde objecten bewerkt worden."
 }
