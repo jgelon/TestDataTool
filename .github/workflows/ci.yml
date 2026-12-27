@@ -44,27 +44,6 @@ jobs:
       - name: Run tests
         run: composer test
 
-  # Fails on a known security problem in a PHP or JavaScript package. Dependabot proposes the updates.
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.5"
-          coverage: none
-
-      # Both read the lock files, so nothing needs installing.
-      - name: Audit PHP dependencies
-        run: composer audit --locked --abandoned=report
-
-      - name: Audit JavaScript dependencies
-        if: ${{ !cancelled() }}
-        run: npm audit --audit-level=high
-
   # The same tests on MySQL, which compares JSON values differently from SQLite.
   tests-mysql:
     runs-on: ubuntu-latest
@@ -120,7 +99,7 @@ jobs:
         run: composer test
 
   publish:
-    needs: [tests, tests-mysql, audit]
+    needs: [tests, tests-mysql]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

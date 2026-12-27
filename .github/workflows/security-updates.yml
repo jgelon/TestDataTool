@@ -1,0 +1,174 @@
+name: Security updates
+
+# Looks for known security problems in the PHP and JavaScript packages on main, updates the
+# affected ones within the version ranges of composer.json and package.json, and opens or
+# refreshes a pull request. Dependabot keeps proposing the ordinary updates.
+on:
+  schedule:
+    - cron: "17 5 * * *" # Every day, early in the morning (UTC).
+  workflow_dispatch:
+  push:
+    branches: [feature/dependency-audit]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-updates
+  cancel-in-progress: false
+
+env:
+  BRANCH: fix/security-updates
+
+jobs:
+  # Downloads and runs third-party code, so this job cannot write to the repository.
+  update:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      remaining: ${{ steps.update.outputs.remaining }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Audit and update
+        id: update
+        run: |
+          audit() {
+            echo '### PHP'
+            echo '```'
+            composer audit --locked --abandoned=report --format=plain 2>&1
+            php=$?
+            echo '```'
+            echo '### JavaScript'
+            echo '```'
+            npm audit --package-lock-only 2>&1
+            js=$?
+            echo '```'
+            return $((php + js))
+          }
+          set +e
+
+          audit > "$RUNNER_TEMP/before.md"
+
+          # The names of the PHP packages with an advisory.
+          packages=$(composer audit --locked --abandoned=ignore --format=json \
+            | php -r 'echo implode(" ", array_keys(json_decode(stream_get_contents(STDIN), true)["advisories"] ?? []));')
+          if [ -n "$packages" ]; then
+            composer update $packages --with-dependencies --no-install --no-security-blocking
+          fi
+          npm audit fix --package-lock-only
+
+          audit > "$RUNNER_TEMP/after.md"
+          if [ $? -eq 0 ]; then echo remaining=false; else echo remaining=true; fi >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- composer.lock package-lock.json; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
+
+          cat "$RUNNER_TEMP/before.md" "$RUNNER_TEMP/after.md"
+
+      - name: Test the updated packages
+        id: test
+        if: steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+          npm run build
+          composer test
+
+      - name: Describe the changes
+        if: steps.update.outputs.changed == 'true'
+        env:
+          TESTS: ${{ steps.test.outcome }}
+        run: |
+          {
+            echo "Updates packages with known security problems. Made by the *Security updates* workflow."
+            echo
+            echo "**Tests on SQLite with these versions: $TESTS.**"
+            echo
+            echo "The CI workflow does not start by itself on this pull request. Close and reopen it to also run the MySQL tests."
+            echo
+            echo "## Found on main"
+            cat "$RUNNER_TEMP/before.md"
+            echo "## Left after this update"
+            cat "$RUNNER_TEMP/after.md"
+          } > security-report.md
+
+      - name: Keep the result
+        if: steps.update.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: security-updates
+          path: |
+            composer.lock
+            package-lock.json
+            security-report.md
+
+  # Only commits the lock files; it runs no code from any package.
+  pull-request:
+    needs: update
+    if: needs.update.outputs.changed == 'true' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Fetch the result
+        uses: actions/download-artifact@v8
+        with:
+          name: security-updates
+          path: ${{ runner.temp }}/result
+
+      - name: Open or refresh the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$RUNNER_TEMP/result/composer.lock" "$RUNNER_TEMP/result/package-lock.json" .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git commit -am "Update packages with known security problems"
+
+          # Leave the branch alone when it already holds these versions.
+          if ! git fetch origin "$BRANCH" || ! git diff --quiet FETCH_HEAD -- composer.lock package-lock.json; then
+            git push --force origin "$BRANCH"
+          fi
+
+          if [ -z "$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$BRANCH" --base main --title "Security updates" --body-file "$RUNNER_TEMP/result/security-report.md"
+          else
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/result/security-report.md"
+          fi
+
+  # Makes the run fail, and GitHub notify, when something needs a person.
+  unsolved:
+    needs: update
+    if: needs.update.outputs.remaining == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report what could not be updated
+        run: |
+          echo "::error::Some security problems have no update within the current version ranges. See the log of the update job."
+          exit 1
