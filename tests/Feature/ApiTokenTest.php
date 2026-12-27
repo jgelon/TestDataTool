@@ -143,6 +143,9 @@ it('revokes a token, which then stops working', function () {
 
     $this->withToken($plain)->getJson('/api/v1/datatypes')->assertOk();
 
+    // The API request left its guard as the default, which a new request in production would not inherit.
+    app('auth')->shouldUse('web');
+
     confirmedAs($user)->delete(route('api-tokens.destroy', $user->apiTokens()->where('name', 'Test token')->firstOrFail()))
         ->assertRedirect(route('api-tokens.index'));
 
