@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Audit\RecordAudit;
+use App\Support\RolePermissions;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,10 @@ class RoleController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct(private readonly RecordAudit $recordAudit) {}
+    public function __construct(
+        private readonly RecordAudit $recordAudit,
+        private readonly RolePermissions $rolePermissions,
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -66,7 +70,7 @@ class RoleController extends Controller
             ],
         ]);
 
-        $validated['permissions'] = $this->normalizePermissions($validated['permissions'] ?? []);
+        $validated['permissions'] = $this->rolePermissions->withRequired($validated['permissions'] ?? []);
 
         $role = DB::transaction(function () use ($guardName, $validated): Role {
             $role = Role::create([
@@ -134,7 +138,7 @@ class RoleController extends Controller
             ],
         ]);
 
-        $validated['permissions'] = $this->normalizePermissions($validated['permissions'] ?? []);
+        $validated['permissions'] = $this->rolePermissions->withRequired($validated['permissions'] ?? []);
 
         DB::transaction(function () use ($role, $validated): void {
             $oldName = $role->name;
@@ -172,21 +176,5 @@ class RoleController extends Controller
 
         return to_route('roles.index')
             ->with('status', __('Role deleted successfully.'));
-    }
-
-    private function normalizePermissions(array $permissions): array
-    {
-        foreach ($permissions as $permission) {
-
-            if (! preg_match('/^(.+)\.(create|update|delete)$/', $permission, $matches)) {
-                continue;
-            }
-
-            $viewPermission = $matches[1].'.read';
-
-            $permissions[] = $viewPermission;
-        }
-
-        return array_values(array_unique($permissions));
     }
 }
