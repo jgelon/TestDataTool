@@ -231,19 +231,28 @@ class UserController extends Controller
     }
 
     /**
-     * The roles the signed-in user may hand out. Only a Super-Admin may grant Super-Admin.
+     * The roles the signed-in user may hand out: those that allow nothing they may not do
+     * themselves. Only a Super-Admin may grant Super-Admin.
      *
      * @return Collection<int, Role>
      */
     private function assignableRoles(User $actor): Collection
     {
-        return Role::query()
+        $roles = Role::query()
+            ->with('permissions')
             ->where('guard_name', config('auth.defaults.guard'))
-            ->when(
-                ! $actor->hasRole('Super-Admin'),
-                fn ($query) => $query->where('name', '!=', 'Super-Admin'),
-            )
             ->orderBy('name')
             ->get();
+
+        if ($actor->hasRole('Super-Admin')) {
+            return $roles;
+        }
+
+        $held = $actor->getAllPermissions()->pluck('name');
+
+        return $roles->filter(
+            fn (Role $role): bool => $role->name !== 'Super-Admin'
+                && $role->permissions->pluck('name')->diff($held)->isEmpty(),
+        )->values();
     }
 }

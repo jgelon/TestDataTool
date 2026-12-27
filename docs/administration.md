@@ -36,8 +36,12 @@ Searching, claiming single objects, *My data* and API tokens are open to every s
 | `admin.import.read` / `admin.import.manage` | Seeing all imports / resuming and removing them |
 | `audit.read` | Viewing the audit log |
 
-Safeguards: only a Super-Admin can grant the Super-Admin role or change another Super-Admin; nobody can delete their own
+Safeguards: only a Super-Admin can grant the Super-Admin role or change another Super-Admin. Everyone else can only
+grant roles, and edit or delete accounts, that allow nothing they may not do themselves. Nobody can delete their own
 account or change their own roles; deleting a user keeps the data types and objects they created.
+
+`role.create` and `role.update` let someone put any permission in a role, so only give them to people you would make
+an Admin.
 
 ## Users
 
