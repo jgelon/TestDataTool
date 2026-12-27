@@ -26,88 +26,53 @@
             </a>
 
             @php
-                $actions = [
-                    'read' => __('Read'),
-                    'update' => __('Update'),
-                    'create' => __('Create'),
-                    'delete' => __('Delete'),
-                ];
-                $permissionMatrix = [];
-                $otherPermissions = [];
-
-                foreach ($role->permissions as $permission) {
-                    $permissionParts = explode('.', $permission->name);
-                    $action = array_pop($permissionParts);
-                    $resource = implode('.', $permissionParts);
-
-                    if ($resource !== '' && array_key_exists($action, $actions)) {
-                        $permissionMatrix[$resource][$action] = true;
-                        continue;
-                    }
-
-                    $otherPermissions[] = $permission->name;
-                }
-
-                ksort($permissionMatrix);
-                sort($otherPermissions);
+                $rolePermissions = app(\App\Support\RolePermissions::class);
+                $names = $role->permissions->pluck('name');
+                $groups = $rolePermissions->groups($names);
+                $definitions = $rolePermissions->definitions();
+                $label = fn (string $name): string => __($definitions[$name]['label']);
+                $highlights = collect(config('role_permissions.highlights'));
+                $can = $highlights->intersect($names)->map($label);
+                $cannot = $highlights->diff($names)->map($label);
             @endphp
 
-            @if (count($permissionMatrix) > 0)
-                <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800">
-                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                        <thead class="bg-gray-50 dark:bg-gray-900/50">
-                            <tr>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
-                                    {{ __('Permission') }}
-                                </th>
-                                @foreach ($actions as $label)
-                                    <th scope="col" class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
-                                        {{ $label }}
-                                    </th>
-                                @endforeach
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            @foreach ($permissionMatrix as $resource => $permissions)
-                                <tr>
-                                    <th scope="row" class="whitespace-nowrap px-6 py-4 text-left text-sm font-medium text-gray-900 dark:text-white">
-                                        {{ $resource }}
-                                    </th>
-                                    @foreach ($actions as $action => $label)
-                                        <td class="px-4 py-4 text-center text-sm">
-                                            @if (isset($permissions[$action]))
-                                                <span role="img" aria-label="{{ __('Allowed') }}" class="font-semibold text-green-700 dark:text-green-400">&#10003;</span>
-                                            @else
-                                                <span role="img" aria-label="{{ __('Not allowed') }}" class="text-gray-400 dark:text-gray-500">&mdash;</span>
-                                            @endif
-                                        </td>
-                                    @endforeach
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-
-            @if (count($otherPermissions) > 0)
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-800">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
-                        {{ __('Other permissions') }}
-                    </h3>
-                    <ul class="mt-4 flex flex-wrap gap-2">
-                        @foreach ($otherPermissions as $permission)
-                            <li class="rounded-lg bg-gray-100 px-3 py-1.5 text-sm text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                                {{ $permission }}
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            @if (count($permissionMatrix) === 0 && count($otherPermissions) === 0)
+            @if ($names->isEmpty())
                 <div class="rounded-2xl border border-gray-200 bg-white px-6 py-8 text-sm text-gray-600 shadow-xs dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                     {{ __('This role has no permissions.') }}
                 </div>
+            @else
+                <dl class="grid gap-4 rounded-2xl border border-gray-200 bg-white p-6 text-sm shadow-xs dark:border-gray-700 dark:bg-gray-800 sm:grid-cols-2">
+                    <div>
+                        <dt class="font-semibold text-green-700 dark:text-green-400">{{ __('Can') }}</dt>
+                        <dd class="mt-1 text-gray-700 dark:text-gray-200">{{ $can->implode(' · ') ?: __('Nothing') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Cannot') }}</dt>
+                        <dd class="mt-1 text-gray-700 dark:text-gray-200">{{ $cannot->implode(' · ') ?: __('Nothing') }}</dd>
+                    </div>
+                </dl>
+
+                @foreach ($groups as $group)
+                    <section class="rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800">
+                        <h3 class="border-b border-gray-200 px-6 py-3 text-sm font-semibold text-gray-900 dark:border-gray-700 dark:text-white">{{ __($group['label']) }}</h3>
+                        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+                            @foreach ($group['permissions'] as $name => $definition)
+                                <li class="flex items-start gap-3 px-6 py-3 text-sm">
+                                    <span aria-hidden="true" class="font-semibold text-green-700 dark:text-green-400">&#10003;</span>
+                                    <span>
+                                        <span class="font-medium text-gray-900 dark:text-white">{{ __($definition['label']) }}</span>
+                                        @if ($definition['sensitive'] ?? false)
+                                            <span class="ml-2 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">{{ __('Sensitive') }}</span>
+                                        @endif
+                                        @if ($definition['description'] !== '')
+                                            <span class="mt-0.5 block text-gray-600 dark:text-gray-400">{{ __($definition['description']) }}</span>
+                                        @endif
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endforeach
             @endif
 
             <p class="text-sm text-gray-500 dark:text-gray-400">

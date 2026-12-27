@@ -31,33 +31,12 @@
             @endif
 
             @php
-                $actions = [
-                    'read' => __('Read'),
-                    'update' => __('Update'),
-                    'create' => __('Create'),
-                    'delete' => __('Delete'),
-                ];
-                $permissionMatrix = [];
-                $otherPermissions = [];
-                $selectedPermissions = (array) old(
-                    'permissions',
-                    $role ? $role->permissions->pluck('name')->all() : [],
-                );
-
-                foreach ($permissions as $permission) {
-                    $permissionParts = explode('.', $permission->name);
-                    $action = array_pop($permissionParts);
-                    $resource = implode('.', $permissionParts);
-
-                    if ($resource !== '' && array_key_exists($action, $actions)) {
-                        $permissionMatrix[$resource][$action] = $permission;
-                        continue;
-                    }
-
-                    $otherPermissions[] = $permission;
-                }
-
-                ksort($permissionMatrix);
+                $rolePermissions = app(\App\Support\RolePermissions::class);
+                $ids = $permissions->pluck('id', 'name');
+                $available = $permissions->pluck('name');
+                $groups = $rolePermissions->groups($available);
+                $definitions = $rolePermissions->definitions();
+                $selected = (array) old('permissions', $role ? $role->permissions->pluck('name')->all() : []);
             @endphp
 
             <form method="POST"
@@ -93,72 +72,66 @@
                         </p>
                     </div>
 
-                    @if (count($permissionMatrix) > 0)
-                        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-                            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                                <thead class="bg-gray-50 dark:bg-gray-900/50">
-                                    <tr>
-                                        <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
-                                            {{ __('Permission') }}
-                                        </th>
-                                        @foreach ($actions as $label)
-                                            <th scope="col" class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
-                                                {{ $label }}
-                                            </th>
-                                        @endforeach
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                    @foreach ($permissionMatrix as $resource => $resourcePermissions)
-                                        <tr data-permission-row>
-                                            <th scope="row" class="whitespace-nowrap px-5 py-4 text-left text-sm font-medium text-gray-900 dark:text-white">
-                                                {{ $resource }}
-                                            </th>
-                                            @foreach ($actions as $action => $label)
-                                                <td class="px-4 py-4 text-center">
-                                                    @if (isset($resourcePermissions[$action]))
-                                                        @php($permission = $resourcePermissions[$action])
-                                                        <input id="permission-{{ $permission->id }}"
-                                                               name="permissions[]"
-                                                               type="checkbox"
-                                                               value="{{ $permission->name }}"
-                                                               data-permission-action="{{ $action }}"
-                                                               aria-label="{{ __('Grant :permission', ['permission' => $permission->name]) }}"
-                                                               @checked(in_array($permission->name, $selectedPermissions, true))
-                                                               class="h-4 w-4 rounded-sm border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
-                                                    @else
-                                                        <span aria-hidden="true" class="text-gray-400 dark:text-gray-500">&mdash;</span>
-                                                    @endif
-                                                </td>
-                                            @endforeach
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                    @if ($permissions->isNotEmpty())
+                        <div class="mb-5">
+                            <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Start from') }}</p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach (config('role_permissions.presets') as $preset)
+                                    <button type="button"
+                                            data-preset="{{ json_encode($preset['permissions'] === '*' ? $available->values() : $preset['permissions']) }}"
+                                            class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-700">
+                                        {{ __($preset['label']) }}
+                                    </button>
+                                @endforeach
+                            </div>
+                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('A preset replaces the current selection. You can still change it before saving.') }}
+                            </p>
                         </div>
                     @endif
 
-                    @if (count($otherPermissions) > 0)
-                        <div class="{{ count($permissionMatrix) > 0 ? 'mt-6' : '' }}">
-                            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
-                                {{ __('Other permissions') }}
-                            </h4>
-                            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
-                                @foreach ($otherPermissions as $permission)
-                                    <li>
-                                        <label for="permission-{{ $permission->id }}"
-                                               class="inline-flex cursor-pointer items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
-                                            <input id="permission-{{ $permission->id }}" name="permissions[]"
-                                                   type="checkbox" value="{{ $permission->name }}"
-                                                   @checked(in_array($permission->name, $selectedPermissions, true))
-                                                   class="h-4 w-4 rounded-sm border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
-                                            {{ $permission->name }}
-                                        </label>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
+                    <div class="flex flex-col gap-3">
+                        @foreach ($groups as $group)
+                            @php($granted = count(array_intersect(array_keys($group['permissions']), $selected)))
+                            <details class="rounded-xl border border-gray-200 dark:border-gray-700" data-permission-group @if ($granted > 0 || $loop->first) open @endif>
+                                <summary class="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600">
+                                    <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ __($group['label']) }}</span>
+                                    <span class="whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" data-group-count="{{ __(':count of :total') }}">
+                                        {{ __(':count of :total', ['count' => $granted, 'total' => count($group['permissions'])]) }}
+                                    </span>
+                                </summary>
+                                <ul class="divide-y divide-gray-200 border-t border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+                                    @foreach ($group['permissions'] as $name => $definition)
+                                        @php($id = 'permission-'.$ids[$name])
+                                        <li>
+                                            <label for="{{ $id }}" class="flex cursor-pointer items-start gap-3 px-4 py-3">
+                                                <input id="{{ $id }}" name="permissions[]" type="checkbox" value="{{ $name }}"
+                                                       data-requires="{{ implode(' ', $definition['requires'] ?? []) }}"
+                                                       @checked(in_array($name, $selected, true))
+                                                       class="mt-0.5 h-5 w-5 shrink-0 rounded-sm border-gray-300 text-blue-700 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-900">
+                                                <span class="min-w-0 text-sm">
+                                                    <span class="font-medium text-gray-900 dark:text-white">{{ __($definition['label']) }}</span>
+                                                    @if ($definition['sensitive'] ?? false)
+                                                        <span class="ml-2 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">{{ __('Sensitive') }}</span>
+                                                    @endif
+                                                    @if ($definition['description'] !== '')
+                                                        <span class="mt-0.5 block text-gray-600 dark:text-gray-400">{{ __($definition['description']) }}</span>
+                                                    @endif
+                                                    @if (isset($definition['hint']))
+                                                        <span class="mt-0.5 block text-gray-600 dark:text-gray-400">{{ __($definition['hint']) }}</span>
+                                                    @endif
+                                                    @if (! empty($definition['requires']))
+                                                        <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{{ __('Needs: :permissions', ['permissions' => collect($definition['requires'])->map(fn (string $required): string => __($definitions[$required]['label']))->implode(', ')]) }}</span>
+                                                    @endif
+                                                    <span class="mt-0.5 block break-all font-mono text-xs text-gray-400 dark:text-gray-500">{{ $name }}</span>
+                                                </span>
+                                            </label>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endforeach
+                    </div>
 
                     @if ($permissions->isEmpty())
                         <p class="text-sm text-gray-600 dark:text-gray-300">
@@ -186,42 +159,55 @@
             const form = document.querySelector('[data-role-form]');
             if (!form) return;
 
-            form.querySelectorAll('[data-permission-row]').forEach(row => {
-                const viewCheckbox = row.querySelector('[data-permission-action="view"]');
-                if (!viewCheckbox) return;
+            const boxes = Array.from(form.querySelectorAll('input[name="permissions[]"]'));
+            const byName = new Map(boxes.map(box => [box.value, box]));
+            const requiresOf = box => box.dataset.requires.split(' ').filter(Boolean);
+            const isRequired = box => boxes.some(other => other.checked && requiresOf(other).includes(box.value));
 
-                const dependentCheckboxes = Array.from(row.querySelectorAll(
-                    '[data-permission-action="create"], ' +
-                    '[data-permission-action="update"], ' +
-                    '[data-permission-action="delete"]'
-                ));
-
-                const isRequired = () => dependentCheckboxes.some(checkbox => checkbox.checked);
-
-                function updateViewPermission() {
-                    const required = isRequired();
-                    if (required) viewCheckbox.checked = true;
-
-                    // Keep the checkbox enabled so its value is submitted with the form.
-                    viewCheckbox.setAttribute('aria-disabled', String(required));
-                    viewCheckbox.classList.toggle('opacity-50', required);
-                    viewCheckbox.classList.toggle('cursor-not-allowed', required);
+            const tickRequired = box => requiresOf(box).forEach(name => {
+                const required = byName.get(name);
+                if (required && !required.checked) {
+                    required.checked = true;
+                    tickRequired(required);
                 }
-
-                dependentCheckboxes.forEach(checkbox => {
-                    checkbox.addEventListener('change', updateViewPermission);
-                });
-
-                // A read-only checkbox remains focusable and participates in form submission.
-                // Prevent both mouse and keyboard attempts to uncheck it while required.
-                viewCheckbox.addEventListener('click', event => {
-                    if (isRequired()) event.preventDefault();
-                });
-
-                // Also ensure the dependency holds immediately before submission.
-                form.addEventListener('submit', updateViewPermission);
-                updateViewPermission();
             });
+
+            function refresh() {
+                boxes.filter(box => box.checked).forEach(tickRequired);
+
+                // Locked rather than disabled, so the value is still submitted with the form.
+                boxes.forEach(box => {
+                    const locked = isRequired(box);
+                    box.setAttribute('aria-disabled', String(locked));
+                    box.classList.toggle('opacity-50', locked);
+                    box.classList.toggle('cursor-not-allowed', locked);
+                });
+
+                form.querySelectorAll('[data-permission-group]').forEach(group => {
+                    const inGroup = Array.from(group.querySelectorAll('input[name="permissions[]"]'));
+                    const counter = group.querySelector('[data-group-count]');
+                    counter.textContent = counter.dataset.groupCount
+                        .replace(':count', inGroup.filter(box => box.checked).length)
+                        .replace(':total', inGroup.length);
+                });
+            }
+
+            boxes.forEach(box => {
+                box.addEventListener('click', event => {
+                    if (isRequired(box)) event.preventDefault();
+                });
+                box.addEventListener('change', refresh);
+            });
+
+            form.querySelectorAll('[data-preset]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const names = JSON.parse(button.dataset.preset);
+                    boxes.forEach(box => { box.checked = names.includes(box.value); });
+                    refresh();
+                });
+            });
+
+            refresh();
         });
     </script>
 </x-app-layout>
