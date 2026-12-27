@@ -1,6 +1,6 @@
 <nav x-data="{ open: false }" class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
     @php
-        $generatorMenuItems = Auth::check() && Auth::user()->canAny(['generators.read', 'generators.create'])
+        $generatorMenuItems = Auth::check() && Auth::user()->can('generators.read')
             ? app(\App\Support\GeneratorRegistry::class)->all()
             : [];
 
@@ -56,7 +56,7 @@
                             </x-nav-link>
                         @endforeach
 
-                        @canany(['generators.read', 'generators.create'])
+                        @can('generators.read')
                             <div class="flex items-center">
                                 <x-dropdown align="left" width="48">
                                     <x-slot name="trigger">
@@ -72,11 +72,9 @@
                                     </x-slot>
 
                                     <x-slot name="content">
-                                        @can('generators.read')
-                                            <x-dropdown-link :href="route('generators.index')">
-                                                {{ __('All generators') }}
-                                            </x-dropdown-link>
-                                        @endcan
+                                        <x-dropdown-link :href="route('generators.index')">
+                                            {{ __('All generators') }}
+                                        </x-dropdown-link>
 
                                         @foreach ($generatorMenuItems as $generator)
                                             <x-dropdown-link :href="route('generators.show', ['generator' => $generator->key()])">
@@ -86,7 +84,7 @@
                                     </x-slot>
                                 </x-dropdown>
                             </div>
-                        @endcanany
+                        @endcan
 
                         @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read', 'admin.claim.read', 'admin.import.read'])
                             <div class="flex items-center">
@@ -343,17 +341,15 @@
             </div>
         @endif
 
-        @canany(['generators.read', 'generators.create'])
+        @can('generators.read')
             <div class="pt-2 pb-3 space-y-1">
                 <p class="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {{ __('Generators') }}
                 </p>
 
-                @can('generators.read')
-                    <x-responsive-nav-link :href="route('generators.index')" :active="request()->routeIs('generators.index')">
-                        {{ __('All generators') }}
-                    </x-responsive-nav-link>
-                @endcan
+                <x-responsive-nav-link :href="route('generators.index')" :active="request()->routeIs('generators.index')">
+                    {{ __('All generators') }}
+                </x-responsive-nav-link>
 
                 @foreach ($generatorMenuItems as $generator)
                     <x-responsive-nav-link :href="route('generators.show', ['generator' => $generator->key()])"
@@ -362,7 +358,7 @@
                     </x-responsive-nav-link>
                 @endforeach
             </div>
-        @endcanany
+        @endcan
 
         @canany(['user.read', 'role.read', 'datatype.read', 'dataobject.read', 'audit.read', 'admin.claim.read', 'admin.import.read'])
             <div class="pt-2 pb-3 space-y-1">

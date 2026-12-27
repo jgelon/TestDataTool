@@ -118,7 +118,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/my-data/unclaim-all', [MyDataController::class, 'releaseAll'])->name('my-data.unclaim-all');
 });
 
-Route::middleware(['auth', 'verified'])
+// Without generators.read there are no generators; creating and deleting need their own permission on top.
+Route::middleware(['auth', 'verified', 'can:generators.read'])
     ->prefix('/generators')
     ->name('generators.')
     ->group(function () {
