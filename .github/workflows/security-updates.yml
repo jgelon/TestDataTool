@@ -7,8 +7,6 @@ on:
   schedule:
     - cron: "17 5 * * *" # Every day, early in the morning (UTC).
   workflow_dispatch:
-  push:
-    branches: [feature/dependency-audit]
 
 permissions:
   contents: read
@@ -124,7 +122,7 @@ jobs:
   # Only commits the lock files; it runs no code from any package.
   pull-request:
     needs: update
-    if: needs.update.outputs.changed == 'true' && github.event_name != 'push'
+    if: needs.update.outputs.changed == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

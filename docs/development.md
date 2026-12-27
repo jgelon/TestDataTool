@@ -35,6 +35,14 @@ Code style is Laravel Pint (`./vendor/bin/pint`).
 - Anything that should be traceable goes through `App\Actions\Audit\RecordAudit`; never put secrets in the properties.
 - A change to a new base folder under `app/` or to the dependencies is discussed first (see `AGENTS.md`).
 
+## Security updates
+
+The *Security updates* workflow audits the PHP and JavaScript packages on `main` every day, and can be started by hand
+under **Actions**. When a package has a known problem it opens (or refreshes) a pull request from
+`fix/security-updates`, which it overwrites, so do not add your own commits there. The run fails when a problem cannot
+be solved within the version ranges. It needs **Settings → Actions → General → Allow GitHub Actions to create and
+approve pull requests**.
+
 ## Translations
 
 All text for people is wrapped in `__()` and translated in `lang/nl.json`. New text always gets a Dutch translation.
