@@ -19,6 +19,7 @@ php artisan api:token you@example.com --revoke      # revoke all tokens of the u
 - A **read** token can only make `GET` requests; a **write** token can do everything the owner may do.
 - A token has the permissions of its owner, the same as in the web interface. Up to 25 active tokens per user.
 - Tokens expire (7 to 365 days) and can be revoked on the same page.
+- Changing or resetting a password, by you or by an administrator, leaves your tokens working.
 
 ## Endpoints
 

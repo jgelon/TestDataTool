@@ -49,6 +49,8 @@ an Admin.
 permissions their roles give. With local accounts you can create and edit users here. With
 [single sign-on](authentication.md) the provider owns the accounts: you can look at them and delete old ones, but not edit them.
 
+A new password signs out every other browser session of that account, whoever set it. API tokens keep working.
+
 ## Claims
 
 **Administration → Claims** lists the claims of everybody (objects stay masked for you unless you hold the claim). With

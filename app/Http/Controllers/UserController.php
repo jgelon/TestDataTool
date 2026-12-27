@@ -211,6 +211,12 @@ class UserController extends Controller
             }
         });
 
+        // The signed-in user is a second copy of this account. Without the new password it
+        // would take this session for one from before the change, and end it.
+        if ($user->is($request->user())) {
+            $request->user()->refresh();
+        }
+
         return to_route('users.show', $user)
             ->with('status', __('User updated successfully.'));
     }

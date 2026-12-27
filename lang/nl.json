@@ -219,6 +219,7 @@
   "Not verified": "Niet geverifieerd",
   "Back to users": "Terug naar gebruikers",
   "Back to overview": "Terug naar overzicht",
+    "A new password signs this user out. Their API tokens keep working.": "Een nieuw wachtwoord meldt deze gebruiker af. De API-tokens blijven werken.",
   "Leave blank to keep the current password.": "Laat leeg om het huidige wachtwoord te behouden.",
   "Select the roles assigned to this user.": "Selecteer de rollen die aan deze gebruiker zijn toegewezen.",
   "You cannot change your own roles.": "U kunt uw eigen rollen niet wijzigen.",

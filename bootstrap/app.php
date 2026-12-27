@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // A new password, whoever sets it, signs out every other browser session of the account.
+        $middleware->authenticateSessions();
+
         $middleware->web(append: [
             SetLocale::class,
             ExpireClaims::class,
