@@ -25,10 +25,17 @@ class UserPolicy
     }
 
     /**
-     * Only a Super-Admin may manage the account of another Super-Admin.
+     * Only a Super-Admin may manage the account of another Super-Admin, and nobody else may
+     * manage an account that can do more than they can: resetting its password would hand
+     * them those permissions.
      */
     private function mayManage(User $user, User $target): bool
     {
-        return ! $target->hasRole('Super-Admin') || $user->hasRole('Super-Admin');
+        if ($user->hasRole('Super-Admin') || $user->is($target)) {
+            return true;
+        }
+
+        return ! $target->hasRole('Super-Admin')
+            && $target->getAllPermissions()->pluck('name')->diff($user->getAllPermissions()->pluck('name'))->isEmpty();
     }
 }

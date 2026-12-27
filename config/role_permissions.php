@@ -119,7 +119,7 @@ return [
                 ],
                 'user.update' => [
                     'label' => 'Edit users',
-                    'description' => 'Change accounts and give them roles.',
+                    'description' => 'Change accounts and give them roles, up to your own permissions.',
                     'requires' => ['user.read'],
                     'sensitive' => true,
                 ],
