@@ -3,8 +3,10 @@
 use App\Actions\DataTypes\CreateDataType;
 use App\Actions\Tokens\CreatePersonalAccessToken;
 use App\Enums\TokenScope;
+use App\Models\DataType;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
+use Illuminate\Foundation\Testing\TestCase;
 
 function makeToken(User $user, array $attributes = []): string
 {
@@ -16,7 +18,7 @@ function makeToken(User $user, array $attributes = []): string
 }
 
 /** Acts as the user, who has confirmed their password recently. */
-function confirmedAs(User $user): \Illuminate\Foundation\Testing\TestCase
+function confirmedAs(User $user): TestCase
 {
     return test()->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
 }
@@ -135,7 +137,7 @@ it('lists only the tokens of the signed-in user, with their status', function ()
 });
 
 it('revokes a token, which then stops working', function () {
-    $user = User::factory()->create();
+    $user = dataTypeReader();
     $plain = makeToken($user);
     $other = makeToken($user, ['name' => 'Keep me']);
 
@@ -166,7 +168,7 @@ it('does not let a user revoke the token of somebody else', function () {
 // ---- Using tokens
 
 it('stops accepting a token once it has expired', function () {
-    $user = User::factory()->create();
+    $user = dataTypeReader();
     $plain = makeToken($user, ['expires_at' => now()->addDay()]);
 
     $this->withToken($plain)->getJson('/api/v1/datatypes')->assertOk();
@@ -178,7 +180,7 @@ it('stops accepting a token once it has expired', function () {
 });
 
 it('records when a token was last used, at most once every few minutes', function () {
-    $user = User::factory()->create();
+    $user = dataTypeReader();
     $plain = makeToken($user);
     $token = $user->apiTokens()->firstOrFail();
 
@@ -226,7 +228,7 @@ it('lets read-only tokens read and search but not change anything', function () 
     $this->withToken($plain)->putJson('/api/v1/datatypes/'.$existing->id, $payload)->assertForbidden();
     $this->withToken($plain)->deleteJson('/api/v1/datatypes/'.$existing->id)->assertForbidden();
 
-    expect(App\Models\DataType::query()->pluck('name')->all())->toBe(['existing']);
+    expect(DataType::query()->pluck('name')->all())->toBe(['existing']);
 });
 
 it('lets write tokens write, within the permissions of their owner', function () {

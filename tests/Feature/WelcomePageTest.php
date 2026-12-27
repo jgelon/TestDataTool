@@ -79,7 +79,9 @@ it('shows live data statistics and a registration link', function () {
 });
 
 it('hides administration from users without manager permissions', function () {
-    $user = tester();
+    (new RolesSeeder)->run();
+    $user = User::factory()->create();
+    $user->givePermissionTo(['dataobject.search', 'dataobject.claim']);
 
     $response = $this->actingAs($user)->get('/');
 
