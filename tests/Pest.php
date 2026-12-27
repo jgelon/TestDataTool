@@ -71,15 +71,26 @@ function adminUser(): User
 }
 
 /**
- * Create a user that may search and claim, and nothing else.
+ * Create a user that may look at data types, search and claim, and nothing else.
  */
 function tester(array $attributes = []): User
 {
     $user = User::factory()->create($attributes);
 
-    foreach (['dataobject.search', 'dataobject.claim'] as $permission) {
+    foreach (['datatype.read', 'dataobject.search', 'dataobject.claim'] as $permission) {
         $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
     }
+
+    return $user;
+}
+
+/**
+ * Create a user that may only look at data types.
+ */
+function dataTypeReader(): User
+{
+    $user = User::factory()->create();
+    $user->givePermissionTo(Permission::findOrCreate('datatype.read', 'web'));
 
     return $user;
 }

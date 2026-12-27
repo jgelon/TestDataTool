@@ -219,6 +219,7 @@ describe('role deletion', function () {
     it('forbids users without role delete permission from deleting roles', function () {
         (new RolesSeeder)->run();
         $user = User::factory()->create();
+        $user->givePermissionTo('role.read');
         $role = Role::findByName('User');
 
         $this->actingAs($user)->get(route('roles.index'))

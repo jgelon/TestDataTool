@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\Route;
 | requests. JSON
 | responses and rate limiting are applied by the api middleware group in
 | bootstrap/app.php, so they also cover failed authentication.
-| Permissions match the web application: reading data types is open to every
-| user, everything else needs the same permission as in the web interface. They are checked in route middleware, so a user without
+| Permissions match the web application: every endpoint needs the same
+| permission as in the web interface. They are checked in route middleware, so a user without
 | permission gets a 403 before the request body is validated.
 |
 */
@@ -27,10 +27,12 @@ Route::prefix('v1')
     ->name('api.v1.')
     ->middleware(['auth:api', 'verified', EnforceTokenScope::class])
     ->group(function (): void {
-        Route::get('datatypes', [DataTypeController::class, 'index'])->name('datatypes.index');
+        Route::get('datatypes', [DataTypeController::class, 'index'])
+            ->middleware('can:datatype.read')->name('datatypes.index');
         Route::post('datatypes', [DataTypeController::class, 'store'])
             ->middleware('can:datatype.create')->name('datatypes.store');
-        Route::get('datatypes/{datatype}', [DataTypeController::class, 'show'])->name('datatypes.show');
+        Route::get('datatypes/{datatype}', [DataTypeController::class, 'show'])
+            ->middleware('can:datatype.read')->name('datatypes.show');
         Route::put('datatypes/{datatype}', [DataTypeController::class, 'update'])
             ->middleware('can:datatype.update')->name('datatypes.update');
         Route::delete('datatypes/{datatype}', [DataTypeController::class, 'destroy'])

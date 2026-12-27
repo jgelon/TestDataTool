@@ -92,7 +92,7 @@ Route::resource('dataobjects', DataObjectController::class)
     ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
     ->parameters(['dataobjects' => 'dataObject'])
     ->middleware(['auth', 'verified']);
-Route::resource('datatypes', DataTypeController::class)->middleware(['auth', 'verified']);
+Route::resource('datatypes', DataTypeController::class)->except('show')->middleware(['auth', 'verified']);
 Route::get('/search', [SearchController::class, 'index'])->name('search.index')->middleware(['auth', 'verified', 'can:dataobject.search']);
 Route::get('/search/suggestions', [SearchController::class, 'suggestions'])->name('search.suggestions')->middleware(['auth', 'verified', 'can:dataobject.search', 'throttle:120,1']);
 Route::get('/search/results', [SearchController::class, 'results'])->name('search.results')->middleware(['auth', 'verified', 'can:dataobject.search']);

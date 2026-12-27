@@ -27,6 +27,8 @@ class RoleController extends Controller
      */
     public function index()
     {
+        $this->authorize('role.read');
+
         return view('admin.role.index', [
             'roles' => Role::paginate(10),
         ]);
@@ -93,6 +95,8 @@ class RoleController extends Controller
      */
     public function show(string $id)
     {
+        $this->authorize('role.read');
+
         $role = Role::findOrFail($id);
 
         return view('admin.role.show', compact('role'));

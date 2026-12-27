@@ -24,6 +24,8 @@ class DataTypeController extends Controller
      */
     public function index()
     {
+        $this->authorize('datatype.read');
+
         return view('datatypes.index', [
             'dataTypes' => DataType::all(),
         ]);
@@ -49,14 +51,6 @@ class DataTypeController extends Controller
         $createDataType->handle($request->validated(), $request->user());
 
         return to_route('datatypes.index')->with('status', __('Data type created successfully.'));
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(DataType $datatype)
-    {
-        //
     }
 
     /**
