@@ -660,5 +660,6 @@
     "This object is claimed already.": "Dit object is al geclaimd.",
     "The matching objects were claimed by others. Try again.": "De passende objecten zijn door anderen geclaimd. Probeer het opnieuw.",
     "No free object matches.": "Geen vrij object voldoet.",
-    "This object is not claimed.": "Dit object is niet geclaimd."
+    "This object is not claimed.": "Dit object is niet geclaimd.",
+    "Claim expired": "Claim verlopen"
 }

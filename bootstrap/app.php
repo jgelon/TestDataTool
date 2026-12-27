@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ExpireClaims;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\LimitApiRequests;
 use App\Http\Middleware\SetLocale;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             SetLocale::class,
+            ExpireClaims::class,
         ]);
 
         // Registered on the api group, in front of SubstituteBindings: Laravel sorts
@@ -26,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             ForceJsonResponse::class,
             LimitApiRequests::class,
+        ]);
+        $middleware->api(append: [
+            ExpireClaims::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
