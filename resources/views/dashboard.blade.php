@@ -26,12 +26,14 @@
                 </p>
             </div>
 
-            <a href="{{ route('search.index') }}" class="{{ $primaryButton }}">
-                {{ __('Search data') }}
-                <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
-                </svg>
-            </a>
+            @can('dataobject.search')
+                <a href="{{ route('search.index') }}" class="{{ $primaryButton }}">
+                    {{ __('Search data') }}
+                    <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+                    </svg>
+                </a>
+            @endcan
         </div>
     </x-slot>
 
@@ -121,7 +123,9 @@
                             @empty
                                 <p class="px-5 py-6 text-sm text-gray-600 dark:text-gray-300">
                                     {{ __('You have not claimed any objects.') }}
-                                    <a href="{{ route('search.index') }}" class="{{ $link }}">{{ __('Search data') }}</a>
+                                    @can('dataobject.search')
+                                        <a href="{{ route('search.index') }}" class="{{ $link }}">{{ __('Search data') }}</a>
+                                    @endcan
                                 </p>
                             @endforelse
                         </section>
@@ -150,7 +154,9 @@
                                                 <td class="px-3 py-3 text-right tabular-nums text-gray-700 dark:text-gray-200">{{ number_format($dataType->objects_count) }}</td>
                                                 <td class="px-3 py-3 text-right tabular-nums text-gray-700 dark:text-gray-200">{{ number_format($dataType->objects_count - $dataType->claimed_objects_count) }}</td>
                                                 <td class="px-5 py-3 text-right">
-                                                    <a href="{{ route('search.index', ['data_type' => $dataType->id]) }}" class="{{ $link }}">{{ __('Search') }}</a>
+                                                    @can('dataobject.search')
+                                                        <a href="{{ route('search.index', ['data_type' => $dataType->id]) }}" class="{{ $link }}">{{ __('Search') }}</a>
+                                                    @endcan
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -164,7 +170,9 @@
                         <section aria-labelledby="actions-heading" class="{{ $card }} p-5">
                             <h2 id="actions-heading" class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Quick actions') }}</h2>
                             <ul class="mt-3 flex flex-col gap-2 text-sm">
-                                <li><a href="{{ route('search.index') }}" class="{{ $link }}">{{ __('Search data') }}</a></li>
+                                @can('dataobject.search')
+                                    <li><a href="{{ route('search.index') }}" class="{{ $link }}">{{ __('Search data') }}</a></li>
+                                @endcan
                                 <li><a href="{{ route('my-data.index') }}" class="{{ $link }}">{{ __('My data') }}</a></li>
                                 @can('dataobject.create')
                                     <li><a href="{{ route('dataobjects.create') }}" class="{{ $link }}">{{ __('Create an object') }}</a></li>

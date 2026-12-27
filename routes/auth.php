@@ -11,11 +11,12 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Middleware\EnsureLocalLoginEnabled;
+use App\Http\Middleware\EnsureRegistrationEnabled;
 use App\Http\Middleware\EnsureUserSource;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    Route::middleware(EnsureUserSource::class.':local')->group(function () {
+    Route::middleware([EnsureUserSource::class.':local', EnsureRegistrationEnabled::class])->group(function () {
         Route::get('register', [RegisteredUserController::class, 'create'])
             ->name('register');
 

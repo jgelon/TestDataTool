@@ -27,13 +27,16 @@ php artisan api:token you@example.com --revoke      # revoke all tokens of the u
 | `GET /api/v1/datatypes`, `GET /api/v1/datatypes/{id}` | a token | List and show data types with their properties |
 | `POST /api/v1/datatypes` | `datatype.create` | Create a data type |
 | `PUT /api/v1/datatypes/{id}` | `datatype.update` | Change a data type |
-| `DELETE /api/v1/datatypes/{id}` | `datatype.delete` | Delete a data type and its objects |
+| `DELETE /api/v1/datatypes/{id}` | `datatype.delete` | Delete a data type and its objects (`409` while one of them is claimed) |
 | `GET /api/v1/dataobjects` | `dataobject.read` | List objects (names only), `?data_type=`, `?per_page=` (max 100) |
 | `GET /api/v1/dataobjects/{id}` | `dataobject.read` | Show an object with its values |
 | `POST /api/v1/dataobjects` | `dataobject.create` | Create an object |
 | `PUT /api/v1/dataobjects/{id}` | `dataobject.update` | Change an object |
 | `POST /api/v1/dataobjects/import` | `dataobject.create` | Create many objects, see [Importing data](importing.md#through-the-api) |
-| `GET /api/v1/search` | a token | Search the objects of one data type (masked, like the web) |
+| `POST /api/v1/claims/next` | `dataobject.search` and `dataobject.claim` | Claim the first free object that matches a search |
+| `POST /api/v1/dataobjects/{id}/claim` | `dataobject.claim` | Claim one object (`409` if claimed) |
+| `DELETE /api/v1/dataobjects/{id}/claim` | your claim, or `admin.claim.delete` | Release a claim |
+| `GET /api/v1/search` | `dataobject.search` | Search the objects of one data type (masked, like the web) |
 
 Creating an object:
 
@@ -50,6 +53,18 @@ curl -G https://tdt.example.com/api/v1/search -H "Authorization: Bearer $TOKEN" 
   --data-urlencode "data_type=1" --data-urlencode "q=Avery" \
   --data-urlencode "filters[country][]=Netherlands" \
   --data-urlencode "ranges[birthday][from]=1990-01-01" --data-urlencode "ranges[birthday][to]=1999-12-31"
+```
+
+Claiming for an automated test. `claims/next` takes the same `data_type`, `q`, `filters` and `ranges` as a search, plus
+optional `test_ids` and `reason`. The `201` response holds the object with its values; `404` means no free object matches.
+A filter on an unknown or unfilterable property is refused (`422`). Release the object when the test is done.
+
+```bash
+curl -X POST https://tdt.example.com/api/v1/claims/next \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"data_type": 1, "filters": {"country": ["Netherlands"]}, "test_ids": "TC-12"}'
+
+curl -X DELETE https://tdt.example.com/api/v1/dataobjects/42/claim -H "Authorization: Bearer $TOKEN"
 ```
 
 Errors are JSON: `401` (no valid token), `403` (no permission, or a read token for a write), `404`, `422` (validation, with the

@@ -6,8 +6,8 @@ use App\Actions\Tokens\CreatePersonalAccessToken;
 use App\Enums\TokenScope;
 use App\Models\DataObject;
 use App\Models\DataType;
-use App\Models\PersonalAccessToken;
 use App\Models\User;
+use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
 
 function apiTokenFor(User $user, TokenScope $scope = TokenScope::Write): string
@@ -21,7 +21,7 @@ function apiTokenFor(User $user, TokenScope $scope = TokenScope::Write): string
  * The guard remembers the user it resolved, which is fine in production (one
  * request per app instance) but would leak between requests inside one test.
  */
-function apiAs(User $user): \Illuminate\Foundation\Testing\TestCase
+function apiAs(User $user): TestCase
 {
     app('auth')->forgetGuards();
 
@@ -50,7 +50,7 @@ function makeApiPerson(): DataType
 // ---- Authentication
 
 it('rejects requests without a valid bearer token', function () {
-    $user = User::factory()->create();
+    $user = tester();
     $token = apiTokenFor($user);
 
     $this->getJson('/api/v1/datatypes')->assertUnauthorized();
@@ -70,13 +70,13 @@ it('answers api errors with json even without an Accept header', function () {
 });
 
 it('does not let a web session use the api', function () {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(tester())
         ->getJson('/api/v1/datatypes')
         ->assertUnauthorized();
 });
 
 it('stores only a hash of the token and never serialises it', function () {
-    $user = User::factory()->create();
+    $user = tester();
     $token = apiTokenFor($user);
     $stored = $user->apiTokens()->firstOrFail();
 
@@ -86,7 +86,7 @@ it('stores only a hash of the token and never serialises it', function () {
 });
 
 it('allows several tokens at once and revoking one leaves the others working', function () {
-    $user = User::factory()->create();
+    $user = tester();
     $first = apiTokenFor($user);
     $second = apiTokenFor($user);
 
@@ -103,7 +103,7 @@ it('allows several tokens at once and revoking one leaves the others working', f
 });
 
 it('creates a token with the artisan command', function () {
-    $user = User::factory()->create();
+    $user = tester();
 
     $this->artisan('api:token', ['email' => $user->email, '--name' => 'CI', '--scope' => 'read', '--days' => 10])
         ->expectsOutputToContain('New read token for '.$user->email)
@@ -123,7 +123,7 @@ it('creates a token with the artisan command', function () {
 });
 
 it('revokes all tokens of a user with the artisan command', function () {
-    $user = User::factory()->create();
+    $user = tester();
     $token = apiTokenFor($user);
     apiTokenFor($user);
 
@@ -138,7 +138,7 @@ it('revokes all tokens of a user with the artisan command', function () {
 
 it('lists and shows data types with their properties', function () {
     $dataType = makeApiPerson();
-    $user = User::factory()->create();
+    $user = tester();
 
     apiAs($user)->getJson('/api/v1/datatypes')
         ->assertOk()
@@ -279,7 +279,7 @@ it('applies the same object permissions as the web application', function () {
     apiAs($readOnly)->putJson('/api/v1/dataobjects/'.$dataObject->id, ['display_name' => 'Changed'])->assertForbidden();
 
     // Without any permission, even viewing an object is refused.
-    apiAs(User::factory()->create())->getJson('/api/v1/dataobjects/'.$dataObject->id)->assertForbidden();
+    apiAs(tester())->getJson('/api/v1/dataobjects/'.$dataObject->id)->assertForbidden();
 });
 
 it('lists data objects without their values, paginated and filtered by type', function () {
@@ -293,7 +293,7 @@ it('lists data objects without their values, paginated and filtered by type', fu
 
     $user = userWithRole('ReadOnly');
 
-    apiAs(User::factory()->create())->getJson('/api/v1/dataobjects')->assertForbidden();
+    apiAs(tester())->getJson('/api/v1/dataobjects')->assertForbidden();
 
     apiAs($user)->getJson('/api/v1/dataobjects?data_type='.$person->id.'&per_page=2')
         ->assertOk()
@@ -315,7 +315,7 @@ it('searches with masked values only', function () {
     $create->handle($dataType, 'Avery', ['full_name' => 'Avery Jansen', 'active' => true, 'country' => 'Netherlands'], null);
     $create->handle($dataType, 'Blair', ['full_name' => 'Blair Peeters', 'active' => false, 'country' => 'Belgium'], null);
 
-    $response = apiAs(User::factory()->create())
+    $response = apiAs(tester())
         ->getJson('/api/v1/search?data_type='.$dataType->id.'&filters[country][]=Netherlands')
         ->assertOk()
         ->assertJsonCount(1, 'data')
@@ -333,7 +333,7 @@ it('searches by value and several filter values', function () {
     $create->handle($dataType, 'Avery', ['full_name' => 'Avery Jansen', 'country' => 'Netherlands'], null);
     $create->handle($dataType, 'Blair', ['full_name' => 'Blair Peeters', 'country' => 'Belgium'], null);
 
-    $user = User::factory()->create();
+    $user = tester();
 
     apiAs($user)
         ->getJson('/api/v1/search?data_type='.$dataType->id.'&q=peeters')
@@ -347,7 +347,7 @@ it('searches by value and several filter values', function () {
 
 it('requires a known data type, and lists everything without a value or filter', function () {
     $dataType = makeApiPerson();
-    $user = User::factory()->create();
+    $user = tester();
 
     apiAs($user)->getJson('/api/v1/search?data_type='.$dataType->id)
         ->assertOk()

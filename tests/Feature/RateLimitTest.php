@@ -1,7 +1,6 @@
 <?php
 
 use App\Mail\ClaimReleaseRequested;
-use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
 describe('the API', function () {
@@ -54,9 +53,9 @@ describe('the web application', function () {
     it('limits the number of requests to unclaim an object', function () {
         Mail::fake();
         config(['limits.release_request_cooldown_hours' => 0]);
-        $requester = User::factory()->create();
+        $requester = tester();
         $object = claimableObject();
-        claim($object, User::factory()->create());
+        claim($object, tester());
 
         $statuses = collect(range(1, 6))->map(fn () => $this->actingAs($requester)->post(route('claims.request-release', $object))->status())->all();
 
@@ -68,8 +67,8 @@ describe('the web application', function () {
 describe('the unclaim email', function () {
     it('is a mailable to the claimer, replying to the requester', function () {
         Mail::fake();
-        $owner = User::factory()->create(['email' => 'olivia@example.test']);
-        $requester = User::factory()->create(['name' => 'Rob Requester', 'email' => 'rob@example.test']);
+        $owner = tester(['email' => 'olivia@example.test']);
+        $requester = tester(['name' => 'Rob Requester', 'email' => 'rob@example.test']);
         $object = claimableObject();
         claim($object, $owner, ['test_ids' => 'T-5']);
 

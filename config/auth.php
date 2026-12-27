@@ -133,4 +133,10 @@ return [
 
     'user_source' => env('AUTH_USER_SOURCE', 'local'),
 
+    /*
+    | Whether people can create their own account (only with local accounts).
+    */
+
+    'registration' => (bool) env('AUTH_REGISTRATION', true),
+
 ];

@@ -7,8 +7,9 @@
 | `local` (default) | Accounts live in the application: people register themselves or an administrator creates them, and sign in with a password. The Users pages can create and edit accounts. |
 | `oidc` | People sign in through an OpenID Connect provider (authentik, Keycloak, Entra ID, ...). Registration, password reset and creating or editing users are switched off; the provider owns the accounts. The Users and Roles pages stay, to look at accounts and their rights and to remove old accounts. |
 
-People who register themselves (local accounts) get no role, so they can sign in but not do much until an administrator
-gives them one under **Administration → Users**.
+People who register themselves (local accounts) get no role. They can sign in, but cannot search, claim or read data
+until an administrator gives them a role under **Administration → Users**. Set `AUTH_REGISTRATION=false` to switch
+self-registration off altogether.
 
 ## Single sign-on (OpenID Connect)
 

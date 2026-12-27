@@ -36,6 +36,7 @@ class DataObjectBulkController extends Controller
     public function claim(Request $request, ClaimDataObjects $claimDataObjects): RedirectResponse
     {
         $this->authorize('dataobject.bulk_claim');
+        $this->authorize('dataobject.claim');
 
         $ids = $this->selectedIds($request);
         $validated = $request->validate([

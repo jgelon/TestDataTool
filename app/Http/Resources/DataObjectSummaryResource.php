@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\DataObject;
+use App\Support\ValueMasker;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,7 +22,9 @@ class DataObjectSummaryResource extends JsonResource
         return [
             'id' => $this->id,
             'data_type_id' => $this->data_type_id,
-            'display_name' => $this->display_name,
+            'display_name' => $this->valuesVisibleTo($request->user())
+                ? $this->display_name
+                : ValueMasker::mask($this->display_name),
             'created_at' => $this->created_at,
         ];
     }

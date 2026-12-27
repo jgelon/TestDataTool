@@ -5,11 +5,13 @@
             : [];
 
         $navigationLinks = Auth::check()
-            ? [
+            ? array_filter([
                 ['label' => __('Dashboard'), 'url' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
-                ['label' => __('Search Data'), 'url' => route('search.index'), 'active' => request()->routeIs('search.index', 'search.results', 'search.show')],
+                Auth::user()->can('dataobject.search')
+                    ? ['label' => __('Search Data'), 'url' => route('search.index'), 'active' => request()->routeIs('search.index', 'search.results', 'search.show')]
+                    : null,
                 ['label' => __('My data'), 'url' => route('my-data.index'), 'active' => request()->routeIs('my-data.*')],
-            ]
+            ])
             : (request()->routeIs('home')
                 ? [
                     ['label' => __('How it works'), 'url' => '#how-it-works', 'active' => false],
@@ -24,7 +26,7 @@
             ]
             : array_filter([
                 ['label' => __('Sign in'), 'url' => route('login'), 'primary' => false],
-                config('auth.user_source') === 'local'
+                config('auth.user_source') === 'local' && config('auth.registration')
                     ? ['label' => __('Register'), 'url' => route('register'), 'primary' => true]
                     : null,
             ]);

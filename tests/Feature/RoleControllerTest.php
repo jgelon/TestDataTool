@@ -71,7 +71,7 @@ describe('role editing', function () {
 
         expect($role->name)->toBe('User');
         expect($role->permissions->pluck('name')->sort()->values()->all())
-            ->toBe(['dataobject.read', 'datatype.read', 'generators.create', 'generators.read']);
+            ->toBe(['dataobject.claim', 'dataobject.read', 'dataobject.search', 'datatype.read', 'generators.create', 'generators.read']);
     });
 
     it('rejects a name already used by another role', function () {

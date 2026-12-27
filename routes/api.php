@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ClaimController;
 use App\Http\Controllers\Api\V1\DataObjectController;
 use App\Http\Controllers\Api\V1\DataTypeController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -16,9 +17,8 @@ use Illuminate\Support\Facades\Route;
 | requests. JSON
 | responses and rate limiting are applied by the api middleware group in
 | bootstrap/app.php, so they also cover failed authentication.
-| Permissions match the web application: reading data types and searching
-| is open to every user, everything else needs the same permission as in
-| the web interface. They are checked in route middleware, so a user without
+| Permissions match the web application: reading data types is open to every
+| user, everything else needs the same permission as in the web interface. They are checked in route middleware, so a user without
 | permission gets a 403 before the request body is validated.
 |
 */
@@ -47,5 +47,12 @@ Route::prefix('v1')
         Route::put('dataobjects/{dataObject}', [DataObjectController::class, 'update'])
             ->middleware('can:dataobject.update')->name('dataobjects.update');
 
-        Route::get('search', SearchController::class)->name('search');
+        Route::post('claims/next', [ClaimController::class, 'next'])
+            ->middleware(['can:dataobject.search', 'can:dataobject.claim'])->name('claims.next');
+        Route::post('dataobjects/{dataObject}/claim', [ClaimController::class, 'store'])
+            ->middleware('can:dataobject.claim')->name('claims.store');
+        Route::delete('dataobjects/{dataObject}/claim', [ClaimController::class, 'destroy'])->name('claims.destroy');
+
+        Route::get('search', SearchController::class)
+            ->middleware('can:dataobject.search')->name('search');
     });

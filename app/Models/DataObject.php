@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsAudit;
+use App\Support\UniqueValueIndex;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class DataObject extends Model
 {
@@ -23,6 +25,21 @@ class DataObject extends Model
         'data' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(fn (DataObject $dataObject) => app(UniqueValueIndex::class)->record($dataObject));
+    }
+
+    /**
+     * In a transaction, so an object whose unique value turns out to be taken is not kept.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function save(array $options = []): bool
+    {
+        return DB::transaction(fn (): bool => parent::save($options));
+    }
+
     public function dataType()
     {
         return $this->belongsTo(DataType::class);
@@ -31,6 +48,14 @@ class DataObject extends Model
     public function claim()
     {
         return $this->hasOne(DataObjectClaim::class);
+    }
+
+    /**
+     * Unmasked values are for people with the permission, and for whoever holds the claim.
+     */
+    public function valuesVisibleTo(User $user): bool
+    {
+        return $user->can('dataobject.view_values') || $this->claim?->user_id === $user->id;
     }
 
     public function creator()

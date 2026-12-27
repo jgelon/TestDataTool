@@ -11,8 +11,10 @@ Settings are environment variables, in the `.env` file when running from source 
 | `APP_DEBUG` | `true` | Must be `false` in production. |
 | `APP_KEY` | | Encryption key. Required; generate once with `php artisan key:generate --show` and keep it stable. |
 | `APP_URL` | `http://localhost:8000` | The address people use. |
+| `TRUSTED_PROXIES` | `PRIVATE_SUBNETS` | Addresses or CIDR ranges of your reverse proxy, comma separated. `*` trusts whoever connects. |
 | `APP_LOCALE` | `en` | Default language (`en` or `nl`); every person can switch. |
 | `AUTH_USER_SOURCE` | `local` | `local` or `oidc`, see [Signing in](authentication.md). |
+| `AUTH_REGISTRATION` | `true` | Set to `false` to stop people registering their own local account. |
 
 ## Database
 
@@ -62,6 +64,7 @@ Requests per minute. A request over the limit gets a `429` answer with a `Retry-
 | `RATE_LIMIT_API_IMPORT` | 6 | `POST /api/v1/dataobjects/import`, per user |
 | `RATE_LIMIT_IMPORT_UPLOAD` | 10 | Uploading a CSV file, per user |
 | `RATE_LIMIT_BULK` | 20 | Bulk claim and bulk delete, per user |
+| `CLAIM_EXPIRY_HOURS` | 0 | Claims older than this are released (0 = never). Switching it on also releases existing old claims. |
 | `CLAIM_RELEASE_REQUEST_COOLDOWN_HOURS` | 24 | Hours before a second *Ask to unclaim* email can be sent for the same claim (0 = no wait) |
 
 Fixed limits: 5 *Ask to unclaim* emails a minute per user, 120 search suggestions a minute, and 5 failed sign-ins per

@@ -3,6 +3,7 @@
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /*
@@ -67,4 +68,18 @@ function userWithRole(string $role): User
 function adminUser(): User
 {
     return userWithRole('Admin');
+}
+
+/**
+ * Create a user that may search and claim, and nothing else.
+ */
+function tester(array $attributes = []): User
+{
+    $user = User::factory()->create($attributes);
+
+    foreach (['dataobject.search', 'dataobject.claim'] as $permission) {
+        $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+    }
+
+    return $user;
 }

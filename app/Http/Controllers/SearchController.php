@@ -144,6 +144,12 @@ class SearchController extends Controller
     {
         $dataObject->load(['dataType.properties', 'claim.user']);
 
+        // Whoever holds the claim keeps access to the object, also without the search permission.
+        abort_unless(
+            $request->user()->can('dataobject.search') || $dataObject->claim?->user_id === $request->user()->id,
+            403,
+        );
+
         // Only the person who holds the claim gets to see the values; everybody else sees them masked.
         $revealed = $dataObject->claim?->user_id === $request->user()->id;
 
@@ -157,6 +163,7 @@ class SearchController extends Controller
             'dataObject' => $dataObject,
         ]);
     }
+
     /**
      * @param  array{from: string|null, to: string|null}  $range
      */

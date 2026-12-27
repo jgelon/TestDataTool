@@ -34,6 +34,7 @@ class DataObjectController extends Controller
         ]);
 
         $dataObjects = DataObject::query()
+            ->with('claim')
             ->when(isset($validated['data_type']), fn ($query) => $query->where('data_type_id', $validated['data_type']))
             ->latest()
             ->orderByDesc('id')
@@ -101,6 +102,8 @@ class DataObjectController extends Controller
 
     public function update(DataObjectRequest $request, DataObject $dataObject, UpdateDataObject $updateDataObject): DataObjectResource
     {
+        abort_unless($dataObject->valuesVisibleTo($request->user()), 403);
+
         $validated = $request->validated();
 
         return new DataObjectResource(

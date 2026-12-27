@@ -21,15 +21,18 @@ class RecordAudit
      *
      * @param  array<string, mixed>  $properties
      */
-    public function handle(string $event, ?Model $subject = null, array $properties = [], ?string $subjectLabel = null, ?Authenticatable $actor = null): AuditLog
+    public function handle(string $event, ?Model $subject = null, array $properties = [], ?string $subjectLabel = null, ?Authenticatable $actor = null, bool $system = false): AuditLog
     {
         // Only look at a user the request has already signed in: asking the guard to find
         // one itself would make it remember a user too early.
         $guard = Auth::guard();
-        $actor ??= method_exists($guard, 'hasUser') && $guard->hasUser() ? $guard->user() : null;
+        // The system's own actions have no actor, even when somebody's request set them off.
+        if (! $system) {
+            $actor ??= method_exists($guard, 'hasUser') && $guard->hasUser() ? $guard->user() : null;
+        }
         $request = request();
 
-        if ($request->is('api/*')) {
+        if (! $system && $request->is('api/*')) {
             $properties['via'] = 'api';
         }
 
@@ -41,7 +44,7 @@ class RecordAudit
             'subject_id' => $subject?->getKey(),
             'subject_label' => $subjectLabel ?? ($subject === null ? null : $this->labelFor($subject)),
             'properties' => $properties === [] ? null : $properties,
-            'ip_address' => $request->ip(),
+            'ip_address' => $system ? null : $request->ip(),
         ]);
 
         $this->ship($line);
