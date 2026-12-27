@@ -65,7 +65,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm audit --audit-level=high
 
-, which compares JSON values differently from SQLite.
+  # The same tests on MySQL, which compares JSON values differently from SQLite.
   tests-mysql:
     runs-on: ubuntu-latest
     services:
