@@ -14,9 +14,9 @@ The roles that the installation creates (you can change them or add your own):
 | --- | --- |
 | Super-Admin, Admin | Every permission |
 | User | Read data types and objects, use generators |
-| ReadOnly | Read objects, use generators |
+| ReadOnly | Read and search objects, use generators; no claiming |
 
-Searching, claiming single objects, *My data* and API tokens are open to every signed-in person.
+*My data* and API tokens are open to every signed-in person.
 
 | Permission | Allows |
 | --- | --- |

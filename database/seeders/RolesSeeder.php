@@ -88,7 +88,6 @@ class RolesSeeder extends Seeder
         $readonly->givePermissionTo([
             'dataobject.read',
             'dataobject.search',
-            'dataobject.claim',
             'generators.read',
         ]);
     }

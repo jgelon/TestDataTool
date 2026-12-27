@@ -4,6 +4,8 @@ use App\Models\DataObject;
 use App\Models\DataObjectClaim;
 use App\Models\DataType;
 use App\Models\User;
+use Database\Seeders\RolesSeeder;
+use Spatie\Permission\Models\Role;
 
 function protectedObject(): DataObject
 {
@@ -39,7 +41,30 @@ it('gives the standard roles the search and claim permissions', function (string
 
     expect($user->can('dataobject.search'))->toBeTrue()
         ->and($user->can('dataobject.claim'))->toBeTrue();
-})->with(['Admin', 'User', 'ReadOnly']);
+})->with(['Admin', 'User']);
+
+it('lets the ReadOnly role search but not claim', function () {
+    $object = protectedObject();
+    $user = userWithRole('ReadOnly');
+
+    $this->actingAs($user)->get(route('search.show', $object))->assertOk();
+    $this->actingAs($user)->post(route('claims.store', $object))->assertForbidden();
+
+    expect($user->can('dataobject.search'))->toBeTrue()
+        ->and(DataObjectClaim::query()->count())->toBe(0);
+});
+
+it('takes claiming away from the ReadOnly role of an existing installation', function () {
+    (new RolesSeeder)->run();
+    Role::findByName('ReadOnly')->givePermissionTo('dataobject.claim', 'dataobject.bulk_claim');
+
+    (require database_path('migrations/2026_12_27_110000_remove_claiming_from_readonly_role.php'))->up();
+
+    expect(Role::findByName('ReadOnly')->permissions->pluck('name')->all())
+        ->toContain('dataobject.search')
+        ->not->toContain('dataobject.claim', 'dataobject.bulk_claim')
+        ->and(Role::findByName('User')->hasPermissionTo('dataobject.claim'))->toBeTrue();
+});
 
 it('switches self-registration off when configured', function () {
     config(['auth.registration' => false]);
