@@ -12,11 +12,14 @@ it('shows the running version to signed in users', function () {
         ->assertSee('Version 9.8.7');
 });
 
-it('keeps the version from visitors', function () {
-    $this->get(route('home'))->assertOk()->assertDontSee('9.8.7');
-});
+it('shows the copyright and version to visitors', function (string $route) {
+    $this->get(route($route))
+        ->assertOk()
+        ->assertSee('jgelon and contributors')
+        ->assertSee('Version 9.8.7');
+})->with(['home', 'login', 'register', 'password.request']);
 
-it('shows the copyright to everyone, up to the current year', function () {
+it('runs the copyright up to the current year', function () {
     $this->travelTo('2027-03-01');
 
     $this->get(route('home'))->assertOk()->assertSee('© 2026–2027 jgelon and contributors');
