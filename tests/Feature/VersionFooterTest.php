@@ -21,3 +21,10 @@ it('shows the copyright to everyone, up to the current year', function () {
 
     $this->get(route('home'))->assertOk()->assertSee('© 2026–2027 jgelon and contributors');
 });
+
+it('shows the copyright but not the version on the sign-in pages', function (string $route) {
+    $this->get(route($route))
+        ->assertOk()
+        ->assertSee('jgelon and contributors')
+        ->assertDontSee('9.8.7');
+})->with(['login', 'register', 'password.request']);
