@@ -1,4 +1,5 @@
 {
+    "Version :version": "Versie :version",
   "auth.password": "auth.password",
   "Data object created successfully.": "Dataobject succesvol aangemaakt.",
   "Data object updated successfully.": "Dataobject succesvol bijgewerkt.",

@@ -22,7 +22,7 @@
         <x-auth-session-status :status="session('status', session('success'))" :error="session('error')"
             :validation-error="$errors->first() ?: $errors->getBag('updatePassword')->first()" />
 
-        <div class="min-h-screen bg-gray-100 dark:bg-gray-900">
+        <div class="flex min-h-screen flex-col bg-gray-100 dark:bg-gray-900">
             @include('layouts.navigation')
 
             <!-- Page Heading -->
@@ -35,9 +35,16 @@
             @endisset
 
             <!-- Page Content -->
-            <main>
+            <main class="flex-1">
                 {{ $slot }}
             </main>
+
+            {{-- Only for signed-in users: visitors need not know which release is running. --}}
+            @auth
+                <footer class="px-4 py-4 text-center text-xs text-gray-500 dark:text-gray-400">
+                    {{ __('Version :version', ['version' => config('app.version')]) }}
+                </footer>
+            @endauth
         </div>
     </body>
 </html>
