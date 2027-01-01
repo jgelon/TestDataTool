@@ -1,0 +1,36 @@
+{
+  "label": "Lord of the Rings characters",
+  "email_domains": [
+    "middleearth.example",
+    "shire.example"
+  ],
+  "email_numbers": false,
+  "names": [
+    "Frodo Baggins",
+    "Samwise Gamgee",
+    "Meriadoc Brandybuck",
+    "Peregrin Took",
+    "Bilbo Baggins",
+    "Gandalf Greyhame",
+    "Aragorn Elessar",
+    "Legolas Greenleaf",
+    "Gimli Glóinsson",
+    "Boromir Denethor",
+    "Faramir Denethor",
+    "Éowyn Éomundsdotter",
+    "Éomer Éomund",
+    "Théoden Thengling",
+    "Galadriel Artanis",
+    "Elrond Halfelven",
+    "Arwen Undómiel",
+    "Saruman White",
+    "Radagast Brown",
+    "Gollum Sméagol",
+    "Treebeard Fangorn",
+    "Celeborn Doriath",
+    "Haldir Lórien",
+    "Rosie Cotton",
+    "Lobelia Sackville-Baggins",
+    "Gríma Wormtongue"
+  ]
+}

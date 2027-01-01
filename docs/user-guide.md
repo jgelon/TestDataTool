@@ -83,7 +83,8 @@ person at a time.
 
 ## Generators
 
-Under **Generators** you generate fictional values: an IBAN, or a person with an email address. Each result can be
+Under **Generators** you generate fictional values: an IBAN, or a person with an email address. For a person you choose a
+theme, such as Dutch citizens, Lord of the Rings characters, spice-inspired names or famous actors; the email address matches the name. Each result can be
 copied, and your recent results are kept in a history you can clear.
 
 The IBANs pass every IBAN check (the check digits are right) but **cannot belong to a real account**: for the

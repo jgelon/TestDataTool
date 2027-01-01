@@ -3,9 +3,19 @@
 namespace App\Generators;
 
 use App\Contracts\DataGenerator;
+use App\Support\PersonThemes;
 
+/**
+ * A fictional person with a name and a matching email address, in a theme. The themes are JSON files
+ * (see PersonThemes and docs/development.md), so adding one, or adding names to one, needs no code.
+ * Faker is not used: it is a development dependency, which the production image does not have.
+ * Addresses only use domains that are reserved for examples (.example, example.com), so no mail
+ * ever reaches a real person.
+ */
 class PersonGenerator implements DataGenerator
 {
+    public function __construct(private readonly PersonThemes $themes) {}
+
     public function key(): string
     {
         return 'person';
@@ -18,48 +28,22 @@ class PersonGenerator implements DataGenerator
 
     public function settings(): array
     {
-        return [];
+        return [
+            'theme' => [
+                'label' => __('Theme'),
+                'options' => array_map(fn (array $theme): string => __($theme['label']), $this->themes->all()),
+                'default' => $this->themes->defaultKey(),
+            ],
+        ];
     }
 
     public function generate(array $settings = []): array
     {
-        $first = self::FIRST_NAMES[array_rand(self::FIRST_NAMES)];
-        $last = self::LAST_NAMES[array_rand(self::LAST_NAMES)];
+        $person = $this->themes->person((string) ($settings['theme'] ?? $this->themes->defaultKey()));
 
         return [
-            __('Name') => $first.' '.$last,
-            __('Email') => $this->email($first, $last),
+            __('Name') => $person['name'],
+            __('Email') => $person['email'],
         ];
-    }
-
-    /**
-     * Names and addresses are picked from short lists, without Faker: that is a development
-     * dependency, which the production image does not have. Addresses use the domains that are
-     * reserved for examples, so no mail ever reaches a real person.
-     */
-    private const FIRST_NAMES = [
-        'Anna', 'Bram', 'Carlijn', 'Daan', 'Emma', 'Finn', 'Gerrit', 'Hanna', 'Ilse', 'Jasper',
-        'Kim', 'Lars', 'Mila', 'Noah', 'Olivia', 'Pieter', 'Quinten', 'Roos', 'Sanne', 'Thijs',
-        'Usha', 'Vera', 'Wouter', 'Xander', 'Yara', 'Zoë', 'Avery', 'Jordan', 'Morgan', 'Sam',
-    ];
-
-    private const LAST_NAMES = [
-        'de Vries', 'Jansen', 'van den Berg', 'Bakker', 'Visser', 'Smit', 'Meijer', 'de Boer', 'Mulder', 'de Groot',
-        'Bos', 'Vos', 'Peters', 'Hendriks', 'van Dijk', 'Dekker', 'Brouwer', 'de Wit', 'Dijkstra', 'Smits',
-        'de Graaf', 'van der Meer', 'Kok', 'Jacobs', 'Willems', 'van Leeuwen', 'Maas', 'Verhoeven', 'Koster', 'Prins',
-    ];
-
-    private const DOMAINS = ['example.com', 'example.org', 'example.net'];
-
-    private function email(string $first, string $last): string
-    {
-        $local = strtolower(preg_replace('/[^a-z0-9]+/i', '.', $this->ascii($first.' '.$last)));
-
-        return trim($local, '.').random_int(1, 99).'@'.self::DOMAINS[array_rand(self::DOMAINS)];
-    }
-
-    private function ascii(string $text): string
-    {
-        return strtr($text, ['ë' => 'e', 'é' => 'e', 'ï' => 'i', 'ö' => 'o', 'ü' => 'u']);
     }
 }

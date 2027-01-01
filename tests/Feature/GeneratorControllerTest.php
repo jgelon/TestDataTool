@@ -127,7 +127,7 @@ describe('data generation', function () {
         $user = userWithRole('User');
 
         $this->actingAs($user)
-            ->post(route('generators.generate', ['generator' => 'person']))
+            ->post(route('generators.generate', ['generator' => 'person']), ['settings' => ['theme' => 'dutch']])
             ->assertRedirect(route('generators.show', ['generator' => 'person']));
 
         $history = $user->generatorHistories()->firstOrFail();
