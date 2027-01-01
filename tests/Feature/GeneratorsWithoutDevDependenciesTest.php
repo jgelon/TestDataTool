@@ -111,7 +111,7 @@ it('validates a known real IBAN with the same check, so the check itself is righ
 });
 
 it('generates a name and a safe example email address', function () {
-    $person = (new PersonGenerator)->generate();
+    $person = app(PersonGenerator::class)->generate();
 
     expect(array_keys($person))->toBe(['Name', 'Email'])
         ->and($person['Name'])->not->toBeEmpty()
