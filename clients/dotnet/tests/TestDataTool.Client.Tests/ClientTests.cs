@@ -161,7 +161,7 @@ public class ClientTests
         {
             var page = call.Url.Contains("page=2") ? 2 : 1;
 
-            return (HttpStatusCode.OK, $$"""{"data":[{"id":{{page}},"display_name":"x","claimed":false,"values":[]}],"meta":{"current_page":{{page}},"last_page":2,"per_page":1,"total":2}}""");
+            return (HttpStatusCode.OK, $$$"""{"data":[{"id":{{{page}}},"display_name":"x","claimed":false,"values":[]}],"meta":{"current_page":{{{page}}},"last_page":2,"per_page":1,"total":2}}""");
         });
 
         var all = await client.Search(7).AllAsync();
