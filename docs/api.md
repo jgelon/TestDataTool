@@ -77,3 +77,28 @@ Requests over a limit get a `429` with a `Retry-After` header. Defaults, per min
 
 - 60 requests per IP address for the whole API,
 - 6 requests per user for `POST /api/v1/dataobjects/import`, with at most 1000 objects each.
+
+## Client packages
+
+To use the API from other test tools you do not have to write the HTTP calls yourself. Two ready-made clients take the
+address and an API key and give you a fluent interface for claiming, searching, creating and importing test data:
+
+| Package | Language | Readme |
+| --- | --- | --- |
+| `@jgelon/testdatatool-client` | TypeScript / JavaScript (Node 18+) | [clients/typescript](../clients/typescript/README.md) |
+| `TestDataTool.Client` | C# (.NET 8+) | [clients/dotnet](../clients/dotnet/README.md) |
+
+Both are attached as files (`.tgz` and `.nupkg`) to every [release](https://github.com/jgelon/TestDataTool/releases); the
+readmes explain how to install them. A short look:
+
+```ts
+const tdt = new TestDataTool({ url: 'https://tdt.example.com', apiKey: process.env.TDT_API_KEY! });
+await tdt.claim('person').where('country', 'Netherlands').testIds('TC-12').use(async (person) => {
+  await login(person.get<string>('email'));
+}); // released afterwards, also when the test fails
+```
+
+```csharp
+var tdt = new TestDataToolClient("https://tdt.example.com", apiKey);
+await using var person = await tdt.Claim("person").Where("country", "Netherlands").TestIds("TC-12").NextAsync();
+```
