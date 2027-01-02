@@ -1,0 +1,42 @@
+{
+    "name": "jgelon/testdatatool-client",
+    "description": "Fluent PHP and Laravel client for the TestDataTool API: claim, search, create and import test data with a URL and an API key.",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "keywords": ["testdata", "test-data", "testing", "laravel"],
+    "homepage": "https://github.com/jgelon/TestDataTool",
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^7.8"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "suggest": {
+        "illuminate/support": "Enables the Laravel service provider, config and Tdt facade (auto-discovered)."
+    },
+    "autoload": {
+        "psr-4": {
+            "JGelon\\TestDataTool\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "JGelon\\TestDataTool\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["JGelon\\TestDataTool\\Laravel\\TestDataToolServiceProvider"],
+            "aliases": {"Tdt": "JGelon\\TestDataTool\\Laravel\\Tdt"}
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}

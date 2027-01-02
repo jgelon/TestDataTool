@@ -38,7 +38,7 @@ Open <http://localhost:8080> and sign in with `admin@testdata.local` / `Admin123
 | [Administration](docs/administration.md) | administrators | Users, roles and permissions, claims, imports, audit log |
 | [Signing in](docs/authentication.md) | whoever sets it up | Local accounts or single sign-on |
 | [Single sign-on with authentik](docs/oidc-authentik.md) | whoever sets it up | Step-by-step setup and troubleshooting |
-| [API](docs/api.md) | developers, automation | Tokens, endpoints, examples, limits |
+| [API](docs/api.md) | developers, automation | Tokens, endpoints, examples, limits, TypeScript and C# client packages |
 | [Configuration](docs/configuration.md) | whoever sets it up | All settings in one place |
 | [Deployment](docs/deployment.md) | whoever runs it | Production container, background worker, mail, backups |
 | [Development](docs/development.md) | contributors | Local development, tests, translations, new generators |
