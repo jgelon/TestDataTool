@@ -105,6 +105,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     # Two pushes right after each other must not work out the same version.
     concurrency:
       group: publish
@@ -162,7 +164,20 @@ jobs:
 
       # Tagging comes last, so a failed build does not use up a version number.
       - name: Tag and release
+        id: release
         if: steps.version.outputs.number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "v${{ steps.version.outputs.number }}" --target "$GITHUB_SHA" --generate-notes
+        run: |
+          gh release create "v${{ steps.version.outputs.number }}" --target "$GITHUB_SHA" --generate-notes
+          echo "tag=v${{ steps.version.outputs.number }}" >> "$GITHUB_OUTPUT"
+
+  # The client packages are built with the version of the new release and attached to it.
+  clients:
+    needs: publish
+    if: needs.publish.outputs.tag != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/clients.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}
