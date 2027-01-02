@@ -80,15 +80,16 @@ Requests over a limit get a `429` with a `Retry-After` header. Defaults, per min
 
 ## Client packages
 
-To use the API from other test tools you do not have to write the HTTP calls yourself. Two ready-made clients take the
+To use the API from other test tools you do not have to write the HTTP calls yourself. Three ready-made clients take the
 address and an API key and give you a fluent interface for claiming, searching, creating and importing test data:
 
 | Package | Language | Readme |
 | --- | --- | --- |
 | `@jgelon/testdatatool-client` | TypeScript / JavaScript (Node 18+) | [clients/typescript](../clients/typescript/README.md) |
 | `TestDataTool.Client` | C# (.NET 8+) | [clients/dotnet](../clients/dotnet/README.md) |
+| `jgelon/testdatatool-client` | PHP 8.2+ and Laravel | [clients/php](../clients/php/README.md) |
 
-Both are attached as files (`.tgz` and `.nupkg`) to every [release](https://github.com/jgelon/TestDataTool/releases); the
+Both are attached as files (`.tgz`, `.nupkg` and `.zip`) to every [release](https://github.com/jgelon/TestDataTool/releases); the
 readmes explain how to install them. A short look:
 
 ```ts
@@ -101,4 +102,9 @@ await tdt.claim('person').where('country', 'Netherlands').testIds('TC-12').use(a
 ```csharp
 var tdt = new TestDataToolClient("https://tdt.example.com", apiKey);
 await using var person = await tdt.Claim("person").Where("country", "Netherlands").TestIds("TC-12").NextAsync();
+```
+
+```php
+$tdt = new TestDataTool('https://tdt.example.com', $apiKey);
+$tdt->claim('person')->where('country', 'Netherlands')->testIds('TC-12')->use(fn ($person) => login($person->get('email')));
 ```
