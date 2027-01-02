@@ -65,6 +65,7 @@ Requests per minute. A request over the limit gets a `429` answer with a `Retry-
 | `RATE_LIMIT_IMPORT_UPLOAD` | 10 | Uploading a CSV file, per user |
 | `RATE_LIMIT_BULK` | 20 | Bulk claim and bulk delete, per user |
 | `CLAIM_EXPIRY_HOURS` | 0 | Claims older than this are released (0 = never). Switching it on also releases existing old claims. |
+| `PERSON_THEMES_PATH` | – | Extra directory with person generator themes (`*.json`), see [Development](development.md#person-themes) |
 | `CLAIM_RELEASE_REQUEST_COOLDOWN_HOURS` | 24 | Hours before a second *Ask to unclaim* email can be sent for the same claim (0 = no wait) |
 
 Fixed limits: 5 *Ask to unclaim* emails a minute per user, 120 search suggestions a minute, and 5 failed sign-ins per

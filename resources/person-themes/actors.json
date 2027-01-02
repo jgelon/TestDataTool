@@ -1,0 +1,36 @@
+{
+  "label": "Famous actors",
+  "email_domains": [
+    "hollywood.example",
+    "filmset.example"
+  ],
+  "email_numbers": false,
+  "names": [
+    "Daniel Craig",
+    "Natalie Portman",
+    "Tilda Swinton",
+    "Idris Elba",
+    "Cate Blanchett",
+    "Denzel Washington",
+    "Meryl Streep",
+    "Keanu Reeves",
+    "Viola Davis",
+    "Tom Hanks",
+    "Emma Thompson",
+    "Morgan Freeman",
+    "Judi Dench",
+    "Ian McKellen",
+    "Michelle Yeoh",
+    "Anthony Hopkins",
+    "Frances McDormand",
+    "Gary Oldman",
+    "Helen Mirren",
+    "Samuel L. Jackson",
+    "Emma Stone",
+    "Ryan Gosling",
+    "Saoirse Ronan",
+    "Mahershala Ali",
+    "Lupita Nyong'o",
+    "Javier Bardem"
+  ]
+}

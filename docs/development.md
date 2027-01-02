@@ -60,6 +60,34 @@ A generator is a class in `app/Generators` that implements `App\Contracts\DataGe
 contain. A generator that wants Faker extends `App\Support\FakerGenerator` (it gets a `faker()` method with the locale `APP_FAKER_LOCALE`) and is only
 offered where Faker is installed. To offer those in production, make Faker a normal dependency with `composer require fakerphp/faker`.
 
+### Person themes
+
+The person generator makes a name and a matching email address in a *theme* (Dutch citizens, Lord of the Rings characters, spice-inspired
+names, famous actors). A theme is one JSON file in `resources/person-themes`; it shows up in the generator's **Theme** list as soon as the
+file exists, and adding names is adding lines to the file.
+
+```json
+{
+  "label": "Lord of the Rings characters",
+  "email_domains": ["middleearth.example", "shire.example"],
+  "email_numbers": false,
+  "names": ["Frodo Baggins", "Samwise Gamgee"],
+  "first_names": ["Optional"],
+  "last_names": ["Optional"]
+}
+```
+
+- `label` is the name in the list (it is translated when `lang/nl.json` has the text).
+- `names` are complete names, used as they are. `first_names` and `last_names` are combined at random. A theme needs `names`, or both of the others, or all three
+  (then each person is either a listed name or a combination).
+- `email_domains` is required: one is picked per person. Use domains that cannot exist, such as `.example`, `.test`, or `example.com`, so no
+  real person gets the mail. The local part is the name in lower case without accents, with dots: `C. Innamon` becomes `c.innamon@…`.
+- `email_numbers` (default `true`) adds a number from 1 to 99 to make addresses differ; switch it off for themes with a fixed list of full names.
+- The file name is the theme's key. A file that is not valid (no label, no names or no valid domains) is skipped and logged as a warning.
+
+To add themes without changing the application, for instance in Docker, put the files in another directory and set `PERSON_THEMES_PATH` to it;
+a file there with the same name as a built-in one replaces it.
+
 ## The API documentation
 
 The OpenAPI document behind `/admin/api-docs` is generated from the API routes, form requests and resources by [Scramble](https://scramble.dedoc.co), so it follows the code.
